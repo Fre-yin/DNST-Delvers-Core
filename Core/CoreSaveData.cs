@@ -269,6 +269,106 @@ internal sealed class CoreSaveData
         root["ownSkills"] = skills;
     }
 
+    // ---- the other packs' effects (CoreSavePackEffects): per unit the holder as the game wrote it ----
+
+    internal List<CoreSavePackEffects.Entry> PackEffects()
+    {
+        var result = new List<CoreSavePackEffects.Entry>();
+        if (root["packEffects"] is not JsonArray effects) return result;
+        foreach (var node in effects)
+        {
+            if (node is not JsonObject effect) continue;
+            var key = Text(effect, "key");
+            var holder = Text(effect, "holder");
+            if (!CoreSavePackKeys.IsPackEffect(key) || string.IsNullOrEmpty(holder) || !Guid.TryParse(Text(effect, "unit"), out var unit)) continue;
+            result.Add(new CoreSavePackEffects.Entry { Unit = unit, Key = key, Holder = holder });
+        }
+        return result;
+    }
+
+    internal void SetPackEffects(IReadOnlyList<CoreSavePackEffects.Entry> entries)
+    {
+        if (entries == null || entries.Count == 0)
+        {
+            root.Remove("packEffects");
+            return;
+        }
+        var effects = new JsonArray();
+        foreach (var entry in entries)
+            effects.Add(new JsonObject { ["unit"] = entry.Unit.ToString("D"), ["key"] = entry.Key, ["holder"] = entry.Holder });
+        root["packEffects"] = effects;
+    }
+
+    // ---- the other packs' traits on recruit candidates (CoreSaveCandidates) ----
+
+    internal List<CoreSaveCandidates.Entry> CandidateTraits()
+    {
+        var result = new List<CoreSaveCandidates.Entry>();
+        if (root["candidateTraits"] is not JsonArray traits) return result;
+        foreach (var node in traits)
+        {
+            if (node is not JsonObject trait) continue;
+            var key = Text(trait, "key");
+            if (!CoreSavePackKeys.IsPackEffect(key) || trait["index"] is not JsonValue index || !index.TryGetValue<int>(out var at)
+                || trait["slot"] is not JsonValue slot || !slot.TryGetValue<int>(out var place) || at < 0 || place < 0) continue;
+            result.Add(new CoreSaveCandidates.Entry
+            {
+                Index = at, Slot = place, Key = key, Profile = Text(trait, "profile") ?? "", Name = Text(trait, "name") ?? ""
+            });
+        }
+        return result;
+    }
+
+    internal void SetCandidateTraits(IReadOnlyList<CoreSaveCandidates.Entry> entries)
+    {
+        if (entries == null || entries.Count == 0)
+        {
+            root.Remove("candidateTraits");
+            return;
+        }
+        var traits = new JsonArray();
+        foreach (var entry in entries)
+            traits.Add(new JsonObject
+            {
+                ["index"] = entry.Index, ["profile"] = entry.Profile, ["name"] = entry.Name, ["slot"] = entry.Slot, ["key"] = entry.Key
+            });
+        root["candidateTraits"] = traits;
+    }
+
+    // ---- the game's records that name Delvers keys (CoreSaveRecords) ----
+
+    internal List<CoreSaveRecords.Entry> Records()
+    {
+        var result = new List<CoreSaveRecords.Entry>();
+        if (root["records"] is not JsonArray records) return result;
+        foreach (var node in records)
+        {
+            if (node is not JsonObject record) continue;
+            var list = Text(record, "list");
+            var key = Text(record, "key");
+            if (string.IsNullOrEmpty(list) || string.IsNullOrEmpty(key)) continue;
+            result.Add(new CoreSaveRecords.Entry { List = list, Key = key, Value = Text(record, "text") });
+        }
+        return result;
+    }
+
+    internal void SetRecords(IReadOnlyList<CoreSaveRecords.Entry> entries)
+    {
+        if (entries == null || entries.Count == 0)
+        {
+            root.Remove("records");
+            return;
+        }
+        var records = new JsonArray();
+        foreach (var entry in entries)
+        {
+            var record = new JsonObject { ["list"] = entry.List, ["key"] = entry.Key };
+            if (entry.Value != null) record["text"] = entry.Value;
+            records.Add(record);
+        }
+        root["records"] = records;
+    }
+
     // ---- Lifebloom: the charges per unit (Lifebloom) ----
 
     internal Dictionary<Guid, LifebloomRules.Charges> LifebloomCharges()

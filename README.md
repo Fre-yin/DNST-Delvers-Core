@@ -4,11 +4,11 @@
 
 Gemeinsamer Kern für Charakter-Mods in Dungeon Settlers. Core bringt die Story-Figuren **Lowell, Liana und Kragas** in die Rekrutierung und stellt Charakterpaketen eine kleine, stabile API bereit.
 
-**Version 0.5.2 für BepInEx. Core-API 1.12.0.**
+**Version 0.5.3 für BepInEx. Core-API 1.12.0.**
 
 ## Downloads
 
-Das Mod-Paket `DelversCore-0.5.2-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
+Das Mod-Paket `DelversCore-0.5.3-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 
 ## Funktionen
 
@@ -49,6 +49,8 @@ Das Mod-Paket `DelversCore-0.5.2-BepInEx.zip` liegt unter [Releases](../../relea
 Vor der ersten Nutzung Spielstände sichern. Core läuft allein; Charakterpakete benötigen Core.
 
 ## Getestet
+
+Für 0.5.3 bestanden offline 1803 Prüfungen für Core und 133 für Frieren, ohne Buildwarnungen. Im Spiel lief ein automatischer Test unter BepInEx `6.0.0-be.788` auf DS_B.0.4.29 zusammen mit Frieren 0.5.1: Kampagnen mit Frieren wurden geladen und gespeichert, dann ohne Frieren und ohne Delvers, und danach wieder mit beiden geladen.
 
 Für 0.5.2 bestanden offline 1776 Prüfungen für Core und 133 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.29 zusammen mit Frieren 0.5.1 und Extended Hotbar 1.0.4.
 

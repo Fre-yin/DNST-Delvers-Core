@@ -29,8 +29,10 @@ internal static class SaveStructureSection
             if (fixture == null) return;
             FixtureShape(fixture);
             CoreBlockContent(fixture);
-            GamePartHoldsNoCoreKey(fixture);
-            foreach (var (form, text) in LineBreakForms(fixture)) RoundTrip(form, text);
+            PackKeysMoveIn(fixture);
+            var current = PackKeysMoved(fixture);
+            GamePartHoldsNoCoreKey(current);
+            foreach (var (form, text) in LineBreakForms(current)) RoundTrip(form, text);
             OwnSkillsInTheirPlaces(fixture);
             KeyRenames(fixture);
         }
@@ -111,6 +113,48 @@ internal static class SaveStructureSection
             "save structure: Core's block holds the snapshots of four units, two own bandages and the First Aid research");
     }
 
+    // The fixture is a save as Core wrote it up to 0.5.2: Frieren's traits and Zoltraak still in the game's part. 
+    // Core keeps them in its block (CoreSavePackKeys); this is the save after its first write, the shape Core writes now.
+    internal static string PackKeysMoved(string fixture)
+    {
+        var campaign = CoreSaveBlock.CampaignOf(fixture);
+        var data = CoreSaveData.Parse(CoreSaveBlock.Extract(fixture), campaign);
+        var skills = new List<CoreSaveSkills.Entry>();
+        var effects = new List<CoreSavePackEffects.Entry>();
+        var game = CoreSavePackEffects.ToNative(CoreSaveSkills.ToNative(CoreSaveBlock.Remove(fixture), skills), effects);
+        data.SetOwnedSkills(skills);
+        data.SetPackEffects(effects);
+        return CoreSaveBlock.Append(game, data.Serialize());
+    }
+
+    // The first save of an older save through the store gives exactly that shape, and reading it gives the keys back.
+    static void PackKeysMoveIn(string fixture)
+    {
+        var moved = PackKeysMoved(fixture);
+        var data = CoreSaveData.Parse(CoreSaveBlock.Extract(moved), CoreSaveBlock.CampaignOf(moved));
+        var game = CoreSaveBlock.Remove(moved);
+        Check(data != null && data.PackEffects().Count == 2 && data.OwnedSkills().Count(skill => skill.Key == "SKILL_DelversZoltraak") == 1
+                && !game.Contains("_Delvers\"") && !game.Contains("AFFECTER_DelversElf") && !game.Contains("AFFECTER_DelversBooklover")
+                && !game.Contains("SKILL_DelversZoltraak") && JsonDocument.Parse(moved) != null,
+            "save structure: Frieren's two traits and Zoltraak leave the game's part of an older save for Core's block");
+        var campaign = CoreSaveBlock.CampaignOf(fixture);
+        CoreSaveItems.Clear();
+        CoreSaveItems.Register(BandageText.HerbalItemKey, HerbalStandIn);
+        CoreSaveItems.RegisterLegacy(BandageText.HerbalItemKey, LegacyStandIn);
+        CoreSaveStore.ResetLifecycle();
+        var read = CoreSaveStore.Remember(fixture, SavePath);
+        CoreSaveStore.BindLoaded(campaign, SavePath);
+        var written = Write(read, SavePath);
+        Check(CoreSaveBlock.Extract(written) == CoreSaveBlock.Extract(moved) && Squash(written) == Squash(moved),
+            "save structure: the first write of an older save moves Frieren's keys into Core's block, nothing else changes");
+        CoreSaveStore.ResetLifecycle();
+        var back = CoreSaveBlock.Remove(CoreSaveStore.Remember(moved, SavePath));
+        Check(back.Contains("\"AFFECTER_DelversElfArchmage\"") && back.Contains("\"AFFECTER_DelversBooklover\"")
+                && back.Split("\"SKILL_DelversZoltraak\"").Length - 1 == 4 && JsonDocument.Parse(back) != null,
+            "save structure: reading the new shape gives Frieren her traits and Zoltraak in all four places");
+        CoreSaveStore.ResetLifecycle();
+    }
+
     static void GamePartHoldsNoCoreKey(string text)
     {
         // The game's part of a save written by Core names none of Core's keys; with nothing to cut, every cutting rule gives the text back.
@@ -123,7 +167,8 @@ internal static class SaveStructureSection
                 && ReferenceEquals(CoreSaveUnits.ToNative(game, new Dictionary<Guid, string>()), game)
                 && ReferenceEquals(CoreSaveResearch.ToNative(game, new List<CoreSaveResearch.Entry>()), game)
                 && ReferenceEquals(CoreSaveTasks.ToNative(game, new List<CoreSaveTasks.Entry>()), game)
-                && ReferenceEquals(CoreSaveSkills.ToNative(game, new List<CoreSaveSkills.Entry>()), game),
+                && ReferenceEquals(CoreSaveSkills.ToNative(game, new List<CoreSaveSkills.Entry>()), game)
+                && ReferenceEquals(CoreSavePackEffects.ToNative(game, new List<CoreSavePackEffects.Entry>()), game),
             "save structure: with no key of Core's in the game's part, no cutting rule changes the text");
     }
 
@@ -186,8 +231,8 @@ internal static class SaveStructureSection
         var kept = new List<CoreSaveSkills.Entry>();
         var cut = CoreSaveSkills.ToNative(own, kept);
         var back = CoreSaveSkills.FromNative(cut, kept, out var units);
-        var entry = kept.Count == 1 ? kept[0] : null;
-        Check(anchors == 4 && entry != null && entry.Active && entry.Extra && entry.QuickSlot == 2 && entry.AutoUse == "true"
+        var entry = kept.SingleOrDefault(skill => skill.Key == LifebloomRules.SkillKey);
+        Check(anchors == 4 && kept.Count == 2 && entry != null && entry.Active && entry.Extra && entry.QuickSlot == 2 && entry.AutoUse == "true"
                 && !cut.Contains(LifebloomRules.SkillKey) && JsonDocument.Parse(cut) != null && units == 1,
             "save structure: Lifebloom leaves the skill component, the tree and the quick slots of the indented text");
         Check(SkillPlaces(back) == SkillPlaces(own) && SkillPlaces(own).Contains(LifebloomRules.SkillKey) && SkillPlaces(cut) != SkillPlaces(own),

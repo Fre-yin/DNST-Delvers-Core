@@ -1,13 +1,36 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Small text tools for the game's save JSON, shared by CoreSaveResearch and CoreSaveTasks. Core changes the text the
-// game writes and reads instead of parsing it, so everything
+// Small text tools for the game's save JSON, shared by CoreSaveResearch, CoreSaveTasks, CoreSaveSkills and
+// CoreSavePackEffects. Core changes the text the game writes and reads instead of parsing it, so everything
 // else in a save stays byte for byte as the game wrote it. Pure, so the offline tests cover it. No
 // lambdas (see CoreSaveItems).
 internal static class CoreSaveText
 {
+    internal const string GuidText = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+
+    // The start of each unit's component list ("<unit guid>": [{"Type" ...); the components of a unit follow its own start.
+    private static readonly Regex ComponentList = new(
+        "\"(" + GuidText + ")\"\\s*:\\s*\\[\\s*\\{\\s*\"Type\"",
+        RegexOptions.CultureInvariant);
+
+    internal static MatchCollection UnitLists(string json) => ComponentList.Matches(json);
+
+    // The unit of the component list that opens last before position.
+    internal static bool TryOwner(MatchCollection lists, int position, out Guid unit)
+    {
+        unit = Guid.Empty;
+        Match owner = null;
+        foreach (Match list in lists)
+        {
+            if (list.Index >= position) break;
+            owner = list;
+        }
+        return owner != null && Guid.TryParse(owner.Groups[1].Value, out unit);
+    }
+
     // The text without the given spans (start inclusive, end exclusive; sorted, not overlapping),
     // each with one neighbouring comma: the one before, or else the one after.
     internal static string Remove(string json, List<(int Start, int End)> spans)

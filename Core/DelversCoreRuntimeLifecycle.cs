@@ -37,6 +37,10 @@ public static partial class DelversCoreRuntime
                 corePage ??= MenuPages.Register(DelversCoreMenuPage.PackId, DelversCoreMenuPage.Title, DelversCoreMenuPage.Rows);
                 CoreSaveStore.BeforeOwnSave = ReviveCampaign.BeforeSave;
                 CoreSaveStore.LegacyPresence = CampaignPresence.LegacyMarkers;
+                CoreSaveStore.KnownKey = CoreSaveKnownKeys.Known;
+                // The game reads a save's text before any campaign is bound; the archive must already be found then, or the first
+                // load after the start would read a save written without Core without its archive.
+                CoreSavePaths.EnsureArchive();
                 ReviveService.AfterRevive = ReviveSickness.Begin;
                 ReviveScroll.Initialize();
                 Bandages.Initialize();

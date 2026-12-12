@@ -19,6 +19,7 @@ var sections = new (string Name, Action Run)[]
     ("ApocalypseDifficulty", ApocalypseDifficultySection.Run),
     ("CoreSave", CoreSaveSection.Run),
     ("SaveKeys", SaveKeysSection.Run),
+    ("PackSaveKeys", PackSaveKeysSection.Run),
     ("CampaignPresenceBook", CampaignPresenceBookSection.Run),
     ("LoadFailure", LoadFailureSection.Run),
     ("SaveStructure", SaveStructureSection.Run),

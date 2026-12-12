@@ -39,7 +39,7 @@ internal static class ItemPlacesSection
             Check(fixture != null, "item places: the fixture stands in Tests/Core/Fixtures next to Core's sources");
             if (fixture == null) return;
             FixtureText(fixture);
-            FixtureThroughTheStore(fixture);
+            FixtureThroughTheStore(SaveStructureSection.PackKeysMoved(fixture));
         }
         finally
         {

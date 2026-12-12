@@ -1,4 +1,6 @@
-DUNGEON SETTLERS DELVERS: CORE 0.5.2
+DUNGEON SETTLERS DELVERS: CORE 0.5.3
+
+Wichtig vor Update 4 des Spiels: Core 0.5.3 ist ein Sicherheitsupdate. Aktualisiere darauf, lade jede Kampagne mit Frieren einmal und speichere sie. Geh danach nicht mehr auf 0.5.2 zurück, denn 0.5.2 kennt den neuen Bereich von Delvers im Spielstand nicht. Danach bleiben die Effekte deiner Figuren erhalten, auch wenn die Kampagne nach dem Update eine Zeit lang ohne Delvers gespielt wird. Sobald Delvers für die neue Spielversion erscheint (0.5.4), bekommen sie ihre Delvers Eigenschaften zurück.
 
 Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Sichere deine Spielstände vor der ersten Nutzung. Verwendest du bisher MelonLoader, entferne die alten Core-Dateien aus Mods und UserLibs und installiere BepInEx 6. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 

@@ -1,0 +1,5 @@
+Safety update before game Update 4. The formation roles and support for Update 4 come with 0.5.4.
+Update to 0.5.3, then load and save every campaign with Frieren once. Do not go back to 0.5.2 afterwards: 0.5.2 does not know Delvers' new section in the save.
+Delvers now keeps all its data in its own section of the save, including Frieren's traits and Zoltraak, so a campaign played for a while without Frieren or without Delvers keeps every character's effects.
+Fixed: an older save with Frieren, loaded without Frieren, lost the character's effects and saving was blocked.
+Frieren stays at 0.5.1.

@@ -95,6 +95,10 @@
     <Compile Include="../../Core/CoreSaveTasks.cs" Link="CoreSaveTasks.cs" />
     <Compile Include="../../Core/CoreSaveUnits.cs" Link="CoreSaveUnits.cs" />
     <Compile Include="../../Core/CoreSaveSkills.cs" Link="CoreSaveSkills.cs" />
+    <Compile Include="../../Core/CoreSavePackKeys.cs" Link="CoreSavePackKeys.cs" />
+    <Compile Include="../../Core/CoreSaveCandidates.cs" Link="CoreSaveCandidates.cs" />
+    <Compile Include="../../Core/CoreSaveRecords.cs" Link="CoreSaveRecords.cs" />
+    <Compile Include="../../Core/CoreSavePackEffects.cs" Link="CoreSavePackEffects.cs" />
     <Compile Include="../../Core/CoreUnitRules.cs" Link="CoreUnitRules.cs" />
     <Compile Include="../../Core/WeakBanditRules.cs" Link="WeakBanditRules.cs" />
     <Compile Include="../../Core/DelversResearchTree.cs" Link="DelversResearchTree.cs" />

@@ -10,6 +10,8 @@ namespace DungeonSettlersDelvers.Core;
 // each mention is cut out (a quick slot becomes empty, "") and kept per unit in Core's own data
 // (CoreSaveData.OwnedSkills); on reading it goes back where the game left room for it. The unit of a
 // skill component is the component list ("<unit guid>": [{"Type" ...) that opens last before it.
+// The skills of the other Delvers packs (Zoltraak) take the same way, and go back only while the game
+// knows them (CoreSavePackKeys).
 // Pure, so the offline tests cover it. No lambdas (see CoreSaveItems).
 internal static class CoreSaveSkills
 {
@@ -30,11 +32,7 @@ internal static class CoreSaveSkills
     // (BanditSerratedRules).
     internal static readonly string[] Keys = { LifebloomRules.SkillKey, BanditChainRules.SkillKey, BanditSerratedRules.SkillKey };
 
-    private const string GuidText = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-
-    private static readonly Regex ComponentList = new(
-        "\"(" + GuidText + ")\"\\s*:\\s*\\[\\s*\\{\\s*\"Type\"",
-        RegexOptions.CultureInvariant);
+    private const string GuidText = CoreSaveText.GuidText;
 
     private static readonly Regex SkillData = new(
         "\"\\$type\"\\s*:\\s*\"Refactor\\.SkillComponentSaveData[^\"]*\"(?<body>(?:[^{}]|\\{[^{}]*\\})*)\\}",
@@ -60,15 +58,17 @@ internal static class CoreSaveSkills
     {
         foreach (var own in Keys)
             if (own == key) return true;
-        return false;
+        return CoreSavePackKeys.IsPackSkill(key);
     }
 
     private static bool Mentions(string json)
     {
         foreach (var key in Keys)
             if (json.IndexOf(key, StringComparison.Ordinal) >= 0) return true;
-        return false;
+        return CoreSavePackKeys.MentionsPackSkill(json);
     }
+
+    private static bool Everything(string key) => true;
 
     // Writing: the text without Core's skills; what was cut out goes into kept, one entry per unit and
     // skill. The same instance when there is nothing to cut.
@@ -77,11 +77,11 @@ internal static class CoreSaveSkills
         if (string.IsNullOrEmpty(json) || !Mentions(json)) return json;
         var entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
         var edits = new List<(int Start, int End, string Text)>();
-        var lists = ComponentList.Matches(json);
+        var lists = CoreSaveText.UnitLists(json);
         foreach (Match data in SkillData.Matches(json))
         {
             var body = data.Groups["body"];
-            if (!Mentions(body.Value) || !TryOwner(lists, data.Index, out var unit)) continue;
+            if (!Mentions(body.Value) || !CoreSaveText.TryOwner(lists, data.Index, out var unit)) continue;
             var stripped = StripBody(body.Value, unit, entries);
             edits.Add((body.Index, body.Index + body.Length, stripped));
         }
@@ -168,6 +168,11 @@ internal static class CoreSaveSkills
     // Reading: Core's skills back into the text; restored counts the units that got something back.
     // Nothing is put back twice, and a quick slot the player filled meanwhile stays as it is.
     internal static string FromNative(string json, IReadOnlyList<Entry> kept, out int restored)
+        => FromNative(json, kept, Everything, out restored, null);
+
+    // The same for skills the game may not know: one it does not know stays out of the text and goes into waiting.
+    internal static string FromNative(string json, IReadOnlyList<Entry> kept, Func<string, bool> known, out int restored,
+        List<Entry> waiting)
     {
         restored = 0;
         if (string.IsNullOrEmpty(json) || kept == null || kept.Count == 0) return json;
@@ -175,16 +180,21 @@ internal static class CoreSaveSkills
         foreach (var entry in kept)
         {
             if (entry == null || !IsOwn(entry.Key)) continue;
+            if (!known(entry.Key))
+            {
+                waiting?.Add(entry);
+                continue;
+            }
             if (!byUnit.TryGetValue(entry.Unit, out var own)) byUnit[entry.Unit] = own = new List<Entry>();
             own.Add(entry);
         }
         if (byUnit.Count == 0) return json;
         var units = new HashSet<Guid>();
         var edits = new List<(int Start, int End, string Text)>();
-        var lists = ComponentList.Matches(json);
+        var lists = CoreSaveText.UnitLists(json);
         foreach (Match data in SkillData.Matches(json))
         {
-            if (!TryOwner(lists, data.Index, out var unit) || !byUnit.TryGetValue(unit, out var entries)) continue;
+            if (!CoreSaveText.TryOwner(lists, data.Index, out var unit) || !byUnit.TryGetValue(unit, out var entries)) continue;
             var body = data.Groups["body"];
             var text = body.Value;
             foreach (var entry in entries)
@@ -234,6 +244,20 @@ internal static class CoreSaveSkills
         return edits.Count == 0 ? json : Apply(json, edits);
     }
 
+    // What Core keeps after a save: the entries cut out of this text and every earlier one the game could not take back
+    // (CoreSavePackKeys.Carries).
+    internal static List<Entry> Carry(List<Entry> cut, IReadOnlyList<Entry> before, Func<string, bool> known, string json,
+        ISet<string> waited = null)
+    {
+        var result = new List<Entry>(cut);
+        if (before == null) return result;
+        var present = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in cut) present.Add(CoreSavePackKeys.IdOf(entry.Unit, entry.Key));
+        foreach (var entry in before)
+            if (entry != null && CoreSavePackKeys.Carries(entry.Unit, entry.Key, known(entry.Key), present, json, waited)) result.Add(entry);
+        return result;
+    }
+
     private static string AddToArray(string body, string name, string key)
     {
         var match = new Regex("\"" + name + "\"\\s*:\\s*\\[(?<list>[^\\[\\]]*)\\]", RegexOptions.CultureInvariant).Match(body);
@@ -265,19 +289,6 @@ internal static class CoreSaveSkills
         var id = unit.ToString("D") + "|" + key;
         if (!entries.TryGetValue(id, out var entry)) entries[id] = entry = new Entry { Unit = unit, Key = key };
         return entry;
-    }
-
-    // The unit of the component list that opens last before position.
-    private static bool TryOwner(MatchCollection lists, int position, out Guid unit)
-    {
-        unit = Guid.Empty;
-        Match owner = null;
-        foreach (Match list in lists)
-        {
-            if (list.Index >= position) break;
-            owner = list;
-        }
-        return owner != null && Guid.TryParse(owner.Groups[1].Value, out unit);
     }
 
     private static List<string> Items(string list)

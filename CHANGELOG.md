@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3: <Datum>
+
+- Sicherheitsupdate vor Update 4 des Spiels. Aktualisiere auf 0.5.3 und lade und speichere jede Kampagne mit Frieren einmal. Geh danach nicht mehr auf 0.5.2 zurück, denn 0.5.2 kennt den neuen Bereich von Delvers im Spielstand nicht. Die Rollen der Formation und die Anpassung an Update 4 kommen mit 0.5.4.
+- Delvers legt seine Daten nicht mehr in den Teil des Spielstands, den das Spiel selbst liest, sondern nur in seinen eigenen Bereich im Spielstand und in seine Kampagnendatei. Das gilt jetzt auch für die Eigenschaften von Frieren (Erzmagierin, Bücherliebe und ihre Stimmung), für Zoltraak, für Bücherliebe bei Rekruten in der Gilde und für die Statistik des Spiels zu den Waldbanditen.
+- Wird eine Kampagne eine Zeit lang ohne Frieren oder ohne Delvers geladen und gespeichert, bleiben die Effekte aller Figuren erhalten. Sobald Delvers mit Frieren wieder da ist, bekommen die Figuren ihre Delvers Eigenschaften mit ihren Werten zurück.
+- Behoben: Ein älterer Spielstand mit Frieren, geladen ohne Frieren, verlor die Effekte der Figur, und Core sperrte danach das Speichern.
+- Frieren bleibt 0.5.1 und läuft mit Core 0.5.3. Core API bleibt 1.12.0.
+- Geprüft: 1803 Prüfungen für Core und 133 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.29, zusammen mit Frieren 0.5.1.
+
 ## 0.5.2: 27.11.2026
 
 - Taktische Formation: Ein Gruppenbefehl mit Rechtsklick verschiebt jetzt die ganze Formation ans Ziel, statt sie aufzulösen. Der Anführer steht auf dem Klickfeld, die anderen auf ihren Plätzen um ihn.

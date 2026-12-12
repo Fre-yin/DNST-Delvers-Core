@@ -17,13 +17,16 @@ internal static class SaveKeysSection
     // items (per unit its two slots); formationTempo since the formation's tempo button (true while on); summons, of, kind and n since the formation's
     // summon places (per set the summoner, the summon's unit key, its number and the cell); roles since the formation's
     // roles (per set the members' roles as words); homes since the boss party stays in its camp (the camp's
-    // spawn cells by unit key).
+    // spawn cells by unit key); packEffects and holder since the other packs' effects are kept out of the game's part (per unit the effect key and its holder as the game
+    // wrote it); candidateTraits, profile and name since the recruit candidates'
+    // pack traits are kept out too (the candidate's place, profile and name key, the trait's place and key, reusing index,
+    // slot and key); records since the game's records of Delvers units are kept out (reusing list, key and text).
     static readonly string[] Frozen =
     {
-        "active", "apocalypse", "at", "autoUse", "body", "box", "camp", "campaign", "casts", "combat", "cooldown", "count", "duration", "extra", "flip",
-        "formationOff", "formationSleep", "formationTempo", "formations", "homes", "hotbarSlots", "index",
-        "itemSlots", "items", "k", "key", "kind", "leader", "lifebloom", "list", "m", "management", "n", "next", "of", "on", "ownSkills", "ownUnits", "places", "queue",
-        "pr", "pv", "px", "remaining", "research", "revives", "roles", "roomFeatures", "s", "seed", "sets", "sickness", "slot", "snapshot", "storageItems", "summons", "tasks", "text",
+        "active", "apocalypse", "at", "autoUse", "body", "box", "camp", "campaign", "candidateTraits", "casts", "combat", "cooldown", "count", "duration", "extra", "flip",
+        "formationOff", "formationSleep", "formationTempo", "formations", "holder", "homes", "hotbarSlots", "index",
+        "itemSlots", "items", "k", "key", "kind", "leader", "lifebloom", "list", "m", "management", "n", "name", "next", "of", "on", "ownSkills", "ownUnits", "packEffects", "places", "profile", "queue",
+        "pr", "pv", "px", "records", "remaining", "research", "revives", "roles", "roomFeatures", "s", "seed", "sets", "sickness", "slot", "snapshot", "storageItems", "summons", "tasks", "text",
         "total", "undressed", "unit", "units", "version", "wagon", "wake", "wound", "woundfatal", "x", "y"
     };
 

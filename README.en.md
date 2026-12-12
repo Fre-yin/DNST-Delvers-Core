@@ -4,11 +4,11 @@
 
 Shared core for Dungeon Settlers character mods. Core brings the story characters **Lowell, Liana and Kragas** into recruitment and gives character packs a small, stable API.
 
-**Version 0.5.2 for BepInEx. Core API 1.12.0.**
+**Version 0.5.3 for BepInEx. Core API 1.12.0.**
 
 ## Downloads
 
-The mod package `DelversCore-0.5.2-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
+The mod package `DelversCore-0.5.3-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
 
 The automatically generated source-code archives are not installation packages.
 
@@ -51,6 +51,8 @@ The automatically generated source-code archives are not installation packages.
 Back up your saves before first use. Core runs on its own; character packs need Core.
 
 ## Tested
+
+For 0.5.3, 1803 Core checks and 133 Frieren checks passed offline with no build warnings. In game, an automated test ran under BepInEx `6.0.0-be.788` on DS_B.0.4.29 together with Frieren 0.5.1: campaigns with Frieren were loaded and saved, then without Frieren and without Delvers, and afterwards loaded again with both.
 
 For 0.5.2, 1776 Core checks and 133 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.29 together with Frieren 0.5.1 and Extended Hotbar 1.0.4.
 
