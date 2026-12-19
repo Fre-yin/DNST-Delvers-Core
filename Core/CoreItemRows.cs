@@ -1,10 +1,7 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own rows in the game's item table (ItemSheet, ItemTableData's columns as public fields): a row copied
-// from a game item, and a new row added to the table and its type lists. Used by the bandages and the boss items.
 internal static class CoreItemRows
 {
-    // Every column of the template under a new key.
     internal static ItemTableData CopyOf(ItemTableData t, string key, string comment) => new()
     {
         Key = key,

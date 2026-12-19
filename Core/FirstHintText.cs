@@ -1,10 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The words of the first-time hints (FirstHints). Each hint is a page of the
-// game's own guide window: its title and text rows (TEXTKEY_GAMEGUIDE_<hint>_NAME and _DESC) go into
-// the game's text table (UniqueCandidateLocalization), its picture is borrowed from one of the game's
-// own guide pages (ImageKey, FirstHintImagePatch). Titles reuse the rule names of the Apocalypse
-// tooltip where there is one. PageBreak splits a text into pages of the guide window.
 internal static class FirstHintText
 {
     internal const string Wounds = "DelversCoreWounds";
@@ -69,7 +64,6 @@ internal static class FirstHintText
         "Algunos enemigos silencian a los personajes o los duermen. Silenciados solo usan el ataque básico; dormidos despiertan al recibir daño.",
         "Alguns inimigos silenciam os personagens ou os fazem dormir. Silenciados só usam o ataque básico; adormecidos acordam ao sofrer dano.");
 
-    // The section of the switch in Core's menu page (hints apart from the Apocalypse options).
     internal static readonly UniqueCandidateTranslations MenuSection = new(
         "Hints",
         "안내",
@@ -82,7 +76,6 @@ internal static class FirstHintText
         "Consejos",
         "Dicas");
 
-    // The switch in Core's menu page.
     internal static readonly UniqueCandidateTranslations MenuToggle = new(
         "Hints", "안내", "Conseils", "Ersthinweise", "Подсказки",
         "首次提示", "首次提示", "初回ヒント", "Consejos", "Dicas");
@@ -99,7 +92,6 @@ internal static class FirstHintText
         "Explica las reglas nuevas la primera vez que aparecen. El juego se pausa mientras la ventana está abierta.",
         "Explica regras novas na primeira vez que aparecem. O jogo pausa enquanto a janela estiver aberta.");
 
-    // Every text row of the hints with its key.
     internal static IEnumerable<(string Name, UniqueCandidateTranslations Text)> All => new[]
     {
         (NameKey(Wounds), WoundText.TooltipWounds),
@@ -114,15 +106,12 @@ internal static class FirstHintText
         (DescKey(EnemyAbilities), EnemyAbilitiesDescription)
     };
 
-    // Whether hints show: a session override of the Toolkit wins, else the menu switch. Without an
-    // override (null) the menu decides again (FirstHints.ClearTest).
     internal static bool EffectiveEnabled(bool? testOverride, bool menu) => testOverride ?? menu;
 
     internal static string NameKey(string hint) => "TEXTKEY_GAMEGUIDE_" + hint + "_NAME";
 
     internal static string DescKey(string hint) => "TEXTKEY_GAMEGUIDE_" + hint + "_DESC";
 
-    // The game's guide picture shown with a hint; null for every other key.
     internal static string ImageKey(string hint) => hint switch
     {
         Wounds => "Health",

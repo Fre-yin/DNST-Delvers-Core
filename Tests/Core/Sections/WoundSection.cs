@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The wound: bleeding buffer, lethal wound, rolls, texts.
 internal static class WoundSection
 {
     internal static void Run()
@@ -16,20 +15,15 @@ internal static class WoundSection
 
     static void HitAndLying()
     {
-        // The stacks a hit adds are read from the game's count before and after its apply; at the game's cap (99) the count no
-        // longer rises and the hit's own stacks count as they came.
         Check(WoundRules.BleedingAdded(0, 3, 3) == 3 && WoundRules.BleedingAdded(5, 7, 2) == 2 && WoundRules.BleedingAdded(98, 99, 3) == 1
                 && WoundRules.BleedingAdded(99, 99, 3) == 3 && WoundRules.BleedingAdded(0, 0, 3) == 0 && WoundRules.BleedingAdded(6, 4, 2) == -2,
             "wound hit: the added stacks are the rise of the game's count, the hit's own stacks when the count sits at its cap");
-        // Every unconscious unit lies, and one with AFFECTER_Deadly.
         Check(WoundRules.IsLying(true, false) && WoundRules.IsLying(false, true) && WoundRules.IsLying(true, true) && !WoundRules.IsLying(false, false),
             "wound: a unit lies when it is deadly or unconscious");
     }
 
     static void BleedingBuffer()
     {
-        // The bleeding wound of combat Apocalypse (short and hard; set C): 10 HP of
-        // buffer per bleeding stack, deep from 10 % and heavy from 25 % of the unit's whole health, drained in game time.
         {
             const double b = WoundRules.BufferPerStack;
             Check(b == 10 && WoundRules.Stacks(0) == 0 && WoundRules.Stacks(b / 2) == 1 && WoundRules.Stacks(b) == 1 && WoundRules.Stacks(b + 0.1) == 2
@@ -42,7 +36,6 @@ internal static class WoundSection
             Check(WoundRules.MaxLifeOr(0) == WoundRules.DefaultMaxLife && WoundRules.MaxLifeOr(double.NaN) == WoundRules.DefaultMaxLife
                     && WoundRules.MaxLifeOr(1000) == 1000 && WoundRules.StageOf(70, 0) == WoundRules.Stage.Deep && WoundRules.StageOf(69, 0) == WoundRules.Stage.Light,
                 "wound: a unit Core has not seen yet counts with 700 health until the first tick");
-            // A save from before set C keeps its buffer in health: 120 HP (20 stacks at 6) read anew for a 695 unit is deep.
             Check(WoundRules.StageOf(120, 695) == WoundRules.Stage.Deep && WoundRules.Stacks(120) == 12,
                 "wound: an old buffer loads unchanged and only its stage is read anew");
         }
@@ -92,9 +85,6 @@ internal static class WoundSection
 
     static void LethalWound()
     {
-        // The lethal wound: the buffer covers the health left, by default only from heavy on; no way back,
-        // 2 a second, heals at half, the game's bleeding stacks go into the buffer at 10 each, herbal and salve take a quarter
-        // and a third of it.
         Check(WoundRules.BecomesFatal(200, 700, 180, true) && !WoundRules.BecomesFatal(150, 700, 100, true)
                 && WoundRules.BecomesFatal(150, 700, 100, false) && WoundRules.BecomesFatal(60, 700, 60, false)
                 && !WoundRules.BecomesFatal(200, 700, 201, true) && !WoundRules.BecomesFatal(0, 700, 0, false)
@@ -115,7 +105,6 @@ internal static class WoundSection
 
     static void LethalFactor()
     {
-        // (variant B): on a lethal wound 50 % up to the whole health, then 50 % × health / buffer, at least 25 %.
         Check(WoundRules.FatalFactor(695, 695) == 0.5 && WoundRules.FatalFactor(300, 695) == 0.5
                 && Math.Abs(WoundRules.FatalFactor(1042.5, 695) - 1.0 / 3.0) < 1e-9 && WoundRules.FatalFactor(1390, 695) == 0.25
                 && WoundRules.FatalFactor(3000, 695) == 0.25
@@ -142,7 +131,6 @@ internal static class WoundSection
             var closed = !save.IsWoundFatal(unit);
             save.SetWoundBuffer(unit, 40);
             var reopened = !save.IsWoundFatal(unit);
-            // A save with the lethal mark loads lethal; the way back ends the mark and leaves the buffer.
             save.SetWoundBuffer(unit, 230);
             save.SetWoundFatal(unit, true);
             var loaded = CoreSaveData.ParseAny(save.Serialize());
@@ -164,7 +152,6 @@ internal static class WoundSection
 
     static void LethalRecovery()
     {
-        // (option C): a lethal wound grows by the head the game refills when the unit goes down.
         Check(WoundRules.FatalRecovery(true, 0, false, 332) == 332 && WoundRules.FatalRecovery(true, -3, false, 335) == 335
                 && WoundRules.FatalRecovery(false, 0, false, 332) == 0 && WoundRules.FatalRecovery(true, 12, false, 320) == 0
                 && WoundRules.FatalRecovery(true, 0, true, 332) == 0 && WoundRules.FatalRecovery(true, 0, false, 0) == 0

@@ -1,10 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Rules read from the source: native lists, notice keys, known traps, inventory readers, Harmony argument binding. The table and the
-// reader are Tests/Shared/SourceRules.cs, the same in the tests of Core and of Frieren; this section runs them and adds what only Core
-// can say: the table's rules over every source folder, Core's own value for the stripped Unity method, the registered notice row,
-// and the probes of the two rules whose cases are worth more than one snippet.
 internal static class SourceRulesSection
 {
     internal static void Run()
@@ -19,8 +15,6 @@ internal static class SourceRulesSection
         DiagnosticSwitchRatchet();
     }
 
-    // The warning for a global cooldown on a bandit is the tripwire of the removed branch: it is written straight to the host log, not
-    // through Warn, which stops after WarningCap lines, so it also shows when the cap is spent.
     static void GlobalCooldownWarningIgnoresCap()
     {
         SourceFile banditFile = null;
@@ -34,8 +28,6 @@ internal static class SourceRulesSection
             "bandits: the global cooldown warning goes to the host log directly, past the shared warning cap");
     }
 
-    // The two functional entries into VFXView.CreateVFX (the view for the body blood, the new effect for the bandits' tint) are called
-    // from one patch class, CoreVfxPatches, and from nowhere else: no probe class carries them.
     static void VfxEntriesHaveOneCaller()
     {
         var files = SourceTree.Current.Files(SourceFolders.Core);
@@ -50,18 +42,14 @@ internal static class SourceRulesSection
             "VFX entries: WoundBodyArt.SeeView and BanditTint.OnVfx each have one caller, CoreVfxPatches");
     }
 
-    // One entry per call of the member in the file's code (comments and strings are blank there).
     static void AddCallers(List<string> callers, SourceFile file, string call)
     {
         for (var at = file.Code.IndexOf(call, StringComparison.Ordinal); at >= 0; at = file.Code.IndexOf(call, at + call.Length, StringComparison.Ordinal))
             callers.Add(call + " in " + file.Name);
     }
 
-    // Every rule of the table over the folders it names, with its probe, and the guards around the table.
     static void TableRules() => SourceRuleChecks.Run(Check, CoreCondition);
 
-    // What a rule needs beyond its hits: the trap rule for the stripped Unity method stands on Core's own colour text, and the notice rule
-    // on the registered row of the burial notice.
     static bool CoreCondition(SourceRule rule) => rule.Id switch
     {
         "stripped-unity" => BanditBossBarRules.ColourText(1f, 0.5f, 0f, 1f) == "FF8000FF",
@@ -69,9 +57,6 @@ internal static class SourceRulesSection
         _ => true
     };
 
-    // The indexer case of the native list rule (trap 1): writing a struct element back into a native list is a hit, through a parameter
-    // and through an alias; reading an element, comparing it, a list of a type known not to be a struct and the target set on the game's
-    // own task (the formation's group order) are not.
     static void NativeListIndexerProbe()
     {
         const string param = "void Put(Il2CppSystem.Collections.Generic.List<FormationOrder> orders, FormationOrder order)\n{\n";
@@ -96,9 +81,6 @@ internal static class SourceRulesSection
             "trap: the lambda rule finds SelectMany, ToDictionary and a MatchEvaluator, and leaves other lambdas and loops alone");
     }
 
-    // The game's item processor takes its amount as Nullable<int> (EndCarry, CarryDownItem, CarryUpItem, DropItemFromInventory,
-    // DropItemFromEquipment, PickUpFromInventory). Under Il2Cpp that Nullable is an object: a null throws inside the interop before the
-    // game is reached, so every such call passes a built Nullable, never null.
     static void ItemAmountsNeverNull()
     {
         var calls = new[] { ".EndCarry(", ".CarryDownItem(", ".CarryUpItem(", ".DropItemFromInventory(", ".DropItemFromEquipment(", ".PickUpFromInventory(" };
@@ -113,17 +95,12 @@ internal static class SourceRulesSection
 
     static void HarmonyBindsByName()
     {
-        // Harmony patches bind game arguments by name, never by position (__0, __1...): DS_B.0.4.29
-        // inserted a parameter into UseSkillMode.GetPossibleTarget, and the index binding (__2) then broke
-        // Core under Melon with an IL compile error. The rule itself, over every folder, is in the table.
         Check(SourceRuleReader.IndexBoundArguments("private static void Postfix(ActiveSkill_Base __1, Vector2Int __2, ref ICombatTargetSelector __result)").Count == 2
                 && SourceRuleReader.IndexBoundArguments("private static bool Prefix(GameResourceLoader __instance, string key, ref Sprite __result)\n"
                     + "private static Exception Finalizer(Exception __exception)").Count == 0,
             "the argument rule finds index-bound patch parameters and accepts __instance, __result and named ones");
     }
 
-    // The rule for the compile-time probe switches stands at a number of allowed hits that only goes down: that many is green, one
-    // more is red, and a rule without allowed hits takes none. The reader finds the constants, also one named ...Diagnostic.
     static void DiagnosticSwitchRatchet()
     {
         var rule = SourceRules.ById("diagnostic-switch");

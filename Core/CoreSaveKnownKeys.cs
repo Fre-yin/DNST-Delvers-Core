@@ -15,7 +15,6 @@ internal static class CoreSaveKnownKeys
         }
         catch (Exception)
         {
-            // The sheet throws for a key it never had.
             return false;
         }
     }

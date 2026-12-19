@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the fighters: the blade (Deadly Fear, then its damage skills), the guard (shield, Iron Clad, the
-// charge, the slowing ring) and the archer (Head Aim, Arrow Rain, Ankle Break) choose their skill; the bricks they
-// share (Damage, Basic, Formation) stay in GroupAiBandits.cs.
 internal static partial class GroupAiBandits
 {
     internal const float ShieldUpShare = 0.6f;
@@ -15,12 +12,9 @@ internal static partial class GroupAiBandits
     {
         var protect = Protect(s, "blade");
         if (protect != null) return protect;
-        // Deadly Fear only to set up a big hit (BanditFearRules); Serrated Blade took Blade Grinding's
-        // place, Sweeping Cleave left the kit.
         var fear = Fear(s);
         if (fear != null) return fear;
         return Damage(s, s.Protecting ? "blade-protect" : "blade", BanditKitKeys.Slay, BanditSerratedRules.SkillKey, BanditKitKeys.DestructiveSplit,
-            // A weak blade's greatsword sweep (WeakBanditRules); the boss party has none.
             WeakBanditKitKeys.WhirlwindSlash);
     }
 
@@ -47,7 +41,6 @@ internal static partial class GroupAiBandits
             fearSkipLogged.Remove(s.Guid);
             return NewChoice(slot.Key, target, BanditFearRules.Rule);
         }
-        // One line per blade and change of reason.
         if (!fearSkipLogged.TryGetValue(s.Guid, out var last) || last != skip)
         {
             if (fearSkipLogged.Count >= 64) fearSkipLogged.Clear();
@@ -61,7 +54,6 @@ internal static partial class GroupAiBandits
     {
         var protect = Protect(s, "guard");
         if (protect != null) return protect;
-        // The offensive pull and its CC chain when the herbalist is left alone (BanditOffensive).
         var offensive = OffensiveChain(s) ?? (s.HealerAttacker == null ? OffensivePull(s) : null);
         if (offensive != null) return offensive;
         var stun = StunAfterPull(s) ?? StunAttacker(s);
@@ -75,7 +67,6 @@ internal static partial class GroupAiBandits
         {
             return NewChoice(shieldUp.Key, self, "guard-shieldup");
         }
-        // Iron Clad once per fight, a fight being the unit and its combat target.
         var ironClad = s.Find(BanditKitKeys.IronClad);
         var fight = s.Guid + "|" + (s.CombatTarget != null ? s.CombatTarget.Guid.ToString() : "-");
         if (ironClad != null && ironClad.Free && s.State == CombatState.InCombat && !BuffRunning(s, ironClad) && ironCladFight.Add(fight))
@@ -95,10 +86,6 @@ internal static partial class GroupAiBandits
         return Damage(s, s.Protecting ? "guard-protect" : "guard", BanditKitKeys.Hammering, WeakBanditKitKeys.VileInsult, BanditKitKeys.WildFlurry);
     }
 
-    // Guardian's Taunt as a slowing ring (BanditSlowRing), when a player hitting the
-    // healer stands in the ring or at least slowMinTargets players do; players counted by Manhattan
-    // distance like the skill's area. The unit the guard stunned after its pull counts like the healer's
-    // attacker (pull, stun, then the slow).
     private static Choice SlowRing(Situation s)
     {
         var ring = s.Find(GroupAiRules.SlowRingSkill);
@@ -130,7 +117,6 @@ internal static partial class GroupAiBandits
     {
         var formation = Formation(s, ArcherBehind);
         if (formation != null) return formation;
-        // The unit the guard pulled offensively is its focus for a few seconds.
         ArcherFocus(s);
         Protect(s, "archer");
         if (s.Protecting && s.HealerAttacker != null && s.HealerAttacker.Distance <= 1)
@@ -152,11 +138,9 @@ internal static partial class GroupAiBandits
         {
             var at = s.PositionOf(intended);
             var radius = Math.Max(1, rain.Data.AreaRadius);
-            // The count is a square around the target (Chebyshev); the rain hits a diamond (Manhattan 2).
             var hit = 0;
             foreach (var hostile in s.Hostiles)
                 if (GroupAiSituation.Distance(at, hostile.Position) <= radius) hit++;
-            // s.Hostiles holds no fallen unit while they are skipped, so hit counts standing foes only.
             if (hit >= 2 && GroupAiRules.InRange(GroupAiSituation.Distance(s.Self.Position, at), rain.Data.Range)
                 && (areaIgnoresDowned || !HitsDowned(s, rain, at)))
             {
@@ -164,8 +148,6 @@ internal static partial class GroupAiBandits
             }
         }
         var ankleBreak = s.Find(BanditKitKeys.AnkleBreak);
-        // (under Darius' taunt the archer broke Pamela's ankle next to her): taunted, only the
-        // taunter (GroupAiRules.TauntAllows "attack-taunter").
         var ankleTarget = s.Taunter ?? s.ClosestHostile;
         if (ankleBreak != null && ankleBreak.Free && ankleTarget != null && ankleTarget.Distance <= 1)
         {

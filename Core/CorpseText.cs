@@ -1,16 +1,11 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words for the equipment on the body (steps 2 and 3): short,
-// like the game's own action and reason texts, in the game's 10 languages.
 internal static class CorpseText
 {
-    // Core's text keys in the game's sheet (UniqueCandidateLocalization.Rows).
     internal const string UndressKey = "TEXTKEY_InteractionOption_DelversUndress";
     internal const string UndressFirstKey = "TEXTKEY_InteractionInvalid_DelversUndressFirst";
     internal const string LeaveWarningKey = "TEXTKEY_HelpNotice_DelversCorpseLeave";
 
-    // The action at a dressed corpse (step 2). German and English in his words, the other languages
-    // drafts to match.
     internal static readonly UniqueCandidateTranslations Undress = new(
         "Strip Equipment",
         "장비 벗기기",
@@ -23,7 +18,6 @@ internal static class CorpseText
         "Quitar el equipo",
         "Remover equipamento");
 
-    // The red reason at the grave and the base portal while the carried corpse is dressed (step 3).
     internal static readonly UniqueCandidateTranslations UndressFirst = new(
         "Undress first",
         "먼저 벗기세요",
@@ -36,7 +30,6 @@ internal static class CorpseText
         "Primero desvístelo",
         "Primeiro dispa");
 
-    // The notice when the party leaves a map with dressed fallen behind (step 3).
     internal static readonly UniqueCandidateTranslations LeaveWarning = new(
         "Fallen still in their gear stay behind.",
         "장비를 입은 쓰러진 동료가 남겨집니다.",

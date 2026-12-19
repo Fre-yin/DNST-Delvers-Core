@@ -4,11 +4,9 @@ using Il2CppInterop.Runtime.InteropTypes;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The summoner of a summon. The game keeps the summoner's GUID on the summon itself,
-// UnitEntity.Summoner and BuildingEntity.Summoner, as a Nullable<Guid>. Through the interop wrapper it arrives boxed the
-// way IL2CPP boxes a nullable, so HasValue and Value read the wrong bytes (no summon
-// matched its summoner; Frieren's seed burst never found her seed). The backing field is read in
-// place instead (SummonerRules). Public for the packs, e.g. Zoltraak's own and built buildings.
+// The summoner of a summon. The game keeps the summoner's GUID on the summon itself, UnitEntity.Summoner and
+// BuildingEntity.Summoner, as a Nullable<Guid>. Through the interop wrapper it arrives boxed the way IL2CPP boxes a nullable, so
+// HasValue and Value read the wrong bytes. The backing field is read in place instead (SummonerRules). Public for the packs.
 public static class DelversSummons
 {
     private const string Field = "<Summoner>k__BackingField";
@@ -27,39 +25,27 @@ public static class DelversSummons
             var building = entity.TryCast<BuildingEntity>();
             if (building != null) return Read(building, ref buildingOffset, Il2CppClassPointerStore<BuildingEntity>.NativeClassPtr, "building");
         }
-        catch (Exception) { /* No summoner readable: not a summon. */ }
+        catch (Exception) {  }
         return "";
     }
 
-    // Summon -> owner and owner -> summons, one way for the players and the bandits: the formation window, the
-    // bandits' AI and BanditTint all ask here. Internal until a pack needs it.
     private static readonly SummonOwnerRules order = new();
 
-    // The owner's GUID, "" when the entity was not summoned (SummonerGuid).
     internal static string OwnerOf(IEntity summon) => SummonerGuid(summon);
 
-    // The owner as a unit on any loaded map (the shown map first): a living unit, or a party member living or dead; null when there is
-    // none. A bandit summons on the floor the party fights on, also while the player looks at the base. A dead bandit stands on no
-    // map any more (IsCoreOwned asks its corpse).
     internal static UnitEntity OwnerUnitOf(IEntity summon)
         => Guid.TryParse(OwnerOf(summon), out var owner) ? CoreGame.FindUnitOnAnyMap(owner, out _) : null;
 
-    // Whether the owner is one of Core's units, a bandit.
     internal static bool IsCoreOwned(IEntity summon)
     {
         var owner = OwnerUnitOf(summon);
         if (owner != null) return CoreUnitRules.IsCoreUnit(owner.Key);
-        // A dead bandit's summons stay bandits (CorpseKeep, also once its corpse is gone): a dead herbalist's sun bloom keeps aiming
-        // at the party, not at the other bandits.
         var id = OwnerOf(summon);
         return id.Length > 0 && CorpseKeep.IsDeadBandit(id);
     }
 
-    // The owner's living summons on the shown map, units and buildings, in the order they appeared (SummonOwnerRules). Every
-    // side's units are searched: a player's bubbleling is an Ally and stands in no list of the player's units.
     internal static List<IEntity> SummonsOf(string owner) => SummonsIn(owner, CoreGame.InMap, true);
 
-    // The same on a loaded map (the map an owner died on); the running numbers of the shown map's summons stay as they are.
     internal static List<IEntity> SummonsOf(string owner, MapType map) => SummonsIn(owner, CoreGame.InMapOf(map), false);
 
     private static List<IEntity> SummonsIn(string owner, IInMapDataSupplier inMap, bool shown)
@@ -87,7 +73,6 @@ public static class DelversSummons
         return result;
     }
 
-    // Each summon on the map gets its running number when first seen, whoever owns it, so the order holds for every owner.
     private static void Note(IEntity entity, string owner, Dictionary<string, IEntity> found, HashSet<string> alive)
     {
         var summoner = OwnerOf(entity);
@@ -98,7 +83,6 @@ public static class DelversSummons
         if (SummonOwnerRules.IsOwnedBy(summoner, owner)) found[id] = entity;
     }
 
-    // The order goes with the campaign.
     internal static void Forget() => order.Clear();
 
     private static string Read(Il2CppObjectBase entity, ref int offset, IntPtr type, string kind)

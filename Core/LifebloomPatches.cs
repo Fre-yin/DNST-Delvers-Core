@@ -87,9 +87,9 @@ internal static class LifebloomCooldownPatch
     }
 }
 
-// Off the global cooldown (this patch and LifebloomGlobalSetPatch): our skill passes the cooldown
-// check while only the global cooldown runs. The decision is LifebloomRules.SkipsGlobalCooldown and
-// PassesCooldownCheck; the patches only read the game's values.
+// Off the global cooldown (this patch and LifebloomGlobalSetPatch): our skill passes the cooldown check while only the global
+// cooldown runs. The decision is LifebloomRules.SkipsGlobalCooldown and PassesCooldownCheck; the patches only read the game's
+// values.
 [HarmonyPatch(typeof(CooldownCondition), "CheckCondition")]
 internal static class LifebloomGlobalCheckPatch
 {
@@ -99,7 +99,6 @@ internal static class LifebloomGlobalCheckPatch
         try
         {
             var key = Lifebloom.SkillKeyOf(context);
-            // Other skills end here without a look at the caster's skills.
             if (!LifebloomRules.SkipsGlobalCooldown(key)) return;
             if (LifebloomRules.PassesCooldownCheck(key, Lifebloom.OwnCooldownRunning(context))) __result = ExecutionCheckResult.Successed;
         }
@@ -138,7 +137,6 @@ internal static class LifebloomHealPatch
     {
         try { Lifebloom.OnAfterProcess(data); }
         catch (Exception ex) { ApocalypseHooks.Report("lifebloom-heal", ex); }
-        // The seed probe's count: its first statement asks the group Seeds, so a group that is off costs a field read.
         try { GroupAiHealerSeedProbe.OnAfterProcess(data); }
         catch (Exception ex) { ApocalypseHooks.Report("seed-heal-probe", ex); }
     }
@@ -173,8 +171,6 @@ internal static class LifebloomSlotGlobalPatch
         LifebloomSlotIcon.Refresh(__instance);
     }
 
-    // The countdown to the next charge again right after the game's refresh; on other skills' slots a capped probe of
-    // which image the game fills.
     private static void Postfix(SkillSlotUI __instance, float cooldown, float duration)
     {
         LifebloomSlotCooldown.Probe(__instance, cooldown, duration);
@@ -182,8 +178,8 @@ internal static class LifebloomSlotGlobalPatch
     }
 }
 
-// The game's own refresh of one bar slot writes the cooldown fill straight into the image, the global cooldown
-// included; on Lifebloom's slot Core paints right after it (LifebloomSlotCooldown).
+// The game's own refresh of one bar slot writes the cooldown fill straight into the image, the global cooldown included; on
+// Lifebloom's slot Core paints right after it (LifebloomSlotCooldown).
 [HarmonyPatch(typeof(QuickSlotUI), "RefreshSkillSlotUI")]
 internal static class LifebloomSlotRefreshPatch
 {
@@ -209,11 +205,9 @@ internal static class LifebloomSlotStatePatch
     private static void Postfix(SkillSlotUI __instance) => LifebloomSlotCooldown.AfterGameRefresh(__instance);
 }
 
-// At 14:55 and 16:07
-// logged 23 and 18 select corrections: on a selection the game sets the slot again (SetUI through LoadSkillIcon, which
-// knows no owner, so the full picture) and the picture stayed full until the next select check (up to SelectCheckTicks).
-// Right after the game sets the slot's skill or owner, the picture follows the owner's charges at once. A slot that now shows
-// another skill gets the game's cooldown direction back (LifebloomSlotCooldown).
+// On a selection the game sets the slot again (SetUI through LoadSkillIcon, which knows no owner, so the full picture). Right
+// after the game sets the slot's skill or owner, the picture follows the owner's charges again. A slot that now shows another
+// skill gets the game's cooldown direction back (LifebloomSlotCooldown).
 [HarmonyPatch(typeof(SkillSlotUI), "SetUI")]
 internal static class LifebloomSlotSetUiPatch
 {
@@ -233,18 +227,9 @@ internal static class LifebloomSlotSetOwnerPatch
     }
 }
 
-// The slot's picture follows the owner's charges (3, 2, 1, 0); the game itself shows no charges.
-// Set from the slot's own cooldown refreshes above, no patch of its own; an icon that is already right is left alone.
-// The author's test (no change in game): the game calls those refreshes for our slot only while its own cooldown
-// runs, which Lifebloom keeps off (gameCooldown=no), so a charge change pushes the picture itself: spending one
-// (Lifebloom.SpendCharge, called from SkillComponent.AddCooldown, which the game runs only after a cast that went
-// through; a cancelled cast spends nothing and changes no leaf) and getting one back (OnGameTick, charges come back
-// lazily) look up the caster's
-// Lifebloom slots (FindObjectsOfType, only on a change) and log CORE_LIFEBLOOM_ICON. slots=0 is quiet: no bar shown.
 internal static class LifebloomSlotIcon
 {
     private static int failures;
-    // Casters below full charges and the count their slots show.
     private static readonly Dictionary<Guid, (UnitEntity Unit, int Shown)> watched = new();
 
     internal static void Reset() => watched.Clear();
@@ -300,7 +285,6 @@ internal static class LifebloomSlotIcon
                 image.sprite = sprite;
                 set++;
             }
-            // The select check logs only when it had to set a picture again.
             if (slots > 0 && (source != "select" || set > 0)) DelversHost.Info(LifebloomRules.IconLine(guid, charges, slots, set, source, sprite.name));
         }
         catch (Exception ex)

@@ -30,14 +30,6 @@ using SimpleDoorModeGrid2D = Il2CppEdgar.GraphBasedGenerator.Grid2D.SimpleDoorMo
 
 namespace DungeonSettlersDelvers.Core;
 
-// Step 1 of the camp with its own long corridor (way c), reading only:
-// - Probe (CampTemplatesForTest): every template of the forest floor-4 level input with type, weight,
-//   size of its ground, repeat mode, door mode and the door lines Edgar sees (door start places), plus
-//   the level graphs with their rooms and connections (CORE_BANDITS_TEMPLATE, CORE_BANDITS_LEVELGRAPH).
-// - Seed scan (CampSeedScanForTest, test campaigns at the base only): the game's own
-//   GenerateForSeedScan for count seeds, each result with its graph as the camp rules see it
-//   (CORE_BANDITS_SEEDSCAN*), the generated level cleared afterwards (ResetGenerateInfo). It needs the
-//   floor's map size, taken from the last real generation of a forest floor 4 (Generate).
 internal static class BanditCampTemplates
 {
     private const int ScanCap = 200;
@@ -66,8 +58,6 @@ internal static class BanditCampTemplates
         if (container == null || lastGenerate is not { } last || last.Region != (int)region || last.Floor != floor) return;
         maxSizes[((int)region, container._currentPhase)] = last.Size;
     }
-
-    // ---- probe ----
 
     internal static string Probe()
     {
@@ -119,7 +109,6 @@ internal static class BanditCampTemplates
         }
     }
 
-    // One template's line; false when it could not be read (logged with the reason).
     private static bool Template(int phase, RoomType type, DSRoomInfo info)
     {
         if (info == null) return false;
@@ -173,8 +162,6 @@ internal static class BanditCampTemplates
         var manager = UnityEngine.Object.FindObjectOfType<DungeonRoomDataManager>();
         return manager != null ? manager.GetLevelInput((DungeonRegion)BanditCampProbe.ForestRegion, phase) : null;
     }
-
-    // ---- seed scan ----
 
     internal static string StartScan(int firstSeed, int count)
     {
@@ -241,7 +228,6 @@ internal static class BanditCampTemplates
         }
     }
 
-    // Whether the camp would come on the scanned floor under the rule in use (CORE_BANDITS_SEEDSCAN_CAMP).
     private static void Camp(DungeonPreMapData pre, int seed)
     {
         string reason;

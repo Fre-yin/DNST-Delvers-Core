@@ -1,7 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words of the bandages (name plus one short sentence, like the game's items).
-// The items read name, description and flavour by key (UniqueCandidateLocalization).
 internal static class BandageText
 {
     internal const string LightItemKey = CoreSaveItems.Prefix + "LightBandage";
@@ -16,7 +14,6 @@ internal static class BandageText
         "Light Bandage", "가벼운 붕대", "Bandage léger", "Leichter Verband", "Лёгкая повязка",
         "轻型绷带", "輕型繃帶", "簡易包帯", "Venda ligera", "Bandagem leve");
 
-    // Wording wounds are called bleeding for players.
     internal static readonly UniqueCandidateTranslations LightDescription = new(
         "Eases bleeding.",
         "출혈을 완화합니다.",
@@ -56,7 +53,6 @@ internal static class BandageText
         "織得緊密的多層布料。", "目の詰まった布を重ねたもの。", "Tela en capas de tejido apretado.",
         "Tecido em camadas de trama apertada.");
 
-    // The two bandages of first aid (FirstAid), made at the workbench and the alchemy bench.
     internal const string HerbalItemKey = CoreSaveItems.Prefix + "HerbalBandage";
     internal const string SalveItemKey = CoreSaveItems.Prefix + "SalveBandage";
 
@@ -109,14 +105,12 @@ internal static class BandageText
         "Густо смазана мазью.", "厚厚地涂满药膏。", "厚厚地塗滿藥膏。", "軟膏がたっぷり塗られている。",
         "Untada con abundante ungüento.", "Coberta com bastante unguento.");
 
-    // The research that unlocks both (FirstAid).
     internal const string FirstAidResearchKey = CoreSaveResearch.Prefix + "FirstAid";
 
     internal static readonly UniqueCandidateTranslations FirstAidName = new(
         "First Aid", "응급 처치", "Premiers soins", "Erste Hilfe", "Первая помощь",
         "急救", "急救", "応急手当", "Primeros auxilios", "Primeiros socorros");
 
-    // The inventory's option that puts an item on another character (UseOnOther).
     internal const string UseOnOtherKey = "TEXTKEY_DelversCore_UseOnOther";
 
     internal static readonly UniqueCandidateTranslations UseOnOtherName = new(

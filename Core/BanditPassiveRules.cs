@@ -2,12 +2,9 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The passives of a Core bandit in the game's passive table (BanditPassives), pure. The game's spawn of a non-playable unit
-// (UnitSpawner.SetNonPlayableSkill) adds every skill of the row and asks to register it (RegisterPassiveActionRequested), but
-// PassiveActionContainer.Register leaves a unit it does not hold yet (it looks the unit up in its own table first), and a
-// bandit's skill keys arrive before the unit is held: a run saw 2 entries per bandit, its two affecters, none of its
-// skills. Once the unit is held, every listed passive that is missing is registered with the game's own Register, as is done
-// for the Life Burst alone (GroupAiHealerSeed.CheckLifeBurst).
+// The game's spawn of a non-playable unit (UnitSpawner.SetNonPlayableSkill) adds every skill of the row and asks to register its
+// passives, but PassiveActionContainer.Register leaves out a unit it does not hold yet, and a bandit's skill keys arrive before
+// the unit is held. Once the unit is held, every listed passive that is missing is registered with the game's own Register.
 internal static class BanditPassiveRules
 {
     internal const int LogCap = 200;
@@ -21,7 +18,6 @@ internal static class BanditPassiveRules
 
     internal static bool Registrable(string key) => !string.IsNullOrEmpty(key) && Array.IndexOf(NeedsEquipment, key) < 0;
 
-    // The listed passives the table does not hold, in their order, each once; never one that needs the equipment.
     internal static List<string> ToRegister(IReadOnlyList<string> listed, Func<string, bool> held)
     {
         var result = new List<string>();
@@ -31,7 +27,6 @@ internal static class BanditPassiveRules
         return result;
     }
 
-    // CORE_BANDIT_PASSIVES: what was missing and what the game's Register left in the table.
     internal static string Line(string unit, string key, int listed, IReadOnlyList<string> missing, IReadOnlyList<string> registered)
         => string.Format(CultureInfo.InvariantCulture, "CORE_BANDIT_PASSIVES unit={0} key={1} listed={2} missing={3} registered={4}",
             unit ?? "-", key ?? "-", listed, Join(missing), Join(registered));

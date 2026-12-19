@@ -9,23 +9,6 @@ using InteractionType = Il2CppRefactor.Control.InteractionType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Equipment stays on the body (step 1):
-// - When a party member dies the game drops its whole equipment: EntityEventHandler.DropUnitItem calls
-//   ItemControlProcessor.DropAllEquipItem (one caller, own method). While the game's death of that unit runs
-//   (OnEvent(DeadUnitRequested)) Core skips this drop.
-//   Inventory and the carried item still fall; the equipment stays in the corpse's slots, which the game
-//   saves and loads for the dead as they are. Retirement calls DropUnitItem without a death, untouched.
-// - A dead bandit drops nothing: no kit (CoreUnitDropPatch) and no goblin loot (CoreUnits.Copy); Core
-//   notes the corpse for undressing (step 2).
-// - Probe for steps 2 and 3, reading only and capped: the game's action list at a corpse, or at a
-//   building while the user carries someone (CORE_CORPSE_PROBE_OPTION), and the ways off a map
-//   (CORE_CORPSE_PROBE_LEAVE). Both lines belong to the group Corpse (CoreProbes) and are off in a release.
-// Step 1 runs in every campaign, without a gate. Step 2 (undressing): Core's own option at every dressed corpse
-// (AddUndressOption, CorpsePatches); a bandit's kit drops in its own condition (KitDrops).
-// Burying a dressed corpse or leaving it at the base portal (both ClearDeadUnit) ends in EntityLifecycleHelper.DespawnUnit.
-// The equipment is ruined then, after the game's yes/no dialog (CorpseBurialWarning, setting
-// corpse.burial.warning); the game's despawn clears the item slots (ClearItemSlots). It broke because Core's
-// own reader had given the equipment an empty search cache (EquippedKeys, fixed); the game run A6 shows whether that was all.
 internal static class CorpseKeep
 {
     private const int ProbeLogCap = 200;
@@ -37,8 +20,6 @@ internal static class CorpseKeep
     private static int probeLines;
     private static int leaveLines;
 
-    // Every Core bandit that died this campaign (unit.Guid.ToString()), also after its corpse left the map: its summons stay the
-    // bandits' (DelversSummons.IsCoreOwned).
     private static readonly HashSet<string> diedBandits = new(StringComparer.Ordinal);
 
     internal static void ResetCampaign()
@@ -51,8 +32,6 @@ internal static class CorpseKeep
         probeLines = leaveLines = 0;
         CorpseBurialWarning.ResetCampaign();
     }
-
-    // ---- the game's death of a unit (CorpseDeathPatch) ----
 
     internal static void DeathStarts(UnitEntity unit) => dying = unit != null ? unit.Pointer : IntPtr.Zero;
 
@@ -69,7 +48,6 @@ internal static class CorpseKeep
         return true;
     }
 
-    // Postfix of DropUnitItem: a dying bandit dropped nothing; Core notes the corpse (step 2 undresses it).
     internal static void NoteBanditCorpse(MapType map, UnitEntity unit)
     {
         if (unit == null || unit.Pointer != dying || !CoreUnitRules.TryGet(unit.Key, out var definition)) return;
@@ -95,7 +73,6 @@ internal static class CorpseKeep
 
     internal static bool IsUndressed(Guid unit) => CoreSaveStore.Current?.IsUndressed(unit) == true;
 
-    // A Core bandit that died this campaign, its corpse still noted or already gone (the unit's GUID as unit.Guid.ToString()).
     internal static bool IsDeadBandit(string guid) => guid != null && (diedBandits.Contains(guid) || deadBandits.ContainsKey(guid));
 
 
@@ -108,10 +85,6 @@ internal static class CorpseKeep
         if (!deadBandits.ContainsKey(guid)) deadBandits[guid] = (unit, CoreGame.CurrentMap);
     }
 
-    // ---- step 3: the warning when leaving a dungeon map ----
-
-    // Party members lying dead in their gear and bandit corpses not undressed on the map; with any, the game's own
-    // help notice (CorpseText.LeaveWarning). Leaving goes on either way.
     internal static void LeaveWarning(string hook, MapType map)
     {
         var maps = CoreGame.Flow?._inMapDatas;
@@ -121,7 +94,6 @@ internal static class CorpseKeep
         for (var i = 0; units != null && i < units.Count; i++)
         {
             var unit = units[i];
-            // A fallen member a comrade carries goes along with him and stays behind for nobody (as in Undressable).
             var dead = unit != null && unit.IsDead && CoreGame.Component<CarryComponent>(unit.Cast<IEntity>())?.IsCarried() != true;
             members.Add((dead, dead ? EquippedKeys(unit.Cast<IEntity>()).Count : 0));
         }
@@ -137,8 +109,6 @@ internal static class CorpseKeep
         CoreGame.Apply(map, new HelpNoticeApplyData(CorpseText.LeaveWarningKey, null).Cast<IApplyData>());
         DelversHost.Info(CorpseRules.LeaveWarningLine(hook, map.ToString(), party, bandits, CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0));
     }
-
-    // ---- step 2: undress (at once by click; a carried corpse is put down first) ----
 
     // A party member's equipment falls through the game's own drop (DropAllEquipItem, skipped only while a death
     // runs) on and around the corpse's cell; a bandit's kit falls as items (CoreUnits.DropKit), its corpse is drawn
@@ -169,7 +139,6 @@ internal static class CorpseKeep
         return line;
     }
 
-    // What undressing the corpse would drop, or null when it may not be undressed now (CorpseRules.CanUndress).
     private static List<string> Undressable(UnitEntity corpse, out bool player, out CoreUnitRules.Definition definition)
     {
         player = false;
@@ -181,15 +150,10 @@ internal static class CorpseKeep
         var keys = player ? EquippedKeys(entity) : bandit ? CoreUnitRules.DropItems(definition, BossItems.PartGone(definition)) : new List<string>();
         var undressed = bandit && IsUndressed(CoreGame.GuidOf(corpse));
         var carried = CoreGame.Component<CarryComponent>(entity)?.IsCarried() == true;
-        // A humanoid body: a party member, one of Core's bandits (dressed by Core, not through the game's unit profile; the
-        //  found their corpses without one) or any unit with the game's humanoid look.
         var humanoid = player || bandit || CoreGame.Component<UnitProfileComponent>(entity) != null;
         return CorpseRules.CanUndress(corpse.IsDead, carried, player, keys.Count, bandit, undressed, humanoid) ? keys : null;
     }
 
-    // Core's option in the game's list at a corpse (every dressed corpse), last, so the game's own first
-    // option stays the quick action. Controls as in the game, the menu by Alt and right click; a plain right
-    // click runs the game's first option (Carry), as everywhere.
     internal static void AddUndressOption(UnitEntity user, UnitEntity corpse, Il2CppSystem.Collections.Generic.List<Interaction> list)
     {
         if (user == null || list == null || Undressable(corpse, out _, out _) == null) return;
@@ -217,10 +181,6 @@ internal static class CorpseKeep
         return CoreGame.Flow != null;
     }
 
-    // The item keys in the unit's equipment slots, read straight from the component's slots (GetAllItems). Never through a new
-    // EquipmentReader: its constructor gives the equipment a second, empty search cache that stays registered for good, and the
-    // game's next removal from that equipment then throws KeyNotFoundException in ItemSearchCache.Remove (the burial lost one
-    // item and left the corpse on the ground).
     internal static List<string> EquippedKeys(IEntity entity)
     {
         var keys = new List<string>();
@@ -233,8 +193,6 @@ internal static class CorpseKeep
         return keys;
     }
 
-    // CorpseStatusForTest: a party member of the shown map (living or dead), a living unit there, or a
-    // bandit corpse Core noted this session.
     internal static string Status(Guid guid)
     {
         var text = guid.ToString("D");
@@ -248,10 +206,6 @@ internal static class CorpseKeep
             carried, IsUndressed(guid), deadBandits.ContainsKey(text));
     }
 
-    // ---- probe for steps 2 and 3 (reads only) ----
-
-    // The game's actions for a user at a dead unit, or at a building while the user carries someone;
-    // each different list once. Called by the two probe classes of the group Corpse only.
     internal static void ProbeOptions(string where, UnitEntity user, IEntity target, bool targetDead, Il2CppSystem.Collections.Generic.List<Interaction> list)
     {
         if (!CoreProbes.Corpse) return;
@@ -270,7 +224,6 @@ internal static class CorpseKeep
         if (list.Count == 0)
         {
             probeLines++;
-            // The input path that asked for the list, if any (GroupAiOrderSource).
             DelversHost.Info(CorpseRules.ProbeOptionLine(where, userGuid, targetGuid, targetDead, carries, -1, "-", 0, 0, false, "", "") + " via=" + (GroupAiOrderSource.Current ?? "-"));
             return;
         }
@@ -284,8 +237,6 @@ internal static class CorpseKeep
         }
     }
 
-    // A way off the map: the party members lying dead there and how many still wear equipment. The probe line only; it asks the
-    // group Corpse first, and the warning (LeaveWarning, called next to it by the portal patches) does not depend on it.
     internal static void ProbeLeave(string hook, MapType map)
     {
         if (!CoreProbes.Corpse) return;

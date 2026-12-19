@@ -2,7 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static DungeonSettlersDelvers.Core.GroupAiLowRules;
 using static TestKit;
 
-// The AI's health lines with look ahead and buffer (GroupAiLowRules), for the group AI, the bandits and the roles.
 internal static class GroupAiLowSection
 {
     internal static void Run()
@@ -16,7 +15,6 @@ internal static class GroupAiLowSection
                 && Threshold(LowLine.Guard, 0.3) == 0.70f,
             "low: the lines are the emergency share, seeds.stay.below and the roles' critical share");
 
-        // 200 damage in two hits within 3 s on 1000 health: 0.0667 a second, so 0.45 reaches 0.35 within 2 s (0.317).
         var hits = new[] { new Change(9f, 100f, false), new Change(10f, 100f, false) };
         var loss = LossPerSecond(hits, 10f, net, 1000f, out var count);
         Check(Math.Abs(loss - 200f / 1000f / 3f) < 0.0001f && count == 2, "low: the loss per second is the window's damage over the maximum");
@@ -40,14 +38,11 @@ internal static class GroupAiLowSection
         Check(Adjusted(0.45f, 0.35f, "ahead") < 0.35f && Adjusted(0.45f, 0.35f, "buffer") < 0.35f && Adjusted(0.20f, 0.35f, "ahead") == 0.20f
                 && Adjusted(0.45f, 0.35f, null) == 0.45f && Adjusted(0.30f, 0.35f, "now") == 0.30f,
             "low: the share the sites compare moves just under the line by look ahead or buffer, never up");
-        // Heal seeking: only without a heal skill and never the healer herself; her reach a step short of Lifebloom's.
         var reach = SeedStayRules.ReachCells(10, 10, SeedStayRules.HealerReach);
         Check(SeedStayRules.SeeksHealer(false, false) && !SeedStayRules.SeeksHealer(true, false) && !SeedStayRules.SeeksHealer(false, true)
                 && SeedStayRules.HealerReach == LifebloomRules.Range - 1 && reach.Count == 80 && !reach.Contains((10, 10))
                 && reach.Contains((14, 6)) && !reach.Contains((15, 10)) && SeedStayRules.InArea(reach, 12, 9),
             "low: a unit without a heal skill seeks the healer, into the cells within her reach, her own cell left out");
-        // One walk per state: an ended stay is freed only above the seed line with look ahead and buffer,
-        // and a stay never starts at or above the exit share.
         Check(!SeedStayRules.Freed(0.299f, 0.30) && SeedStayRules.Freed(0.46f, 0.30) && !SeedStayRules.Freed(Adjusted(0.46f, 0.30f, "buffer"), 0.30)
                 && SeedStayRules.EntryShare(0.299f, 0.50f, 0.50) == 0.50f && SeedStayRules.EntryShare(0.299f, 0.45f, 0.50) == 0.299f
                 && !SeedStayRules.Stays(false, SeedStayRules.EntryShare(0.299f, 0.50f, 0.50), 0.30, 0.50),

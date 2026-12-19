@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the herbalist's moves: the step away (Kite, KiteTile) and the vines, the heal path to a comrade,
-// moving up to support, and the game's move check (HealerKeepsAway). Her order of decisions is in BanditHealer.
 internal static partial class GroupAiBandits
 {
     internal const int KiteStep = 3;
@@ -14,15 +12,9 @@ internal static partial class GroupAiBandits
 
     private static readonly Dictionary<string, float> kiteSince = new(StringComparer.Ordinal);
 
-    // The healer under attack (or with a hostile close by) keeps her distance like a real group would
-    // (order (a): distance and vines first, Lifebloom after): vines on whoever comes within
-    // VinesNearCells on one of the game's lines, else a step away (KiteTile) that keeps her comrades within
-    // Lifebloom's reach, the game's flee skill as a supplement, Lifebloom on herself only when no step is left.
-    // Held (stunned, bound, unconscious) she gets no move order (133 orders in 2.5 s).
     private static Choice Kite(Situation s)
     {
         if (!ProtectHealer || s.Kit != Kit.Healer) return null;
-        // (she kited on after the wipe, hostiles=0): no step away without a capable hostile left.
         if (!GroupAiReachRules.KiteAllowed(s.Hostiles.Count - DownedAmongHostiles(s))) return null;
         if (s.Taunter != null && !GroupAiRules.TauntAllows(true, "move")) return null;
         var closest = s.ClosestHostile;
@@ -46,8 +38,6 @@ internal static partial class GroupAiBandits
         if (throttled || held) NoteKiteSkip(s, held ? "held" : "throttled");
         if (!throttled && !held)
         {
-            // No flee skill; always Core's escape cell (EscapeRules: away, ways out, the
-            // leash as a weight, never past a second foe). The move order holds her decisions until it ends.
             var tile = KiteTile(s, threat);
             if (tile.HasValue)
             {
@@ -60,11 +50,9 @@ internal static partial class GroupAiBandits
             }
             else
             {
-                // Only when no cell around is walkable at all.
                 NoteKiteSkip(s, "blocked");
             }
         }
-        // No step now (just stepped, held, no cell): Lifebloom on herself, not with a hostile next to her.
         var bloom = s.Find(LifebloomSkill);
         if (bloom != null && bloom.Free && s.Self.Share < SelfHealShare && LifebloomUseful(s.Self)
             && GroupAiRules.SelfBloomAllowed(closest?.Distance ?? int.MaxValue, 1))
@@ -74,7 +62,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The cells foes stand on, weak (below WeakShare) or held ones marked (EscapeRules).
     private static List<EscapeRules.Foe> FoesOf(Situation s)
         => s.Hostiles.FindAll(h => s.Downed == null || !s.Downed.Contains(h))
             .ConvertAll(h => new EscapeRules.Foe(h.Position.x, h.Position.y, h.Share < WeakShare || GroupAiMoveWatch.IsHeld(h.Unit)));
@@ -90,8 +77,6 @@ internal static partial class GroupAiBandits
     private static int FightSeed(Situation s)
         => EscapeRules.SeedOf(s.Guid, combatSince.TryGetValue(s.Guid, out var since) ? (long)(since * 1000) : 0);
 
-    // The heal path (GroupAiRules.HealPath): a cell within Lifebloom's reach of the comrade, normal at most 8 steps
-    // and never past a foe, emergency at most 12 and past one at most (EscapeRules.Approach). CORE_AI_BANDIT_HEALPATH.
     private static Choice HealPathMove(Situation s, Figure lowest, Figure closest)
     {
         if (lowest == null || lowest == s.Self || GroupAiMoveWatch.IsHeld(s.Unit)) return null;
@@ -114,7 +99,6 @@ internal static partial class GroupAiBandits
         return NewChoice("", null, "healer-healpath");
     }
 
-    // The running heal path per herbalist, until it ends (GroupAiRules.HealPathResult).
     private sealed class HealPathRun
     {
         internal UnitEntity Target;
@@ -136,7 +120,6 @@ internal static partial class GroupAiBandits
         };
     }
 
-    // Every game tick: whether the herbalist's heal path has ended, and how (CORE_AI_BANDIT_HEALPATH_END).
     private static void CheckHealPath(string guid, UnitEntity unit, long tick)
     {
         if (!healPaths.TryGetValue(guid, out var run)) return;
@@ -164,9 +147,6 @@ internal static partial class GroupAiBandits
             (float)(now - run.Start), tick < 0 ? Tick() : tick));
     }
 
-    // (bound aggro, follow fights further away): safe (GroupAiRules.SupportSafe) and more than reach away
-    // from the comrade to support (GroupAiRules.SupportTarget, else the band's centre), she moves up to within reach,
-    // at least SupportMinFoeDistance from every foe, at most one order every SupportSeconds. CORE_AI_BANDIT_SUPPORT.
     private static readonly Dictionary<string, double> supportSince = new(StringComparer.Ordinal);
 
     private static Choice SupportMove(Situation s, Figure closest, bool execute)
@@ -206,14 +186,12 @@ internal static partial class GroupAiBandits
         return NewChoice("", null, "healer-regroup");
     }
 
-    // For CoreUnitMovePatch: the bandits' healer never takes the tree's own step toward the closest hostile.
     internal static bool HealerKeepsAway(IEntity owner)
     {
         var unit = owner?.TryCast<UnitEntity>();
         return unit != null && ProtectHealer && CoreUnitRules.IsCoreUnit(unit.Key) && GroupAiRules.HealerKeepsAway(KitOf(unit) == Kit.Healer);
     }
 
-    // Why the healer took no step away, one line per change of reason (CORE_AI_BANDIT_KITE_SKIP).
     private static readonly Dictionary<string, string> kiteSkips = new(StringComparer.Ordinal);
 
     private static void NoteKiteSkip(Situation s, string reason)
@@ -223,8 +201,6 @@ internal static partial class GroupAiBandits
         Log($"CORE_AI_BANDIT_KITE_SKIP unit={s.Guid} reason={reason} tick={Tick().ToString(CultureInfo.InvariantCulture)}");
     }
 
-    // The vines only to get away from hostiles near her, never as damage and never blind
-    // (GroupAiVines); none while provoked.
     private static Choice VinesChoice(Situation s, Slot vines, Figure threat)
     {
         var tick = Tick();
@@ -251,14 +227,6 @@ internal static partial class GroupAiBandits
         return NewChoice(vines.Key, pick.Target, "kite-vines");
     }
 
-    // A walkable cell within KiteStep of the healer, as far as possible from the nearest hostile, that
-    // keeps every living bandit within Lifebloom's reach; when no cell does, at least the most hurt
-    // one (keep the distance, stay in reach of the comrades). Among equal cells
-    // the guard between it and the threat, then the tighter group, then the shorter step win. Slowed she
-    // kites shorter (GroupAiRules.KiteStepFor). Not bound to the tank (the cover step behind the guard made it worse; the others pull and stun).
-    // The escape cell from the shared EscapeRules. Foes are the capable
-    // hostiles, weak (below WeakShare) or held ones marked; the leash is Lifebloom's reach to the nearest comrade, a
-    // weight, not a limit; a true tie is chosen by the fight's seed. Null only when no cell around is walkable.
     internal const float WeakShare = 0.3f;
 
     private static Vector2Int? KiteTile(Situation s, Figure threat)
@@ -269,7 +237,6 @@ internal static partial class GroupAiBandits
         var maxStep = GroupAiRules.KiteStepFor(speed, KiteStep);
         var foes = FoesOf(s);
         var friends = s.Allies.ConvertAll(a => (a.Position.x, a.Position.y));
-        // Comrades below heal-below, lowest first, weigh the cells and pull the leash.
         var hurt = s.Allies.FindAll(a => GroupAiRules.HealerHeals(a.Share, healBelow));
         hurt.Sort((a, b) => a.Share.CompareTo(b.Share));
         var healTargets = hurt.ConvertAll(a => (a.Position.x, a.Position.y));
@@ -298,7 +265,6 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // Cells to the nearest hostile from a cell; int.MaxValue without hostiles.
     private static int NearestHostile(Situation s, Vector2Int at)
     {
         var nearest = int.MaxValue;

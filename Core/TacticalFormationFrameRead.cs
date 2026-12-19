@@ -13,7 +13,7 @@ internal static class TacticalFormationFrameRead
         catch (Exception ex)
         {
             try { report?.Invoke("CORE_TACTICAL_FRAMES_FAILED part=" + part + ": " + ex.GetType().Name + ": " + ex.Message); }
-            catch (Exception) { /* a failing log line must not keep the window shut */ }
+            catch (Exception) {  }
             return null;
         }
     }

@@ -2,19 +2,11 @@ using HarmonyLib;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Tooltip plan, step 0: the game's own skill, affecter and item descriptions as
-// they stand in the text table, before Tooltip_Base.ApplyTooltipFormatText fills {n} from the row's FloatValues and
-// StringTools.FormatText turns [KEY] into a yellow <color=#E1B638><link="KEY"> term (#b(...)# only as the
-// text of a missing key). So the markup of "130% × Magic Attack" is
-// read, not guessed. Once a session, in the language just parsed, at most PerKind lines per kind; only texts that hold a
-// placeholder or a bracketed term. CORE_TEXT_PROBE kind= key= text="...". The patch class below carries the group Text and is
-// patched only while that group is on (CoreProbes); with the group off the text table is never read.
 internal static class TooltipTextProbe
 {
     internal const int PerKind = 25;
     private static bool done;
 
-    // Which kind a text key is ("skill", "affecter", "item", "word") or null for one we do not log.
     internal static string KindOf(string key)
     {
         if (key == null || !key.StartsWith("TEXTKEY_", StringComparison.Ordinal)) return null;

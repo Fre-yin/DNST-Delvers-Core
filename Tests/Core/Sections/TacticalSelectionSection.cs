@@ -3,8 +3,6 @@ using static TestKit;
 using Place = DungeonSettlersDelvers.Core.TacticalFormationSummons.Place;
 using Slot = DungeonSettlersDelvers.Core.TacticalFormationRules.Slot;
 
-// The formation window's fixed selection: each set holds its own rows, at most eight, members and summon
-// places; "+" adds, a right click takes a row out; summon places keep their summoner, kind and number.
 internal static class TacticalSelectionSection
 {
     internal static void Run()
@@ -29,7 +27,7 @@ internal static class TacticalSelectionSection
         for (var i = 0; i < 12; i++) many.Add(new Slot(Guid.NewGuid(), i % 4 - 2, -1 - i / 4));
         var big = new TacticalFormationBook.Set(leader, many, new[] { first });
         Check(big.Count == 14 && big.Places.Count == 12 && big.Summons.Count == 1,
-            "selection: no cap of eight rows (Fre-yin, 02.11.2026: packs allow bigger groups)");
+            "selection: no cap of eight rows, packs allow bigger groups");
         var crowd = new List<Slot>();
         for (var i = 0; i < 100; i++) crowd.Add(new Slot(Guid.NewGuid(), 0, 0));
         Check(new TacticalFormationBook.Set(leader, crowd).Count == TacticalFormationBook.Rows && TacticalFormationBook.Rows == 81,
@@ -55,7 +53,6 @@ internal static class TacticalSelectionSection
         Roles();
     }
 
-    // The roles: each formation keeps its own, every member starts neutral.
     static void Roles()
     {
         var leader = Guid.NewGuid();

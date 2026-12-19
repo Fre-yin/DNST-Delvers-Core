@@ -2,8 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static DungeonSettlersDelvers.Core.BanditTraitRules;
 using static TestKit;
 
-// Every bandit's hidden tactics (BanditTraitRules): a fixed roll per bandit, focus by class, a small band of courage,
-// the healer's near ties and the combo tendency between 50 and 100 %.
 internal static class BanditTraitSection
 {
     internal static void Run()

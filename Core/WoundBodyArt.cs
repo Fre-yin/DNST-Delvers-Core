@@ -7,21 +7,12 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The author's drawn body blood (WoundBodyArtRules): one SpriteRenderer per bleeding standing unit, hung under the unit's first
-// active body renderer below Pivot/Body (Body itself when there is none), so it wobbles with the walk (P_Move animates Body);
-// it takes that body sprite's pivot and PPU (WoundBodyArtRules.PivotOf). Sorted above skin and armour, below head and front
-// hand, from the active renderers (WoundBodyArtRules.BodyOrder, Sort). The stage picks the
-// picture set, the game clock the frame (every game tick, GroupAiBanditTickPatch). Lying, dead, gone or a closed wound
-// removes it; units the tests keep out of the AI get none (WoundFx.Skipped). The unit's object comes from the game's
-// VFXView, remembered from Core's own VFX hooks. CORE_WOUND_FX_BODYART once per unit and change, with the lines _GEOMETRY, _TREE
-// and _PLACE next to it; these four only log and belong to the group Wound (CoreProbes): each of their functions asks it first.
 internal static class WoundBodyArt
 {
     private sealed class Overlay
     {
         internal GameObject Object;
         internal SpriteRenderer Renderer;
-        // The unit's own body sprite renderer (Pivot/Body/Body/Body): the overlay hangs under it and copies its pivot and flip.
         internal SpriteRenderer Skin;
         internal int Stage;
         internal int Frame = -1;
@@ -49,7 +40,6 @@ internal static class WoundBodyArt
         treeLogged = false;
     }
 
-    // From WoundFx.OnTick (a bleeding unit's tick) and WoundFx.Forget (stage None: the wound closed).
     internal static void OnWound(UnitEntity unit, Guid guid, WoundRules.Stage stage, bool lying)
     {
         var index = WoundBodyArtRules.StageIndex(stage);
@@ -82,7 +72,6 @@ internal static class WoundBodyArt
         }
     }
 
-    // A unit that was not ticked this round (dead, gone): its overlay goes.
     internal static void EndTick(HashSet<Guid> ticked)
     {
         if (overlays.Count == 0) return;
@@ -123,7 +112,6 @@ internal static class WoundBodyArt
     private static Transform PivotOf(UnitEntity unit)
         => unit == null ? null : CoreGame.EntityObjectOf(view?._objectContainer, unit.Guid)?.Graphic?.TryCast<UnitGraphic>()?._pivotTransform;
 
-    // Alive and under the unit's view as it is now; a unit whose view Core cannot read keeps an overlay that is alive.
     private static bool Attached(Overlay overlay, UnitEntity unit)
     {
         if (!(overlay.Object != null && overlay.Object && overlay.Renderer != null && overlay.Renderer)) return false;
@@ -142,9 +130,6 @@ internal static class WoundBodyArt
                 Note(guid, stage, view == null ? "failed:noview" : "failed:nobody");
                 return;
             }
-            // Pivot/Body/Body/Body is inactive (a prefab placeholder), and an overlay under it is too. The
-            // overlay hangs under the unit's first active body renderer (WoundBodyArtRules.Kind "skin"), sharing its place, flip
-            // and pivot; Body itself when there is none. Sorting from the active renderers only (BodyOrder).
             var parts = Parts(body);
             Tree(parts);
             var picked = WoundBodyArtRules.PickSkin(parts.ConvertAll(p => (p.Path, p.Active, p.HasSprite, p.Area)));
@@ -177,8 +162,6 @@ internal static class WoundBodyArt
 
     private const string BodyName = "Body";
 
-    // Once per unit: the body sprite's name, pixel pivot, rect and PPU, the overlay's pivot, its parent and local place, and
-    // Body's own local place (whether something is shifted twice).
     private static readonly HashSet<Guid> geometryLogged = new();
 
     private static void Geometry(Guid guid, SpriteRenderer skin, Transform parent, Transform body)
@@ -208,7 +191,6 @@ internal static class WoundBodyArt
         internal int Order;
     }
 
-    // Every sprite renderer under Pivot/Body, inactive ones too, with its path below Body.
     private static List<Part> Parts(Transform body)
     {
         var parts = new List<Part>();
@@ -226,7 +208,6 @@ internal static class WoundBodyArt
         return parts;
     }
 
-    // Once per campaign: the unit's renderers, path:active:order:sprite, so the body's real renderer can be named.
     private static bool treeLogged;
 
     private static void Tree(List<Part> parts)
@@ -240,8 +221,6 @@ internal static class WoundBodyArt
         DelversHost.Info("CORE_WOUND_FX_BODYART_TREE n=" + parts.Count + " " + string.Join(" ", items));
     }
 
-    // Once per unit, after the first frame: where the overlay hangs, whether it is active, its scale, the z of the parts and
-    // of the overlay, the world centre height of skin and overlay, and the middle Body's local place (Pivot/Body/Body).
     private static readonly HashSet<Guid> placeLogged = new();
 
     private static void Place(Guid guid, Overlay overlay, Transform body)
@@ -282,7 +261,6 @@ internal static class WoundBodyArt
     private static void Note(Guid guid, int stage, string result)
     {
         if (!CoreProbes.Wound) return;
-        // A failure repeats every wound tick until the object is there; it is logged once per unit and kind.
         if (result.StartsWith("failed", StringComparison.Ordinal) && !failed.Add(guid.ToString("D") + "|" + result)) return;
         if (lines++ >= 400) return;
         DelversHost.Info(WoundBodyArtRules.Line(guid.ToString("D"), stage >= 0 && stage < WoundBodyArtRules.WoundStageNames.Length ? WoundBodyArtRules.WoundStageNames[stage] : null, result));

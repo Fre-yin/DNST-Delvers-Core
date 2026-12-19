@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Blood of a wound: pools, ground stains, body marks.
 internal static class WoundBloodSection
 {
     internal static void Run()
@@ -15,9 +14,6 @@ internal static class WoundBloodSection
 
     static void PoolOnTheGround()
     {
-        // (the pool walked along with Frieren): the pool from a deep wound on stays on the ground after the
-        // unit moved a cell, 6 s each, at most 3 per unit; never bound to the unit. No small stains on the ground any more,
-        // they sit on the body instead, 1, 2 or 3 by stage.
         Check(WoundRules.BloodSpot(WoundRules.Stage.Light, false, 0) == null && WoundRules.BloodSpot(WoundRules.Stage.Deep, false, 0) == "pool"
                 && WoundRules.BloodSpot(WoundRules.Stage.Heavy, true, 1) == "pool" && WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 0) == null
                 && WoundRules.BloodSpot(WoundRules.Stage.None, false, 0) == null
@@ -29,7 +25,6 @@ internal static class WoundBloodSection
 
     static void PoolOnlyStanding()
     {
-        // The pool only after the unit stood still 2 s (setting), walking leaves none.
         Check(WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 1, 1.0, 2.0) == null && WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 1, 2.0, 2.0) == "pool"
                 && WoundRules.BloodSpot(WoundRules.Stage.Fatal, false, 0, 0.0, 2.0) == null && WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 0, 9.0, 2.0) == null
                 && WoundRules.StillSeconds(true, 0, 1.0, 1.0) == 2.0 && WoundRules.StillSeconds(true, 1, 5.0, 1.0) == 0 && WoundRules.StillSeconds(false, 0, 5.0, 1.0) == 0
@@ -40,7 +35,6 @@ internal static class WoundBloodSection
 
     static void PoolRenewed()
     {
-        // Standing, the pool is renewed before its 6 s run out, so one always lies under the unit.
         Check(WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 0, 9.0, 2.0, 4.0) == null && WoundRules.BloodSpot(WoundRules.Stage.Deep, true, 0, 9.0, 2.0, 4.5) == "pool"
                 && WoundRules.BloodSpot(WoundRules.Stage.Light, true, 0, 9.0, 2.0, 9.0) == null && WoundRules.BloodSpot(WoundRules.Stage.Heavy, true, 0, 1.0, 2.0, 9.0) == null
                 && WoundRules.PoolRenewSeconds > 0 && WoundRules.PoolRenewSeconds + 1.0 <= WoundRules.SpotSeconds,
@@ -51,14 +45,12 @@ internal static class WoundBloodSection
 
     static void GroundStainOrder()
     {
-        // The author's sorting: the ground uses HitBloodGround_red_B and _C (45, 46) in turn, never HitBloodGround_red (44).
         Check(WoundRules.GroundStain(0) == 45 && WoundRules.GroundStain(1) == 46 && WoundRules.GroundStain(2) == 45 && WoundRules.GroundStain(7) == 46,
             "wound: the ground stains are the _B and _C pictures only");
     }
 
     static void BodyMarks()
     {
-        // A lying unit's body marks are HitBloodGround_red, _B, _C (44-46) in turn as before.
         Check(WoundRules.BodyMarkPicture(0) == 44 && WoundRules.BodyMarkPicture(1) == 45
                 && WoundRules.BodyMarkPicture(2) == 46 && WoundRules.BodyMarkPicture(3) == 44,
             "wound: the lying body marks are 03-05");
@@ -96,7 +88,6 @@ internal static class WoundBloodSection
                 && WoundRules.Heal(WoundRules.Stage.Deep, WoundRules.HealKind.Portal, 40, 50, 134, WoundRules.HealFactor(WoundRules.Stage.Deep)) == (40, 40)
                 && WoundRules.Heal(WoundRules.Stage.None, WoundRules.HealKind.Regeneration, 30, 50, 134, WoundRules.HealFactor(WoundRules.Stage.None)) == (30, 0),
             "wound: an open wound stops the body's regeneration, the portal heals and closes it, a closed wound regenerates again");
-        // One source of blood on a party member's body, Core's own.
         Check(WoundRules.HidesGameBleed(WoundRules.BleedingVfx, true, true, true) && WoundRules.HidesGameBleed(WoundRules.BleedingAlwaysVfx, true, true, true)
                 && WoundRules.BleedingVfx == 4 && WoundRules.BleedingAlwaysVfx == 5
                 && !WoundRules.HidesGameBleed(WoundRules.BleedingVfx, false, true, true) && !WoundRules.HidesGameBleed(WoundRules.BleedingAlwaysVfx, true, false, true)

@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Bandit health, armour, tint, bars and the boss bar.
 internal static class BanditLookSection
 {
     internal static void Run()
@@ -14,7 +13,6 @@ internal static class BanditLookSection
 
     static void HealthAndArmour()
     {
-        // Bandit health and armour: neutral by default, per role and per party; the game's resist formula.
         Check(BanditArmorRules.HealthFactor(null) == 2 && BanditArmorRules.HealthFactor(0) == 2 && BanditArmorRules.HealthFactor(1) == 1 && BanditArmorRules.HealthFactor(99) == 20
                 && BanditArmorRules.ScaledHealth(3060, 1.5) == 4590 && BanditArmorRules.ScaledHealth(1800, 1) == 1800
                 && BanditArmorRules.Key(null, null, "physical") == "bandits.armor.physical" && BanditArmorRules.Key(null, "guard", "magic") == "bandits.armor.guard.magic"
@@ -30,7 +28,6 @@ internal static class BanditLookSection
 
     static void SeedColour()
     {
-        // The bandits' seed and sprayer show orange where the game draws green.
         var h = BanditTintRules.DefaultHue;
         var green = BanditTintRules.Pixel(64, 128, 96, 200, h, 0);
         var light = BanditTintRules.Pixel(192, 192, 160, 255, h, 0);
@@ -45,12 +42,12 @@ internal static class BanditLookSection
                 && BanditTintRules.Plant(null) == 0 && BanditTintRules.Plant(3) == 1
                 && BanditTintRules.IsBuilding("BUILDING_StrangeSeed") && BanditTintRules.IsBuilding("BUILDING_MucusSprayer") && BanditTintRules.IsBuilding("BUILDING_SolarBloom")
                 && BanditTintRules.IsBuilding("BUILDING_SunHeartBloom") && !BanditTintRules.IsBuilding("BUILDING_WoodenWall")
-                && BanditTintRules.IsBuildingVfx(121) && BanditTintRules.IsBuildingVfx(122) && BanditTintRules.IsBuildingVfx(128) && !BanditTintRules.IsBuildingVfx(129)
+                && BanditTintRules.IsBuildingVfx(GameVfxIds.StrangeSeedEvolving) && BanditTintRules.IsBuildingVfx(GameVfxIds.StrangeSeedArea) && BanditTintRules.IsBuildingVfx(GameVfxIds.MucusSprayerAttack) && !BanditTintRules.IsBuildingVfx(GameVfxIds.MucusSprayerHit)
                 && BanditTintRules.HitRecent(0.2) && !BanditTintRules.HitRecent(1.5) && !BanditTintRules.HitRecent(-0.1)
-                && BanditTintRules.Watches(122) && BanditTintRules.Watches(128) && BanditTintRules.Watches(129) && !BanditTintRules.Watches(121)
-                && BanditTintRules.OwnerKind(122, true, false) == "area" && BanditTintRules.OwnerKind(122, false, true) == null
-                && BanditTintRules.OwnerKind(128, true, false) == "spray" && BanditTintRules.OwnerKind(128, false, false) == null
-                && BanditTintRules.OwnerKind(129, false, true) == "hit" && BanditTintRules.OwnerKind(129, false, false) == null && BanditTintRules.OwnerKind(121, true, true) == null
+                && BanditTintRules.Watches(GameVfxIds.StrangeSeedArea) && BanditTintRules.Watches(GameVfxIds.MucusSprayerAttack) && BanditTintRules.Watches(GameVfxIds.MucusSprayerHit) && !BanditTintRules.Watches(GameVfxIds.StrangeSeedEvolving)
+                && BanditTintRules.OwnerKind(GameVfxIds.StrangeSeedArea, true, false) == "area" && BanditTintRules.OwnerKind(GameVfxIds.StrangeSeedArea, false, true) == null
+                && BanditTintRules.OwnerKind(GameVfxIds.MucusSprayerAttack, true, false) == "spray" && BanditTintRules.OwnerKind(GameVfxIds.MucusSprayerAttack, false, false) == null
+                && BanditTintRules.OwnerKind(GameVfxIds.MucusSprayerHit, false, true) == "hit" && BanditTintRules.OwnerKind(GameVfxIds.MucusSprayerHit, false, false) == null && BanditTintRules.OwnerKind(GameVfxIds.StrangeSeedEvolving, true, true) == null
                 && BanditTintRules.BuildingPartKept("Sprite") && BanditTintRules.BuildingPartKept("Sprite/Area/Pivot/SkillRange_OutLine_StrangeSeed")
                 && !BanditTintRules.BuildingPartKept("HUD/GroundLeftDown") && !BanditTintRules.BuildingPartKept("StrangeSeedArea(Clone)/Pivot/Outer")
                 && !BanditTintRules.BuildingPartKept("Sprite/Selection") && !BanditTintRules.BuildingPartKept(null)
@@ -65,7 +62,6 @@ internal static class BanditLookSection
 
     static void SeedBodyBar()
     {
-        // (only the body bar): the bandits' seed and sprayer show the enemy body bar.
         Check(BanditBarRules.ShowKey == "bandits.buildingbar" && BanditBarRules.ClipProperty == "_ClipUvRight"
                 && BanditBarRules.Show(null) && BanditBarRules.Show(1) && !BanditBarRules.Show(0)
                 && BanditBarRules.Clip(150, 150) == 0f && BanditBarRules.Clip(75, 150) == 0.5f && BanditBarRules.Clip(0, 200) == 1f

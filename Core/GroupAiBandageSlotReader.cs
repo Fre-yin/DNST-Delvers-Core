@@ -2,14 +2,10 @@ using System.Reflection;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The Extended Hotbar's two extra item slots, found softly: Core looks in the hotbar's assembly for
-// a public static `string[] ExtraItemKeys(string unitGuid)` (or with a System.Guid) and calls it; without the mod or the
-// method only Q counts. No hard reference and no reach into the hotbar's internals.
 internal static class GroupAiBandageSlotReader
 {
     internal const string MethodName = "ExtraItemKeys";
 
-    // The hotbar ships as DungeonSettlersHotbar.* (BepInEx) or DungeonSettlers10Slots (its source project).
     internal static bool IsHotbarAssembly(string name)
         => name != null && (name.StartsWith("DungeonSettlersHotbar", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith("DungeonSettlers10Slots", StringComparison.OrdinalIgnoreCase));
@@ -28,8 +24,6 @@ internal static class GroupAiBandageSlotReader
         return null;
     }
 
-    // A public static ExtraItemKeys that returns string[]: the string overload first, the System.Guid one only without it
-    // (the hotbar's ExtendedHotbarApi has both; GetMethods has no fixed order, so each is asked for by its parameter).
     internal static MethodInfo FindIn(Assembly assembly)
     {
         Type[] types;
@@ -53,7 +47,6 @@ internal static class GroupAiBandageSlotReader
         return parameters.Length == 1 && (parameters[0].ParameterType == typeof(string) || parameters[0].ParameterType == typeof(Guid));
     }
 
-    // The two extra keys for the unit, never null; a failing call reads as empty slots.
     internal static string[] Read(MethodInfo method, string unitGuid)
     {
         var none = new string[2];

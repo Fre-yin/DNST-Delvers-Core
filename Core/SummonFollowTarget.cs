@@ -13,26 +13,11 @@ using TaskStatus = Il2CppBehaviorDesigner.Runtime.Tasks.TaskStatus;
 
 namespace DungeonSettlersDelvers.Core;
 
-// SummonFollowRules in the game: a water mage's bubblelings attack their mage's target and do not choose for themselves.
-// The game lets a bubbleling choose in its pattern, Pattern_WaterSummoned.Pattern: a hostile marked with AFFECTER_TidalMark in its
-// circle, else the closest hostile, each as BasicAttackTo. A bandit's bubbleling is an NPC (SummonSide), and the game's
-// DecideNonPlayerCombatBehaviour asks the pattern but then takes the unit's forced target, else keeps its combat target while
-// that is in reach of a basic attack; the pattern's choice counts only after that. So a bandit's bubbleling stuck to its old foe
-// (in about half of the tests). Core therefore gives the summon its owner's target as the
-// summon's forced target, the game's own way of an order, at the summon's next decision after the owner's target changed, and
-// clears it again when the owner has no usable target or the comfort option is off. A forced target Core did not set is an order
-// of the player's and is never touched (SummonFollowRules.Forced). The game asks a summon's pattern only every few seconds (2 to 4
-// times in 20 s), so the owner's own decision (a postfix on DecideNonPlayerCombatBehaviour.OnUpdate) and
-// every place where Core sets a target (CoreTargets) hand the owner's target on to the summons that decided once; events, no
-// frame of Core's own. A target the game sets from outside (a taunt) reaches the summon at its next decision. The pattern also returns BasicAttackTo of the target, for a party's
-// summon that the game lets choose by its pattern. Without a target of the owner's the game's choice stays.
 internal static class SummonFollowTarget
 {
     private static readonly Dictionary<string, string> last = new(StringComparer.Ordinal);
-    // The forced target Core gave each summon (guid text), to tell it from a player's order.
     private static readonly Dictionary<string, string> forcedByCore = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (int Calls, int Followed, string Why)> seen = new(StringComparer.Ordinal);
-    // The summons that decided once, with their owner, for a change of the owner's target (OnOwnerTarget).
     private static readonly Dictionary<string, (UnitEntity Summon, UnitEntity Owner)> watched = new(StringComparer.Ordinal);
     private const int WatchCap = 64;
     private static int lines;
@@ -46,8 +31,6 @@ internal static class SummonFollowTarget
         lines = 0;
     }
 
-    // For the probe (SummonProbe.Targets): how often the game asked the summon's pattern, how often it followed, and why it last
-    // did not ("-", "no-target", "unusable", "option", "order": a forced target of the player's).
     internal static string Seen(string summon)
         => seen.TryGetValue(summon, out var count) ? count.Calls + "/" + count.Followed + "/" + count.Why : "0/0/-";
 
@@ -78,8 +61,6 @@ internal static class SummonFollowTarget
         result = pattern.BasicAttackTo(EntityTargetSelector.SpecificTarget(target).Cast<ICombatTargetSelector>());
     }
 
-    // After a unit's own combat decision or a target Core set for it (CoreTargets): its watched summons get its target as their
-    // forced target.
     internal static void OnOwnerTarget(UnitEntity decider)
     {
         if (watched.Count == 0 || decider == null) return;
@@ -103,7 +84,6 @@ internal static class SummonFollowTarget
             }
     }
 
-    // The owner's target as the summon's forced target (SummonFollowRules.Forced); "-" when it follows, else why not.
     private static string Follow(UnitEntity unit, UnitEntity owner, out IEntity target)
     {
         var summon = unit.Cast<IEntity>();
@@ -140,7 +120,6 @@ internal static class SummonFollowTarget
         return "-";
     }
 
-    // The owner's target: the one an order forced, else the one it fights.
     private static IEntity TargetOf(UnitEntity owner)
     {
         var info = CoreGame.Component<CombatInfoComponent>(owner.Cast<IEntity>());

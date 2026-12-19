@@ -3,12 +3,10 @@ using Il2CppInterop.Runtime;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Adds an IL2CPP value type (a struct such as AffecterHolder) to a native List<T>.
-// Il2CppInterop 1.5.3 under BepInEx 6 hands List<T>.Add the boxed object instead of the
-// struct data, so the list receives the object header and a garbage string pointer; reading
-// or saving that entry later can crash the game. MelonLoader's Il2CppInterop is not affected.
-// Calling the native Add with the unboxed data avoids the wrapper and behaves the same under
-// both loaders. Found by the in-game self-test. Core API 1.4.0.
+// Adds an IL2CPP value type (a struct such as AffecterHolder) to a native List<T>. Il2CppInterop 1.5.3 under BepInEx 6 hands
+// List<T>.Add the boxed object instead of the struct data, so the list receives the object header and a garbage string pointer;
+// reading or saving that entry later can crash the game. MelonLoader's Il2CppInterop is not affected. Calling the native Add
+// with the unboxed data avoids the wrapper and behaves the same under both loaders. Since API 1.4.0.
 public static class DelversNativeList
 {
     private static readonly ConcurrentDictionary<IntPtr, IntPtr> AddMethods = new();

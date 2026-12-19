@@ -6,46 +6,15 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The formation window's looks as the author chose them from the drafts, only how things are shown:
-//   1 the role stands in the member's row at its right, symbol above the role's name, on the row's own background; the row ends
-//      well before the grid (TacticalFormationWindowRoles.AddRoleField).
-//   2 the grid keeps its two colours; a taken cell is framed, the leader's in gold, a summon place's in blue.
-//   3 a member's summon places stand right below it, indented, joined to it by one line down with a branch to each place
-//      (TacticalFormationListOrder); the line's colour is the one of the author's drawing.
-//   4 a member down or away and a summon place without its summon: the picture grey in the row and in the grid, the row hatched.
-//   5 no empty "+" rows: one button in the style of the bottom bar's buttons below the last row opens the choice.
-//   7 the choice of what to add shows tiles with the picture above the name (TacticalFormationWindowSelection).
-//   8 the role choice: a stripe in the role's colour, the game's check mark at the current role; the neutral ring is silver.
-//   9 the list's scroll bar right at the rows' edge.
-//  10 above the grid: "Front" larger, small arrows up spread over the grid's width, the line stays; the
-//      ornament of the content box's sprite covered in the box's face colour (CoverOrnament).
-//  11 the priority places' numbers, since 21 A as the skill slot's key badge (TacticalFormationWindowFrames).
-//  12 the pager shows a box per formation, the shown one filled, centred between the arrows.
-//  13 the place being chosen for is framed in gold; "clear slot" stands set apart at the end of the choice.
-//  14 dragging in the grid: the target framed in gold and lightly tinted, the dragged picture half clear, the member faint at
-//      its old place.
-//  15 dragging in the list: the target row framed in gold, on the top row "Group leader" in gold, the member faint in its row.
-//  20 the grid with its head stands at the content box's right, so the role and cast choices open between list and grid;
-//      the tempo switch moves to the grid's lower left (TacticalFormationWindowTempo).
-//  21 to 23: the game's frames on the places, the rows and the role, and the wider window (TacticalFormationWindowFrames).
-// Nearness to the game: frames, buttons, colours and fonts come from the game's own parts where it has them.
 internal static partial class TacticalFormationWindow
 {
-    // ---- 20: the grid at the right ----
-    // The page's right padding: the grid ends about 50 units before the content box's right edge (at 41 the images on bfa691a showed
-    // 63), and its left edge lies about 195 units into the box, clear of the role choice (180 wide from the role field, which
-    // reaches some 35 units into the box; at 41 it touched the grid by two pixels). The window scales with the screen, the units stay.
     private const float GridRightMargin = 26f;
-    // The grid's rectangle (AddGrid) and the room the role and cast choices keep before it.
     private static RectTransform gridRect;
     private const float GridGap = 4f;
-
-    // ---- 5: the add button ----
 
     private const float AddButtonWidth = 170f, AddButtonHeight = 32f;
     private static Transform footerButton;
 
-    // ---- 9 to 12 ----
     private const float FrontScale = 1.5f, FrontHeadHeight = 30f, FrontArrow = 12f;
     private static readonly float[] FrontArrowAt = { 0.06f, 0.19f, 0.32f, 0.68f, 0.81f, 0.94f };
     private static Sprite frontArrow;
@@ -53,18 +22,14 @@ internal static partial class TacticalFormationWindow
     private const float DotSize = 10f, DotGap = 6f, DotPadding = 8f;
     private static readonly List<(Image Fill, Image[] Frame)> pageDots = new();
 
-    // ---- 13 to 15 ----
     private static readonly Color Pale = new(1f, 1f, 1f, 0.3f);
     private static readonly Color GhostTint = new(1f, 1f, 1f, 0.6f);
     private const float TargetTint = 0.25f;
     private static TMP_Text listTitle;
     private static (int Row, int Place) choosing = (-1, -1);
-    // ---- 1: the role in the row ----
     private const float RoleColumn = 42f, RoleIconInRow = 24f;
-    // The row: padding, portrait, name and casts, role, with the row's spacing between them.
     private const float RowWidth = 2f + Portrait + 6f + NameWidth + 6f + RoleColumn + 2f;
 
-    // ---- 2: frames in the grid ----
     private const float FrameWidth = 2f;
     // A thin frame (a page box, a priority place): 1.5 units keep it a pixel wide down to 1280x720 at the game's usual interface scale;
     // at 1920x1080 it is a pixel and a half.
@@ -75,12 +40,9 @@ internal static partial class TacticalFormationWindow
     private const float FrameAwayAlpha = 0.45f;
     private static readonly List<Image[]> cellFrames = new();
 
-    // ---- 3: the line from a summoner to its places ----
     private const float Indent = 22f, TreeX = 10f, TreeWidth = 2f;
-    // The core of the stroke in the author's drawing (#B1582A), not its darker edge.
     private static readonly Color TreeColor = new(0.694f, 0.345f, 0.165f, 1f);
 
-    // ---- 4: grey and hatched ----
     private static readonly Color GreyTint = new(1f, 1f, 1f, 0.85f);
     private const float GreyShade = 0.8f;
     private const int HatchStep = 8;
@@ -119,7 +81,6 @@ internal static partial class TacticalFormationWindow
         columnLogged = false;
     }
 
-    // A frame of four thin bars at the inner edge of a part: a grid cell, a row, a priority place, a page box.
     private static Image[] AddFrame(Transform cell, float width = FrameWidth)
     {
         var sides = new Image[4];
@@ -165,18 +126,13 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // A picture as shown in a row or cell: grey for a member down or away and a place without its summon.
     private static void ShowFace(Image image, Sprite face, bool away)
     {
         image.sprite = away ? Grey(face) : face;
         image.enabled = image.sprite != null;
-        // Without a grey copy the picture is faded the old way, so absence still shows.
         image.color = !away ? Color.white : image.sprite != null && image.sprite == face ? AwayTint : GreyTint;
     }
 
-    // The sprite's pixels in grey, made once per sprite through a render texture as for a summon's picture (Cropped), at the place
-    // the packed pixels have in the sprite's full rectangle (textureRectOffset); the sprite as it is, kept for the session, when that
-    // fails (ShowFace fades it the old way).
     private static Sprite Grey(Sprite sprite)
     {
         if (sprite == null) return null;
@@ -232,7 +188,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // A fine diagonal hatch over the whole row, behind its picture and text.
     private static RawImage AddHatch(GameObject entry)
     {
         var holder = new GameObject("Hatch", Il2CppType.Of<RectTransform>());
@@ -269,8 +224,6 @@ internal static partial class TacticalFormationWindow
         if (on) image.uvRect = new Rect(0f, 0f, width / HatchStep, EntryHeight / HatchStep);
     }
 
-    // The line in a summon place's indent: down from the row above (its summoner or the place before), a branch to the row, and on
-    // down to the next place unless this is the last one.
     private static (Image Down, Image Branch) AddTree(Transform line)
     {
         Image Bar(string name)
@@ -307,7 +260,6 @@ internal static partial class TacticalFormationWindow
         row.TreeDown.rectTransform.sizeDelta = new Vector2(TreeWidth, length);
     }
 
-    // The row indented under its summoner or not; the layout is touched only when that changes.
     private static void Indented(Row row, bool under)
     {
         var indent = under ? Indent : 0f;
@@ -322,8 +274,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // A clear area over the indent left of the row, part of the row: hovering, dragging onto and right clicking the line there act
-    // on the row as on its own ground.
     private static Image AddIndentHit(GameObject entry)
     {
         var hit = new GameObject("IndentHit", Il2CppType.Of<RectTransform>());
@@ -341,16 +291,10 @@ internal static partial class TacticalFormationWindow
         return image;
     }
 
-    // ---- 5: one add button in place of the empty rows ----
-
-    // A copy of the bottom bar's Close button in the middle of the free row, captioned "+ Add"; the row's own click opens the same
-    // choice, so a click beside the button still works.
     private static GameObject AddAddButton(GameObject entry, RectTransform entryRect, Row row)
     {
         if (footerButton == null) return null;
         var button = DelversMenuWindow.Clone(footerButton, entry.transform, "Btn_Add");
-        // The Close button had its hover already: the copy brings those pictures along but not their events (DelversMenuWindow.Clone),
-        // so exactly they go here and AddHover makes them anew.
         for (var i = button.transform.childCount - 1; i >= 0; i--)
         {
             var child = button.transform.GetChild(i);
@@ -370,7 +314,6 @@ internal static partial class TacticalFormationWindow
             catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_UI_FAILED button=Btn_Add: " + ex.Message); }
         }));
         row.AddHover = AddHover(button);
-        // The hover's event trigger takes the wheel too: it goes on to the list's scrolling, as on the rows.
         var trigger = button.GetComponent<EventTrigger>();
         if (trigger != null) AddPointer(trigger, EventTriggerType.Scroll, pointer =>
         {
@@ -380,8 +323,6 @@ internal static partial class TacticalFormationWindow
         return button;
     }
 
-    // ---- 8: the role's colour ----
-
     private static Color RoleColour(TacticalRole role) => role switch
     {
         TacticalRole.Tank => new Color(0.357f, 0.561f, 0.839f, 1f),
@@ -390,9 +331,6 @@ internal static partial class TacticalFormationWindow
         _ => new Color(0.64f, 0.66f, 0.69f, 1f)
     };
 
-    // ---- 10: the head above the grid ----
-
-    // The arrow of the game's work plan counter, turned to point up, for the head above the grid; a drawn triangle without it.
     private static void TakeFrontArrow(Button source)
     {
         var image = source != null ? source.image : null;
@@ -408,13 +346,11 @@ internal static partial class TacticalFormationWindow
 
     private static Sprite triangle;
 
-    // Made once and kept: only used when the work plan counter has no arrow to take.
     private static Sprite Triangle()
     {
         if (triangle != null) return triangle;
         const int size = 9;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-        // Pointing right, as the counter's arrow does; the head turns it up.
         for (var y = 0; y < size; y++)
             for (var x = 0; x < size; x++)
                 texture.SetPixel(x, y, Math.Abs(y - size / 2) <= (size - 1 - x) / 2 ? Color.white : new Color(0f, 0f, 0f, 0f));
@@ -425,7 +361,6 @@ internal static partial class TacticalFormationWindow
         return triangle;
     }
 
-    // "Front" large in the middle, small arrows up spread over the grid's width, the line below as before.
     private static void AddFront(DelversMenuWindow.Parts parts, Transform parent, float width)
     {
         var bar = Layout<VerticalLayoutGroup>(parent, "Front", 2f, new RectOffset(0, 0, 0, 0));
@@ -458,14 +393,10 @@ internal static partial class TacticalFormationWindow
         Fixed(line, width, 3f);
     }
 
-    // A diagnosis only: every picture of the frame outside the list, the content and the buttons is named once per session with its
-    // path, its rectangle and its sprite (CORE_TACTICAL_HEAD_PARTS). It showed that the ornament above the grid has no picture of its
-    // own; CoverOrnament covers it.
     private static bool framePartsListed;
 
     private static void ListFrameParts(Transform panel, Transform content, Transform list)
     {
-        // Once per session: it writes a long line (the layout before it is Build's).
         if (framePartsListed) return;
         framePartsListed = true;
         var parts = new List<string>();
@@ -483,12 +414,6 @@ internal static partial class TacticalFormationWindow
         DelversHost.Info($"CORE_TACTICAL_HEAD_PARTS {(parts.Count == 0 ? "-" : string.Join(" ", parts))}");
     }
 
-    // The ornament above the grid is part of the content box's own sprite (Img_OptionContent, ContentsBox; the frame's listing shows
-    // no picture of its own for it): a line of two pixels in the frame's colour along the box's top edge, inside the box, from about
-    // 23 to 78 per cent of its width (measured at 1920x1080 on 694a093). Taking the game's plain box instead lost the box's lighter
-    // face and round corners, so the box keeps its sprite and only that strip is covered in the box's own face colour. Found by the
-    // exact path and the sprite's name; anything else stays as it is. The box's bottom also bounds the choices (KeepInside), so they
-    // stay above the bottom bar unless one is taller than the room left.
     private const string ContentBoxPath = "Img_OptionContent", ContentBoxSprite = "ContentsBox";
     private const float OrnamentFrom = 0.225f, OrnamentTo = 0.79f, OrnamentHeight = 3f;
     private static readonly Color ContentFace = new(0.169f, 0.157f, 0.184f, 1f);
@@ -497,7 +422,6 @@ internal static partial class TacticalFormationWindow
     private static void CoverOrnament(Transform panel)
     {
         var box = panel.Find(ContentBoxPath)?.GetComponent<Image>();
-        // The box bounds the choices whatever its sprite; only the cover is bound to the sprite's name.
         if (box != null) contentBox = box.rectTransform;
         var covered = box != null && box.sprite != null && box.sprite.name == ContentBoxSprite;
         if (covered)
@@ -525,8 +449,6 @@ internal static partial class TacticalFormationWindow
         return names.Count == 0 ? root.name : string.Join("/", names);
     }
 
-    // ---- 7 and 13: a choice stays inside the window ----
-
     private static readonly Color TilesGround = new(0.12f, 0.11f, 0.13f, 0.96f);
     private static RectTransform windowPanel;
 
@@ -542,13 +464,8 @@ internal static partial class TacticalFormationWindow
         return scale;
     }
 
-    // The choices' own edges (the author's hand test of 0.5.2, the add choice looked placed unevenly). Their lines are the
-    // options window's list row, whose picture keeps a clear margin at its left and right (3 pixels at 1920x1080, measured on
-    // 3c8fb01); the dark ground of the add choice's tiles and the options window's end piece reached into that margin (the end piece
-    // only at its right, its own left margin matches). Both now keep it, so every edge of a choice lines up.
     private const float ChoiceSide = 3f / 1.1f;
 
-    // The end piece under a choice whose lines are width wide: as wide as their visible face, its own left margin included.
     private static void AddChoiceEnd(Transform parent, float width)
     {
         if (uiParts?.DropdownEnd == null) return;
@@ -558,7 +475,6 @@ internal static partial class TacticalFormationWindow
         Fixed(end, width - ChoiceSide, 4f);
     }
 
-    // The dark ground behind the tiles, inside the lines' margins; the part itself stays clear (it still takes the wheel and clicks).
     private static void AddChoiceGround(GameObject part)
     {
         var image = part.GetComponent<Image>() ?? part.AddComponent<Image>();
@@ -623,9 +539,6 @@ internal static partial class TacticalFormationWindow
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_KEEP_INSIDE_FAILED: " + ex.Message); }
     }
 
-    // ---- 12: a box per formation ----
-
-    // Between the arrows, as wide as the boxes with the same margin at both ends, so the row stays centred for any count.
     private static void AddPageDots(Transform parent)
     {
         var count = TacticalFormationBook.Size;
@@ -643,7 +556,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // The boxes in a narrower gap: smaller spaces between them down to two units with a margin of two, then smaller boxes down to six.
     private static void FitPageDots(float width)
     {
         if (pageDots.Count < 2 || pageDots[0].Fill == null) return;
@@ -671,21 +583,14 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // ---- 18: hover on the window's buttons ----
-
-    // The game's buttons in the window show no change under the pointer; ours frame them in gold and light their face, behind the
-    // caption (on all of the window's buttons).
     private static readonly Color HoverLight = new(1f, 1f, 1f, 0.12f);
     private static readonly List<(Image Face, Image[] Frame)> hovers = new();
 
-    // Every hover back to rest when the window closes.
     private static void ResetHovers()
     {
         foreach (var hover in hovers) ResetHover(hover);
     }
 
-    // One button's hover back to rest: also when it is hidden under the pointer, which then sends no exit, so it would show gold
-    // when it comes back.
     private static void ResetHover((Image Face, Image[] Frame) hover)
     {
         if (hover.Face == null) return;
@@ -723,8 +628,6 @@ internal static partial class TacticalFormationWindow
         });
         return (face, frame);
     }
-
-    // ---- 13: the place being chosen for ----
 
     private static void ShowChoosing(bool on)
     {

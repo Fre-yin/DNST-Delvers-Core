@@ -2,11 +2,8 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the area announcement: CheckArea decides for a skill with an area whether it may go, waits out its
-// announcement or is skipped because it would hit a comrade; AlliesInArea and AlliesOnCells name the bandits in the way.
 internal static partial class GroupAiBandits
 {
-    // As GroupAiPolicy.CheckArea, for the bandits' side.
     private static GroupAiRules.AreaPhase CheckArea(Situation s, Slot slot, Vector2Int at)
     {
         var allies = AlliesInArea(s, slot, at);

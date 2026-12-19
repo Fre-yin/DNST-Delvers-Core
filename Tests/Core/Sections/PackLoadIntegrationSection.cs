@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Pack load integrations: callbacks around a campaign load.
 internal static class PackLoadIntegrationSection
 {
     internal static void Run()

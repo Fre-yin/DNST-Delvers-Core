@@ -25,9 +25,6 @@ internal static class NativeFoundersAudit
                 "unique native portrait " + entry.Name);
         }
 
-        // The story and tutorial presets reuse these portraits. In particular,
-        // BasicWarrior also reuses Lowell's name; profile/name alone is not
-        // sufficient evidence for a once-per-campaign marker.
         var basicWarrior = manager.GetCandidatePresetData("CADIDATEPRESET_BasicWarrior");
         Require(basicWarrior != null
             && basicWarrior.UnitProfileKey == NativeFounders.Lowell.ProfileKey

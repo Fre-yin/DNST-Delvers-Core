@@ -14,18 +14,6 @@ using WayPointContainer = Il2CppRefactor.Main.WayPointContainer;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The group's move order keeps the formation (the formation holds when all four are moved at once, while the
-// formation is on; the player's order goes first, and it moves the formation instead of breaking it). A right click with several units selected runs the game's own spread: FormationMoveOrder.TryOrder(selected,
-// position) fills its result list through TryAssign(query, results) and then sends that list itself (the body of SendOrders is built
-// into TryOrder; SendOrders is never called, Core's check of the game). After that TryAssign, inside TryOrder only, Core plans
-// the cells from the units in the list and the cells the game resolved (TacticalFormationMoveRules): the anchor is the resolved click
-// (_target) where the leader can stand, else the leader's resolved cell (TacticalFormationMoveRules.Anchor), so a click on a cell nobody
-// can take keeps the game's cell for the leader. Never write into FormationMoveOrder's result list (List<FormationOrder>, a struct with a reference): Il2CppInterop's
-// indexer and Add pass the boxed object, the list holds garbage, the game freezes in the next tick (the game's own
-// targets written back froze too). The planned cells go
-// to GroupAiFormation, which writes each into its unit's move task when the game's order arrives (OnPlayerOrder, DirectOrder). The
-// waypoints' TryAssign (shift) runs outside TryOrder and stays as it is. The orders stay the player's.
-// Only in the dungeon, where the formation applies, and only with the comfort option on.
 internal static class TacticalFormationMove
 {
     private const int SkipLineCap = 8;
@@ -47,9 +35,6 @@ internal static class TacticalFormationMove
         plannedInTryOrder = false;
     }
 
-    // TryOrder gave up (false): MoveOrder.All and CommandFlow.Move then send every selected unit to the clicked cell themselves, a
-    // MoveTask each with the same position (in a fight). The plan is made from
-    // the selection and the click, and the planned cells reach the tasks the same way (OnPlayerOrder).
     internal static void Fallback(Il2CppSystem.Collections.Generic.List<IEntity> selected, Vector2Int position)
     {
         if (plannedInTryOrder || selected == null || selected.Count < 2) return;
@@ -62,7 +47,6 @@ internal static class TacticalFormationMove
     // After TryOrder, also when it threw (a finalizer), so nothing of it reaches a waypoint's TryAssign.
     internal static void Done() => inTryOrder = false;
 
-    // TryAssign inside TryOrder filled results: plan from them and hand every planned cell to GroupAiFormation (the list stays as it is).
     internal static void Rewrite(FormationMoveOrder order, Il2CppSystem.Collections.Generic.List<FormationOrder> results)
     {
         if (!inTryOrder || order == null || results == null || results.Count < 2) return;
@@ -106,7 +90,6 @@ internal static class TacticalFormationMove
             units.Add(new TacticalFormationMoveRules.Unit(guid, (at.x, at.y), unit.Faction == FactionType.Player && TacticalFormation.IsOn(guid)));
         }
         var leaderAt = CoreGame.Position(leader);
-        // The units of the order leave their cells, so those count as free (GroupAiFormation.Walkable).
         var leaving = new HashSet<(int, int)>();
         foreach (var unit in units) leaving.Add(unit.At);
         var free = GroupAiFormation.Walkable(leaving, inMap);
@@ -134,9 +117,6 @@ internal static class TacticalFormationMove
         foreach (var line in plan.Lines) DelversHost.Info(line);
     }
 
-    // Shift waypoints, the minimal way: the game's own WayPointContainer is only read. A fuller way would plan a
-    // place per waypoint: WaypointOrder.Reserve takes each unit's start (GetStart), runs FormationMoveOrder.TryAssign(query, results)
-    // outside TryOrder and writes each result through IWayPointWriter.AddWayPoint; a prefix on AddWayPoint(guid, ref wayPoint) could place it without touching the result list (FALLEN-CORE trap 1).
     private static WayPointContainer waypoints;
 
     internal static void NoteWaypoint(WayPointContainer container, Il2CppSystem.Guid unit, Vector2Int cell)

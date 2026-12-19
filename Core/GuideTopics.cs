@@ -7,17 +7,6 @@ using GameGuideSessionState = Il2CppRefactor.Runtime.GameGuideSessionState;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The "Delvers" topics at the bottom of the game's guide (GuideTopicText). SubUI_TopicSelectPanel.Init builds one button per
-// GameGuideType from the guide's button prefab under its list and keeps them in guideButtons. After it, Core adds its own
-// topics the same way (SubUI_GuideButton.Init, guideButtons.Add, BuildGuideSearchCache), last in the list; the game then
-// shows, highlights and searches them like its own. Their texts are rows of the game's text table (CoreTextRows), their
-// pictures the game's guide pictures (FirstHintImagePatch). Nothing goes into a save.
-// A click on a topic reaches GameGuidePresenter.OnSelectGuide as the type written as text, and the game accepts only its own
-// types there (it throws for 9001). For Core's topics, GuideTopicSelectPatch does the same steps itself: remember the state,
-// show the topic's content with the list's and the content's scroll positions, remember again.
-// The guide remembers its topic across closing in GameGuideSessionState.RecordView, which also takes only the game's own types
-// (after reopening, the first game topic showed). For Core's topics GuideTopicRecordPatch records the same
-// four values itself, so reopening shows the topic last chosen.
 internal static class GuideTopics
 {
     internal static void Add(SubUI_TopicSelectPanel panel, Il2CppSystem.Action<GameGuideType> onSelectGuide)

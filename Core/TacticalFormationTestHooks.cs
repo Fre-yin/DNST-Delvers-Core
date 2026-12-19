@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// DelversCoreRuntime, the formation window's test hooks for the formation tests: the window's steps
-// without the mouse. Only in the loaded test campaign; GUIDs are strings, results BCL types, for reflection. A drag and drop is
-// FormationMoveForTest (the drop of the member on the cell), so the mouse itself is checked by hand.
 public static partial class DelversCoreRuntime
 {
     // Opens the window like the button. Each set keeps its own rows: a saved set opens with its rows, only an empty one starts
@@ -77,8 +74,6 @@ public static partial class DelversCoreRuntime
     // Whether the member keeps its place in the formation (TacticalFormation.IsOn).
     public static bool FormationIsOnForTest(string unitGuid) => Guid.TryParse(unitGuid, out var unit) && TacticalFormation.IsOn(unit);
 
-    // "on=<0|1> sleep=<0|1> rest=<0|1>": the member's formation, whether sleep took it out (TacticalFormationSleep) and the game's
-    // Prioritize Sleep; "-" for an unknown member.
     internal static string FormationSleepForTest(string unitGuid)
     {
         if (!Guid.TryParse(unitGuid, out var unit) || CoreSaveStore.Current == null) return "-";

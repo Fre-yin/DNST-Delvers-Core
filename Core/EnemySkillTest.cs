@@ -34,7 +34,6 @@ internal static class EnemySkillTest
 
     internal static bool Pending(string unit) => requests.Count != 0 && requests.ContainsKey(unit);
 
-    // The API call: checks what it can now, hooks the enemy's pattern class and queues the request for its next decision.
     internal static string Queue(string unitGuid, string skill, string target)
     {
         if (!Guid.TryParse(unitGuid, out var guid)) return "nounit";
@@ -48,7 +47,6 @@ internal static class EnemySkillTest
         return "queued";
     }
 
-    // The enemy's pattern class, patched once. Null when done, else the reason.
     private static string Hook(UnitEntity unit)
     {
         var key = DataSheetManager.Instance?.GetUnitData(unit.Key)?.CombatPattern;
@@ -75,7 +73,6 @@ internal static class EnemySkillTest
         return null;
     }
 
-    // The enemy's decision: its request, once, instead of what the pattern chose.
     internal static void OnPattern(CombatPattern pattern, UnitEntity unit, IInMapDataSupplier inMap, ref CombatPattern.CombatBehaviour result)
     {
         if (unit == null || inMap == null || requests.Count == 0 || !requests.Remove(unit.Guid.ToString(), out var request)) return;
@@ -97,11 +94,9 @@ internal static class EnemySkillTest
         else if (aim == EnemySkillTestRules.Aim.Cell)
         {
             at = new Vector2Int(request.Cell.Value.X, request.Cell.Value.Y);
-            // The grid is looked up for skills on cells only; a charge takes the unit standing on the cell.
             gridFound = skillOnCell && inMap.GetGrid(at) != null;
             if (gridFound && EnemySkillTestRules.AimsAtUnit(request.Skill))
                 aimed = CoreGame.MapUnits().FirstOrDefault(u => u.Guid != unit.Guid && inMap.GetLogicalPosition(u.Guid) == at)?.Cast<IEntity>();
-            // A skill on units at a cell: the unit standing there, else the building (a seed for its upgrade).
             if (!skillOnCell)
                 aimed = CoreGame.MapUnits().FirstOrDefault(u => u.Guid != unit.Guid && inMap.GetLogicalPosition(u.Guid) == at)?.Cast<IEntity>()
                     ?? BuildingAt(inMap, at);
@@ -143,7 +138,6 @@ internal static class EnemySkillTest
     }
 }
 
-// Applied at run time by EnemySkillTest.Hook to one pattern class each, never by the attribute scan. Arguments by name.
 internal static class EnemySkillTestPatch
 {
     internal static void Postfix(CombatPattern __instance, UnitEntity unit, IInMapDataSupplier inMapData, ref CombatPattern.CombatBehaviour __result)

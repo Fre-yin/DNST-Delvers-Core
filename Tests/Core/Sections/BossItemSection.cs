@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The boss bandits' own parts: keys and stand-ins, the boss party's kit, the violet and the condition of a dropped part.
 internal static class BossItemSection
 {
     internal static void Run()
@@ -24,7 +23,6 @@ internal static class BossItemSection
         var blade = CoreUnitRules.Units.First(u => u.Role == "blade");
         Check(CoreUnitRules.DropItems(blade).Contains(BossItemRules.GreatSwordKey), "boss items: undressing the blade drops its greatsword");
 
-        // Colours of the game's blood wood pictures and what the confirmed preview made of them.
         Check(BossItemRules.Violet(160, 52, 48, 255) == (107, 0, 160, 255) && BossItemRules.Violet(185, 67, 57, 255) == (123, 0, 185, 255),
             "boss items: the strong reds take the violet's hue at full saturation and keep their brightness");
         Check(BossItemRules.Violet(95, 67, 56, 255) == (95, 95, 95, 255) && BossItemRules.Violet(62, 45, 46, 200) == (62, 62, 62, 200),
@@ -38,7 +36,7 @@ internal static class BossItemSection
             "boss items: the tooltip's gold turns violet; white and other colours stay");
 
         Check(CorpseRules.UndressInteraction > 39 && CorpseText.Undress.German == "Ausrüstung ausziehen" && CorpseText.Undress.English == "Strip Equipment",
-            "corpses: the undress option under a type the game does not use, in Fre-yin's words");
+            "corpses: the undress option under a type the game does not use, with its exact texts");
 
         var shield = new[] { "GuardChance_10", "AttackSpeedPerModifier_-30", "PhysicalResistance_8", "MaxHealthTotal_5" };
         var warden = BossItemRules.Statuses(BossItemRules.ShieldKey, shield);
@@ -58,7 +56,9 @@ internal static class BossItemSection
                 && BossItemText.ShieldDescription.German.StartsWith("Fällt ein anderes Gruppenmitglied", StringComparison.Ordinal)
                 && BossItemText.ShieldDescription.English.Contains("another party member") && !BossItemText.ShieldDescription.German.Contains("Blockchance")
                 && BossItemText.ShieldDescription.AllLanguages.All(t => t.Split('\n').Length == 3)
-                && BossItemText.BowDescription.AllLanguages.All(t => t.Split('\n').Length == 2),
+                && BossItemText.BowDescription.AllLanguages.All(t => t.Split('\n').Length == 3)
+                && BossItemText.BowDescription.German.Contains("+2: Grundlegender Bogenangriff, Schnellfeuer, Pfeilregen, Knöchelbrecher, Scharfschuss.")
+                && BossItemText.BowDescription.AllLanguages.All(d => d.Split('\n')[1].Split(',', '、').Length == 5),
             "boss items: the effects in short lines with their name on top, another party member for the warden, no hyphens");
 
         var sword = new[] { "HitChance_-10", "PhysicalAttackPowerPerModifier_10", "AttackSpeedPerModifier_-20" };
@@ -137,7 +137,6 @@ internal static class BossItemSection
                 && BossEffectRules.BloodlettingStacks(100, 2, 0) == 0,
             "boss effects: Bloodletting adds 30 % of a hit's damage as bleeding stacks over the bleeding's time; small hits add none");
 
-        // Bloodletting's heal: the ledger of which bearer put which of a target's bleeding stacks.
         var ledger = new BossEffectRules.BloodLedger();
         ledger.Add("t", "sword", 4, 10);
         var mixed = ledger.Heals("t", 10, 50);
@@ -190,7 +189,7 @@ internal static class BossItemSection
                 && BossItemRules.EffectIconSize == 32
                 && BossItemRules.RedIcon(BossItemRules.EffectKey(BossItemRules.ShieldKey)) && !BossItemRules.RedIcon(BossItemRules.EffectKey(BossItemRules.GreatSwordKey)) && BossItemRules.RedIcon(BossEffectRules.BloodGuardKey) && BossItemRules.EffectIcon(BossEffectRules.BloodGuardKey) == "AFFECTER_Barrier"
                 && BossItemRules.RedCast(131, 134, 136, 255) == (158, 105, 106, 255) && BossItemRules.WardenRed == 0.22 && BossItemRules.RedCast(34, 32, 37, 0) == (34, 32, 37, 0),
-            "boss effects: the icons as Fre-yin picked, the warden's barrier with a slight red cast, own 32 pictures for all four and the shield the warden gives, the red cast only without the file");
+            "boss effects: each item shows its own icon, the warden's barrier with a slight red cast, own 32 pictures for all four and the shield the warden gives, the red cast only without the file");
 
         Check(BossEffectRules.ShieldRest(1000, 1000, 12) == 12 && BossEffectRules.ShieldRest(1002, 1000, 12) == 12
                 && BossEffectRules.ShieldRest(998, 1000, 12) == 12 && BossEffectRules.ShieldRest(990, 1000, 12) == 0
@@ -218,20 +217,32 @@ internal static class BossItemSection
                 && !BossItemText.ShieldDescription.AllLanguages.Any(t => t.Contains("120")),
             "boss items: the energy cost row of a boss part shows a plus as a drawback; the warden's text says three times");
 
-        // The bow skills of SkillTable 0.4.29: key, range, expected range with Falcon Eyes (+2 on all but the dash).
-        var bowSkills = new (string Key, int Range, int Expected)[]
+        var bowSkills = new (string Key, int Range, bool Basic, string Equip, bool Damage, int Expected)[]
         {
-            ("SKILL_BasicBowAttack", 5, 7), ("SKILL_RapidFire", 5, 7), ("SKILL_RapidFireAttack", 5, 7), ("SKILL_ArrowRain", 7, 9),
-            ("SKILL_AnkleBreak", 1, 3), ("SKILL_SnipingShot", 8, 10), ("SKILL_HeadAim", 5, 7), ("SKILL_QuickDash", 4, 4)
+            ("SKILL_BasicBowAttack", 5, true, "NULL", true, 7), ("SKILL_RapidFire", 5, false, "Equipment_Bow", false, 7),
+            ("SKILL_RapidFireAttack", 5, true, "Equipment_Bow", true, 7), ("SKILL_BlastFire", 5, false, "Equipment_Bow", false, 7),
+            ("SKILL_BlastFireAttack", 5, true, "Equipment_Bow", true, 7), ("SKILL_ArrowRain", 7, false, "Equipment_Bow", true, 9),
+            ("SKILL_AnkleBreak", 1, false, "Equipment_Bow", true, 3), ("SKILL_SnipingShot", 8, false, "Equipment_Bow", true, 10),
+            ("SKILL_CripplingTrap", 5, false, "Equipment_Bow", true, 7), ("SKILL_PiercingStrafe", 5, false, "Equipment_Bow", true, 7),
+            ("SKILL_VitalShot", 5, false, "Equipment_Bow", true, 7),
+            ("SKILL_HeadAim", 5, false, "Equipment_Bow", false, 5), ("SKILL_QuickDash", 4, false, "Equipment_Bow", false, 4),
+            ("SKILL_Hammering", 1, false, "Equipment_Blunt", true, 1), ("SKILL_FireMissile", 5, false, "Equipment_FireStaff", true, 5),
+            ("SKILL_FireMissileAttack", 5, true, "Equipment_FireStaff", true, 5), ("SKILL_FrostWhipAttack", 2, true, "Equipment_WaterStaff", true, 2),
+            ("SKILL_HealingTouchAttack", 1, true, "Equipment_NatureStaff", true, 1)
         };
-        Check(bowSkills.All(s => BossEffectRules.RangeWithBonus(s.Range, true, s.Key) == s.Expected)
-                && bowSkills.All(s => BossEffectRules.RangeWithBonus(s.Range, false, s.Key) == s.Range)
-                && BossEffectRules.RangeWithBonus(0, true, "SKILL_X") == 0 && BossEffectRules.RangeWithBonus(3, true, "SKILL_MagicX") == 5,
-            "boss effects: Falcon Eyes gives +2 range to every skill the bearer holds, never to the dash or another unit's");
-        // The game's cast checks (RangeCondition, CombatUtility.IsInRange(context)) pass up to the table range plus 1; with the
-        // bonus the boss bow's auto attack passes at 8 and not at 9, the normal bow's at 6 and not at 7.
+        bool BasicInTable(string key) => bowSkills.Any(s => s.Key == key && s.Basic);
+        int WithBonus((string Key, int Range, bool Basic, string Equip, bool Damage, int Expected) s, bool own)
+            => BossEffectRules.RangeWithBonus(s.Range, own, BossEffectRules.FalconSkill(s.Key, s.Basic, s.Equip, s.Damage, BasicInTable));
+        var withoutClass = new[] { "SKILL_BlastFire", "SKILL_CripplingTrap", "SKILL_PiercingStrafe", "SKILL_VitalShot" };
+        var named = BossItemText.BowDescription.English.Split('\n')[1].Split(": ")[1].TrimEnd('.').Split(", ").Select(name => "SKILL_" + name.Replace(" ", ""));
+        Check(bowSkills.All(s => WithBonus(s, true) == s.Expected) && bowSkills.All(s => WithBonus(s, false) == s.Range)
+                && BossEffectRules.RangeWithBonus(0, true, true) == 0
+                && named.SequenceEqual(bowSkills.Where(s => s.Expected > s.Range && !s.Key.EndsWith("FireAttack", StringComparison.Ordinal) && !withoutClass.Contains(s.Key)).Select(s => s.Key)),
+            "boss effects: Falcon Eyes gives +2 range to the bearer's bow attacks only, Rapid Fire and Blast Fire included, never to Quick Dash, Head Aim, a staff's shot or another tree's skill; the tooltip names exactly those the game can cast");
+        Check(WithBonus(bowSkills.First(s => s.Key == "SKILL_AnkleBreak"), true) == 3,
+            "boss effects: Falcon Eyes gives AnkleBreak (bow tree, hit type melee) range 1->3 on purpose, a short range skill");
         var tableRange = bowSkills.First(s => s.Key == "SKILL_BasicBowAttack").Range;
-        var withBonus = BossEffectRules.RangeWithBonus(tableRange, true, "SKILL_BasicBowAttack");
+        var withBonus = WithBonus(bowSkills.First(s => s.Key == "SKILL_BasicBowAttack"), true);
         Check(BossEffectRules.InCastRange(6, tableRange, BossEffectRules.CastRangeCorrection) && !BossEffectRules.InCastRange(7, tableRange, BossEffectRules.CastRangeCorrection)
                 && BossEffectRules.InCastRange(8, withBonus, BossEffectRules.CastRangeCorrection) && !BossEffectRules.InCastRange(9, withBonus, BossEffectRules.CastRangeCorrection)
                 && BossEffectRules.InCastRange(7, withBonus, 0) && !BossEffectRules.InCastRange(8, withBonus, 0),
@@ -293,9 +304,6 @@ internal static class BossItemSection
 
     sealed record SortCandidate(string Name, bool Gone, bool Downed);
 
-    // The game's queue as the catalog shows it (ComparePriorityQueue): a binary heap of (candidate, insertion number), compared
-    // by the comparison and on a tie by the number, smallest first. The comparison is the guard's: the gone rule for a pair with
-    // a gone candidate, else the game's own (downed after standing).
     static List<SortCandidate> QueueOrder(SortCandidate[] insertOrder, Func<bool, bool, int> goneOrder)
     {
         int Compare(SortCandidate a, SortCandidate b)
@@ -334,7 +342,6 @@ internal static class BossItemSection
         return result;
     }
 
-    // Standing ones first, then downed ones, gone ones last.
     static bool SortedRight(List<SortCandidate> order)
     {
         static int Rank(SortCandidate c) => c.Gone ? 2 : c.Downed ? 1 : 0;
@@ -353,8 +360,6 @@ internal static class BossItemSection
         }
     }
 
-    // The hooks of one session in order (boot, load, main menu and a new load, ...), each with whether the combat data is loaded
-    // then, run as FalconCritInstall does; the count is how often the patch was put on.
     static int LatePatchInstalls(bool[] dataReadyAtHook)
     {
         var gate = new LatePatchGate();

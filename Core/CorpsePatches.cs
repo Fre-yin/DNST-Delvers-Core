@@ -11,9 +11,6 @@ using ItemControlProcessor = Il2CppRefactor.Main.Processor.ItemControlProcessor;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Equipment stays on the body (CorpseKeep). Arguments bound by name; every target
-// with overloads is named with its argument types. Failures are reported and the game's way stays.
-
 // The game's death of a unit: CorpseKeep knows which unit dies while its handling runs, the finalizer
 // clears it whatever happens.
 [HarmonyPatch(typeof(EntityEventHandler), nameof(EntityEventHandler.OnEvent), new[] { typeof(DeadUnitRequested) })]
@@ -47,8 +44,6 @@ internal static class CorpseKeepPatch
     }
 }
 
-// Probe (step 2): the game's actions at a dead unit, and at any unit while the user carries someone. A probe class only: it
-// carries the group Corpse and is patched only while that group is on (CoreProbes).
 [ProbeGroup(CoreProbeRules.Corpse)]
 [HarmonyPatch(typeof(InteractionFactory), "GenerateUnitInteraction")]
 internal static class CorpseUnitOptionsProbe
@@ -60,8 +55,7 @@ internal static class CorpseUnitOptionsProbe
     }
 }
 
-// Core's own option at a dressed corpse in the game's list. Not a probe class: the option is its work, so it stays whatever
-// the group Corpse says (it sat in the probe above and went with the group's patch, the).
+// Core's own option at a dressed corpse in the game's list.
 [HarmonyPatch(typeof(InteractionFactory), "GenerateUnitInteraction")]
 internal static class CorpseUndressOptionAdd
 {
@@ -115,8 +109,6 @@ internal static class CorpseUndressOptionText
     }
 }
 
-// Probe (step 3): the game's actions at a building (grave, base portal) while the user carries someone. A probe class like the
-// one above, in the group Corpse.
 [ProbeGroup(CoreProbeRules.Corpse)]
 [HarmonyPatch(typeof(InteractionFactory), "GenerateBuildingInteraction")]
 internal static class CorpseBuildingOptionsProbe
@@ -128,9 +120,7 @@ internal static class CorpseBuildingOptionsProbe
     }
 }
 
-// Step 3: the floor portal of a dungeon, which opens the game's result window: the probe line and the warning when
-// dressed fallen stay behind. Not a probe class: the warning is its work, so the patch stays whatever the group Corpse says;
-// only the probe line asks the group (CorpseKeep.ProbeLeave).
+// The floor portal of a dungeon, which opens the game's result window: the warning when dressed fallen stay behind.
 [HarmonyPatch(typeof(DungeonPortalHandler), nameof(DungeonPortalHandler.Process), new[] { typeof(InteractBuildingRequested) })]
 internal static class CorpseLeaveDungeonProbe
 {
@@ -146,8 +136,7 @@ internal static class CorpseLeaveDungeonProbe
     }
 }
 
-// Step 3: a portal interaction of the party: the probe line and the warning (only when a dungeon map is left). Not a probe class,
-// like the one above: only the probe line asks the group Corpse.
+// A portal interaction of the party: the warning, only when a dungeon map is left.
 [HarmonyPatch(typeof(PlayerControlEventHandler), nameof(PlayerControlEventHandler.OnEvent), new[] { typeof(InteractPortalRequested) })]
 internal static class CorpseLeavePortalProbe
 {

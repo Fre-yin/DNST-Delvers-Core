@@ -1,13 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Bandit health and armour, step 0: what
-// the game's data says, so the numbers are measured, not guessed. Once a session: AdjustStatsData, AdjustStatsPerStackData and
-// FloatValues of the four difficulty monster affecters and of AFFECTER_EliteMonster (MaxHealthTotalPerModifier, stat 80, among
-// them), and the row health of every unit with at least BossHealth (the region bosses, UNIT_GiantStoneGolem first). Once per
-// role: health, the resistances, dodge and guard of the first bandit that decides, with hit chance and damage dealt bonus (a
-// blade that used Serrated Blade before the buff fix carried -30 / -50 each; shows whether that came along in a save).
-// CORE_BANDIT_STATS_PROBE. The bandits' decision code calls both entry points; each asks the group OneShot first (CoreProbes) and
-// writes nothing while it is off.
 internal static class BanditStatsProbe
 {
     internal const float BossHealth = 10000f;
@@ -48,7 +40,6 @@ internal static class BanditStatsProbe
         }
     }
 
-    // The first bandit of each role that decides: its live values (difficulty, elite and armour already applied).
     internal static void Unit(string role, UnitEntity unit)
     {
         if (!CoreProbes.OneShot) return;
@@ -57,11 +48,6 @@ internal static class BanditStatsProbe
             $"CORE_BANDIT_STATS_PROBE role={role} health={CoreGame.Stat(unit, StatType.MaxHealthTotal):0} healthMod={CoreGame.Stat(unit, StatType.MaxHealthTotalPerModifier):0.#} phys={CoreGame.Stat(unit, StatType.PhysicalResistance):0.#} magic={CoreGame.Stat(unit, StatType.MagicResistance):0.#} dodge={CoreGame.Stat(unit, StatType.DodgeChance):0.#} guard={CoreGame.Stat(unit, StatType.GuardDamageReduction):0.#} hit={CoreGame.Stat(unit, StatType.HitChance):0.#} dealt={CoreGame.Stat(unit, StatType.DamageDealtBonus):0.#}"));
     }
 
-    // (balance only on measured values): once per bandit key, at its first decision (the fight's start), what its
-    // hits reckon from: the row's physical and magic attack, the live values with the difficulty's and the gear's share already in, the
-    // modifiers (stats 81 and 83), crit chance and crit damage, Core's template and damage factor of the key (CoreUnitRules), the resistances, and which of the difficulty monster affecters it
-    // carries, Core's bandit difficulty rows among them (BanditDifficulty); with the speed, dodge and move modifiers, so a swap
-    // shows that none of Downfall's stays. CORE_BANDIT_ATTACK_PROBE, capped.
     private static readonly HashSet<string> keysDone = new(StringComparer.Ordinal);
     private const int KeysCap = 40;
 

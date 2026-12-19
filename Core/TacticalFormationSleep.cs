@@ -29,7 +29,6 @@ internal static class TacticalFormationSleep
             var guid = CoreGame.GuidOf(unit);
             var rest = IsRestFirst(unit);
             if (!before.TryGetValue(guid, out var was) || was == rest) continue;
-            // The comfort option off: nobody leaves, but a sleeper still comes back.
             var step = TacticalFormationSleepRules.OnRest(rest, TacticalFormation.IsOn(guid), data.IsFormationSleep(guid));
             if (step == TacticalFormationSleepRules.Step.Leave && !CoreSettings.TacticalEnabled) continue;
             changed |= Apply(data, guid, step);
@@ -38,7 +37,6 @@ internal static class TacticalFormationSleep
         if (changed) TacticalFormationButton.RefreshAll();
     }
 
-    // After a load, once: the sleepers of the block against the game's bit.
     internal static void OnLoaded()
     {
         var data = CoreSaveStore.Current;

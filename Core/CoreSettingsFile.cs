@@ -4,9 +4,6 @@ using System.Text.Json.Nodes;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own settings, one JSON object of switches. Pure file logic without game types, tested
-// offline. Unknown keys are kept, so an older Core never drops a newer Core's setting. A file
-// that cannot be read yields the defaults and is set aside before the next write, never lost.
 internal sealed class CoreSettingsFile
 {
     private readonly object gate = new();
@@ -22,12 +19,8 @@ internal sealed class CoreSettingsFile
 
     internal string FilePath => path;
 
-    // Set when the file existed but could not be read; the caller reports it once.
     internal string LoadError { get; private set; }
 
-    // (corpse.burial.warning=0 left the warning on, the number fell back silently): a switch
-    // takes true/false, the numbers 0 and 1, and the texts "true", "false", "0" and "1" in any case. Any other value keeps the
-    // fallback and is named once per key (TakeTypeWarning).
     internal bool Get(string key, bool fallback)
     {
         lock (gate)
@@ -46,7 +39,6 @@ internal sealed class CoreSettingsFile
     private readonly HashSet<string> typeWarned = new(StringComparer.Ordinal);
     private readonly Queue<string> pendingTypeWarnings = new();
 
-    // The next CORE_SETTINGS_TYPE line not reported yet, or null.
     internal string TakeTypeWarning()
     {
         lock (gate) return pendingTypeWarnings.Count > 0 ? pendingTypeWarnings.Dequeue() : null;
@@ -68,15 +60,13 @@ internal sealed class CoreSettingsFile
                 }
             }
         }
-        catch { /* not a value of a known kind */ }
+        catch {  }
         return null;
     }
 
     internal static string TypeLine(string key, string value, bool fallback)
         => "CORE_SETTINGS_TYPE key=" + key + " value=" + (value ?? "-") + " fallback=" + (fallback ? 1 : 0);
 
-    // A number from the file, null when it is missing, not a number or not finite; the caller
-    // keeps its own default and range.
     internal double? GetNumber(string key)
     {
         lock (gate)
@@ -87,7 +77,6 @@ internal sealed class CoreSettingsFile
         }
     }
 
-    // Throws on an IO failure; the value is then still active in memory for this session.
     internal void Set(string key, bool value)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A setting key is required.", nameof(key));
@@ -123,7 +112,6 @@ internal sealed class CoreSettingsFile
         Directory.CreateDirectory(directory);
         if (brokenOnDisk && File.Exists(path))
         {
-            // Keep the unreadable file for inspection instead of overwriting it.
             File.Move(path, path + ".broken-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"), true);
             brokenOnDisk = false;
         }
@@ -137,7 +125,7 @@ internal sealed class CoreSettingsFile
         finally
         {
             try { if (File.Exists(temporary)) File.Delete(temporary); }
-            catch { /* The original file is untouched either way. */ }
+            catch {  }
         }
     }
 }

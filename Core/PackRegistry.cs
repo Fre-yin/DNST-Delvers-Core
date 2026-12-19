@@ -1,6 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The one rule for pack IDs, shared by every registration in Core.
 internal static class PackIds
 {
     internal const string Rule = "Pack IDs may use lowercase letters, digits, and hyphens.";
@@ -19,13 +18,9 @@ internal static class PackIds
     }
 }
 
-// What a second registration of a taken key does.
 internal enum DuplicateRegistration
 {
-    // The same registration again, for example after a duplicate runtime start, shares the
-    // entry and counts one more lease; a different one is a conflict.
     ShareIfEqual,
-    // Every second registration of a key is a conflict, even from the same pack.
     Reject
 }
 
@@ -34,8 +29,6 @@ internal interface ICoreRegistry
     void Clear();
 }
 
-// Registries announce themselves where they are created, so Core's shutdown clears every one
-// of them without a list kept by hand.
 internal static class CoreRegistries
 {
     private static readonly object Gate = new();
@@ -93,8 +86,6 @@ internal sealed class LeaseRegistry<TKey, TEntry> : ICoreRegistry where TEntry :
         get { lock (gate) return revision; }
     }
 
-    // conflict builds the exception for a key that is taken and may not be shared, so every
-    // registry keeps its own exception type and message.
     internal IDisposable Register(TKey key, TEntry entry, Func<TEntry, Exception> conflict)
     {
         if (entry == null) throw new ArgumentNullException(nameof(entry));
@@ -116,7 +107,6 @@ internal sealed class LeaseRegistry<TKey, TEntry> : ICoreRegistry where TEntry :
         }
     }
 
-    // Several keys at once, all or none. validate sees the current entries and throws to refuse.
     internal IDisposable RegisterAll(IReadOnlyList<KeyValuePair<TKey, TEntry>> items,
         Action<IReadOnlyCollection<TEntry>> validate)
     {

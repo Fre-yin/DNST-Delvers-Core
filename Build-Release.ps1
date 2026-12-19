@@ -1,14 +1,11 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Version = '0.5.3',
+    [string]$Version = '0.5.4',
     [string]$MelonGameDir = '',
     [string]$BepInExGameDir = '',
     [switch]$ValidateOnly,
-    # A folder for the zips of the Dungeon Settlers Modded loader (its docs/MODDING.md, section 9): one folder <id>/ with mod.json
-    # and the plugin's files, delvers-core-<version>.zip and delvers-frieren-<version>.zip. Only built here, never published.
     [string]$LoaderZipDir = '',
-    # 0.5.0 for BepInEx only: MelonLoader is built and checked only on this explicit switch.
     [switch]$Melon
 )
 
@@ -36,7 +33,6 @@ $loaders = if ($Melon) { @('Melon', 'BepInEx') } else { @('BepInEx') }
 $nuget = Join-Path $root 'NuGet.Config'
 $coreProject = Join-Path $root 'Core\DungeonSettlersDelvers.Core.csproj'
 $frierenProject = Join-Path $root 'Frieren\DungeonSettlersDelvers.Frieren.csproj'
-# The public Core repository ships without the optional Frieren pack; validate whatever is present.
 $hasFrieren = Test-Path -LiteralPath $frierenProject -PathType Leaf
 $packages = if ($hasFrieren) { @('Core','Frieren') } else { @('Core') }
 $testsProjects = @(Join-Path $root 'Tests\Core\DungeonSettlersDelvers.Core.Tests.csproj')
@@ -87,8 +83,6 @@ function Assert-NoPrivateBuildPath([byte[]]$Bytes, [string]$Artifact) {
     }
 }
 
-# Private release checks, not part of the public sources: they check every staged file and the public tree, and test
-# themselves. The canonical project (it holds Export-Public.ps1) never builds without them; a public copy builds without.
 $privateChecks = Join-Path $PSScriptRoot 'Private-Checks.ps1'
 $hasPrivateChecks = Test-Path -LiteralPath $privateChecks
 if (-not $hasPrivateChecks -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Export-Public.ps1'))) {
@@ -106,8 +100,6 @@ function Assert-NoForbiddenPackageEntry([string]$EntryName) {
     if ($normalized -match $forbidden) { throw "Forbidden game, loader, legacy, or user-data package entry: $normalized" }
 }
 
-# Every PNG of the Frieren package with its exact width and height. Plan, allowlist and size check all
-# read this one table (Delvers Frieren, the six Zoltraak images were missing from the ZIP).
 $FrierenAssets = [ordered]@{
     'Frieren_Normal.png' = @(48, 48)
     'Frieren_Stress.png' = @(48, 48)
@@ -123,12 +115,8 @@ $FrierenAssets = [ordered]@{
     'Zoltraak_Einschlag_64x64_4Bilder.png' = @(256, 64)
 }
 
-# Zoltraak's sounds in <Frieren>/Sounds, all PCM 16 bit, stereo, 48 kHz. The release plays exactly
-# these; without them Zoltraak stays silent (Delvers Frieren).
 $FrierenSounds = @('Zoltraak_Wirken.wav', 'Zoltraak_Abschuss.wav', 'Zoltraak_Dauerton.wav')
 
-# Core's own pictures in <package>/Core (CoreAssets), the same way: every PNG in Core\Assets with its size. The body
-# blood frames are WoundBodyArtRules.Width x Height (64x40).
 $CoreAssets = [ordered]@{
     'Aderlass_Effektsymbol_32x32.png' = @(32, 32)
     'Blutwaechter_Effektsymbol_32x32.png' = @(32, 32)
@@ -171,14 +159,12 @@ $CoreAssets = [ordered]@{
     'Rolle_Tank_26x26.png' = @(26, 26)
     'Rolle_Schaden_26x26.png' = @(26, 26)
     'Rolle_Support_26x26.png' = @(26, 26)
-    # The guide topics' own pictures (GuideTopicText.ImageFile), screenshots of the game at the guide picture's size.
     'Guide_9001.png' = @(796, 284)
     'Guide_9004.png' = @(796, 284)
     'Guide_9008.png' = @(796, 284)
     'Guide_9009.png' = @(796, 284)
 }
 
-# Core's own sounds in <package>/Core/Sounds (CoreSound; Lifebloom's, LifebloomSoundRules), checked like Frieren's.
 $CoreSounds = @('Lifebloom_Wirken.wav', 'Lifebloom_Aufbluehen.wav')
 
 function Get-PackageAssetEntries([string]$Package, [string]$AssetRoot) {
@@ -186,7 +172,6 @@ function Get-PackageAssetEntries([string]$Package, [string]$AssetRoot) {
     return @($FrierenAssets.Keys | ForEach-Object { "$AssetRoot/$_" }) + @($FrierenSounds | ForEach-Object { "$AssetRoot/Sounds/$_" })
 }
 
-# The Core image plan and Core\Assets name the same PNGs, so no picture is left out of a package.
 function Assert-CoreAssetsListed {
     $onDisk = @(Get-ChildItem -LiteralPath (Join-Path $root 'Core\Assets') -Filter '*.png' -File | ForEach-Object Name)
     $unlisted = @($onDisk | Where-Object { -not $CoreAssets.Contains($_) })
@@ -204,7 +189,6 @@ function Assert-PngDimensions([string]$Path, [int]$Width, [int]$Height) {
     for ($index = 0; $index -lt $signature.Length; $index++) {
         if ($bytes[$index] -ne $signature[$index]) { $hasSignature = $false; break }
     }
-    # PowerShell variables ignore case: the file's size must not be called $width or $height, they would overwrite the parameters.
     $actualWidth = [Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,16))
     $actualHeight = [Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,20))
     if (-not $hasSignature -or $actualWidth -ne $Width -or $actualHeight -ne $Height) {
@@ -212,8 +196,6 @@ function Assert-PngDimensions([string]$Path, [int]$Width, [int]$Height) {
     }
 }
 
-# Self-probe, once per run: one picture of the Core plan is checked against a wrong size and the check has to throw.
-# If it does not, the size comparison is dead and the build stops before it trusts the package check.
 function Test-PngDimensionCheck {
     $name = @($CoreAssets.Keys)[0]
     $path = Join-Path $root "Core\Assets\$name"
@@ -249,12 +231,6 @@ function Assert-WavFormat([string]$Path) {
     throw "Runtime WAV has no fmt chunk: $Path"
 }
 
-# The plan of one loader and package; -Tree names the tree it reads (the project, or a mirror of the public tree for the
-# private check Assert-PublicPackageSources).
-# The mod loader's package of one BepInEx plan: the files below the plugin folder under <id>/, and a mod.json with kind bepinex, the
-# scope, the dependency on Core for Frieren and every file's sha256 under platforms.any.files (the loader's key for BepInEx plugins).
-# The version is the plugin DLL's own (major.minor.build). Each file and the mod.json pass the private-path scan; the entries carry
-# one fixed time, so the same files give the same zip.
 function New-LoaderZip([object[]]$Plan, [string]$Package, [string]$Stage, [string]$OutDir) {
     $pluginRoot = 'BepInEx/plugins/DungeonSettlersDelvers/'
     $id = if ($Package -eq 'Core') { 'delvers-core' } else { 'delvers-frieren' }
@@ -272,7 +248,7 @@ function New-LoaderZip([object[]]$Plan, [string]$Package, [string]$Stage, [strin
         id = $id; name = "Delvers $Package"; version = $modVersion; author = 'Fre-yin'; kind = 'bepinex'
         scope = 'gameplay'; save_dependent = $true
     }
-    if ($Package -eq 'Frieren') { $manifest.requires = @('delvers-core>=0.5.0') }
+    if ($Package -eq 'Frieren') { $manifest.requires = @('delvers-core>=0.5.4') }
     $manifest.platforms = [ordered]@{ any = [ordered]@{ files = $files } }
     $json = ($manifest | ConvertTo-Json -Depth 6) + "`n"
     $jsonBytes = [Text.UTF8Encoding]::new($false).GetBytes($json)
@@ -304,8 +280,6 @@ function New-LoaderZip([object[]]$Plan, [string]$Package, [string]$Stage, [strin
 function New-PackagePlan([string]$Loader, [string]$Package, [string]$Tree = $PSScriptRoot) {
     if ($Package -notin @('Core','Frieren')) { throw "Unknown package plan: $Package" }
     $bin = Join-Path $Tree "bin\$Loader\Release\net6.0"
-    # The package's own readme: in this project under Public\<Package>, in the public tree at the top (the export copies
-    # Public\<Package>\ there).
     $readme = Join-Path $Tree "Public\$Package\BITTE ZUERST LESEN.txt"
     if (!(Test-Path -LiteralPath $readme -PathType Leaf)) { $readme = Join-Path $Tree 'BITTE ZUERST LESEN.txt' }
     $files = @(
@@ -424,9 +398,7 @@ function Test-PackageValidator {
     try { Assert-NoPrivateBuildPath ([Text.Encoding]::ASCII.GetBytes(('C:' + '\' + 'Users' + '\local\artifact.dll'))) 'synthetic path test' }
     catch { if ($_.Exception.Message -like 'Local user or game-copy path*') { $rejected = $true } else { throw } }
     if (!$rejected) { throw 'Private path scanner accepted a known user path.' }
-    # The private release checks test themselves when they are present.
     if ($hasPrivateChecks) { Test-PrivateReleaseChecks }
-    # Developer switches (Frieren.dev.cfg) never ship.
     foreach ($entry in @('Mods/GameAssembly.dll','BepInEx/plugins/BepInEx.Core.dll','Mods/DungeonSettlersFrierenPortrait.dll','BepInEx/plugins/DungeonSettlersDelvers/Frieren/Frieren.dev.cfg')) {
         $rejected = $false
         try { Assert-NoForbiddenPackageEntry $entry }
@@ -442,8 +414,6 @@ $previousEnvironment = @{
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE = $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE
     DOTNET_CLI_TELEMETRY_OPTOUT = $env:DOTNET_CLI_TELEMETRY_OPTOUT
 }
-# In the full project the temp folder lies in the folder that is never deleted by a script (Private-Checks loads the helper);
-# the public script keeps its own temp folder under the system temp and removes it at the end.
 $tempRoot = if ($hasPrivateChecks) { Get-DeleteFolder 'build-release' } else { Join-Path ([IO.Path]::GetTempPath()) ('Delvers-loader-matrix-' + [guid]::NewGuid().ToString('N')) }
 New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
 try {
@@ -465,8 +435,6 @@ try {
         $game = $settings.GameDir
         $buildProjects = @($coreProject,$settings.CoreAdapter)
         if ($hasFrieren) { $buildProjects += @($frierenProject,$settings.FrierenAdapter) }
-        # The offline tests are the gate: they run first, and a failing check (exit code 1) stops the script before any
-        # game project is restored or built, so nothing lands under bin\<Loader>\Release. They read no game folder.
         foreach ($testsProject in $testsProjects) { Restore-Project $loader $game $testsProject }
         foreach ($testsProject in $testsProjects) {
             Invoke-Dotnet "$loader offline rule tests $([IO.Path]::GetFileName($testsProject))" @(

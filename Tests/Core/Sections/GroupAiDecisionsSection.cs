@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: shouts, heal paths, target picks and excluded units.
 internal static class GroupAiDecisionsSection
 {
     internal static void Run()
@@ -19,8 +18,6 @@ internal static class GroupAiDecisionsSection
 
     static void TauntAndRain()
     {
-        // A running foreign taunt replaced by another forced target (the bandit's own chain or another
-        // taunter) ends with cause replaced; an ended or own track reports nothing.
         {
             Func<double> sixSeconds = () => 6.0;
             var darius = GroupAiRules.LookAtTaunt(null, "D", 10.0, sixSeconds, 0.5, false, null);
@@ -33,7 +30,6 @@ internal static class GroupAiDecisionsSection
                 && GroupAiRules.TauntCancelLine("G", "D", "P", 7) == "CORE_AI_BANDIT_TAUNT_CANCEL unit=G by=D aim=P tick=7",
                 "taunt: a starting taunt drops a running action aimed at anyone but the taunter");
         }
-        // The arrow rain on a held focus of rank 0 or 1 in reach, also alone; rank 2 or out of reach keeps the old rule.
         Check(GroupAiReachRules.RainOnFocus(0, true) && GroupAiReachRules.RainOnFocus(1, true) && !GroupAiReachRules.RainOnFocus(2, true)
                 && !GroupAiReachRules.RainOnFocus(0, false) && !GroupAiReachRules.RainOnFocus(-1, true),
             "arrow rain: the arrow rain follows a focus of rank 0 or 1 in reach");
@@ -46,12 +42,10 @@ internal static class GroupAiDecisionsSection
 
     static void NearCampAndOrderPath()
     {
-        // A sleeping camp nearby does not count as near; only comrades in combat.
         Check(!GroupAiRules.GroupCapableNear(GroupAiRules.BandDistances(11, new[] { (3, false), (9, true) }), 8)
                 && GroupAiRules.GroupCapableNear(GroupAiRules.BandDistances(11, new[] { (3, true) }), 8)
                 && GroupAiRules.BandDistances(5, null).Count == 1,
             "bandits: only bandits in combat make a capable player near");
-        // The input path of a player's order, nested senders joined; via= only when asked for.
         Check(GroupAiRules.OrderVia(new[] { "left-click", "trymove" }) == "left-click>trymove" && GroupAiRules.OrderVia(new string[0]) == "-"
                 && GroupAiRules.ClickSender(false, true) == "left-click+shift" && GroupAiRules.ClickSender(true, false) == "left-click+alt"
                 && GroupAiRules.StanceOrderLine("f", "player", "MoveTask", null, 7, "left-click>trymove") == "CORE_AI_ORDER unit=f source=player task=MoveTask forced=- via=left-click>trymove tick=7"
@@ -62,8 +56,6 @@ internal static class GroupAiDecisionsSection
 
     static void LifebloomSlotCooldown()
     {
-        // With 1 or 2 charges Core counts down to the next one; with none the game's own cooldown shows;
-        // full clears it. Recharge 20 s, next charge in 7.2 s: fill 0.36, "8".
         Check(LifebloomSlotCooldownRules.Show(2, 107.2, 100, 20) is ("ours", var fill, 8f) && Math.Abs(fill - 0.36f) < 0.001f
                 && LifebloomSlotCooldownRules.Show(1, 99, 100, 20) == ("ours", 0f, 0f)
                 && LifebloomSlotCooldownRules.Show(0, 110, 100, 20) == ("game", 0.5f, 10f)
@@ -80,8 +72,6 @@ internal static class GroupAiDecisionsSection
 
     static void LifebloomSounds()
     {
-        // Cast sound with every cast (no rule), bloom sound with every bloom that heals; no sound per tick
-        // and none for a charge back.
         var cases = new (string Name, bool Expected, bool Actual)[]
         {
             ("bloom at the end", true, LifebloomSoundRules.BloomPlays("end", 120)),
@@ -98,7 +88,6 @@ internal static class GroupAiDecisionsSection
             && LifebloomSoundRules.BloomVolumeFor(false) < LifebloomSoundRules.BloomVolumeFor(true) && LifebloomSoundRules.BloomVolumeFor(false) > 0f,
             "Lifebloom sound: the bloom is heard at every healed unit, fully at the selected one, quieter at all others");
 
-        // Core's WAV reading: 16 bit stereo, 24 bit mono, and what it refuses.
         static byte[] Wav(short format, short channels, int rate, short bits, byte[] data)
         {
             var bytes = new List<byte>();
@@ -133,8 +122,6 @@ internal static class GroupAiDecisionsSection
 
     static void HealPathAndBasicTarget()
     {
-        // A heal path ends arrived, in range before arriving, or aborted (comrade gone or
-        // healed, move stopped short, 6 game seconds); it runs on while she still walks.
         Check(GroupAiRules.HealPathResult(true, 3, 4, false, false, false, 2f) == "arrived"
                 && GroupAiRules.HealPathResult(false, 4, 4, false, false, true, 1f) == "inrange"
                 && GroupAiRules.HealPathResult(false, 6, 4, false, false, true, 1f) == null
@@ -144,8 +131,6 @@ internal static class GroupAiDecisionsSection
                 && GroupAiRules.HealPathResult(false, 2, 4, false, true, true, 1f) == "aborted"
                 && GroupAiRules.HealPathEndLine("h", "t", "arrived", 5, 4, 2.25f, 9) == "CORE_AI_BANDIT_HEALPATH_END unit=h target=t result=arrived steps=5 walked=4 seconds=2.3 tick=9",
             "herbalist: the heal path ends arrived, in range or aborted, with planned and walked cells");
-        // b': after SKIP_DOWNED the basic attack keeps the target the skip set while it is capable;
-        // focus first, the nearest only without a valid current target.
         Check(GroupAiRules.BasicTargetPick("f", "c", true, "n") == "f" && GroupAiRules.BasicTargetPick(null, "c", true, "n") == "c"
                 && GroupAiRules.BasicTargetPick(null, "c", false, "n") == "n" && GroupAiRules.BasicTargetPick(null, null, false, "n") == "n"
                 && GroupAiRules.BasicTargetPick(null, null, false, null) == null,
@@ -154,32 +139,21 @@ internal static class GroupAiDecisionsSection
 
     static void DummyAndVinesPicks()
     {
-        // (12,313 AlertDTO exceptions): the game's own pick of the dummy is replaced by
-        // another player unit, or dropped after a wipe (the bandit holds); a pick that is not excluded stays.
         Check(GroupAiRules.ExcludedTargetAction(false, false) == "keep" && GroupAiRules.ExcludedTargetAction(false, true) == "keep"
                 && GroupAiRules.ExcludedTargetAction(true, true) == "replace" && GroupAiRules.ExcludedTargetAction(true, false) == "drop"
                 && GroupAiRules.ExcludedRetargetLine("b", null, "decide", "drop", 7) == "CORE_AI_BANDIT_RETARGET unit=b to=- rule=skip-excluded source=decide action=drop tick=7"
                 && GroupAiRules.ExcludedRetargetLine("b", "p", "tick", "replace", 8) == "CORE_AI_BANDIT_RETARGET unit=b to=p rule=skip-excluded source=tick action=replace tick=8",
             "bandits: the dummy as the game's pick goes to another player, or the bandit holds after a wipe");
-        // The bandits' vines rooted the caster and her comrades; the game's IsHostile counts every faction
-        // for an Enemy caster. Core's answer: only player and ally units; a line through a comrade is not taken.
         Check(GroupAiRules.CoreVinesHits(1) && GroupAiRules.CoreVinesHits(2) && !GroupAiRules.CoreVinesHits(3) && !GroupAiRules.CoreVinesHits(0)
                 && GroupAiRules.VinesLineHits(true, 2, true) == (false, 0) && GroupAiRules.VinesLineHits(true, 2, false) == (true, 2)
                 && GroupAiRules.VinesPick(new[] { GroupAiRules.VinesLineHits(true, 1, true), GroupAiRules.VinesLineHits(false, 1, false) }) == 1
                 && GroupAiRules.VinesFilterLine("u", 2, 5) == "CORE_AI_BANDIT_VINES_FILTER unit=u skipped=2 tick=5"
                 && GroupAiRules.PierceFilterLine("u", 6) == "CORE_AI_BANDIT_PIERCE_FILTER unit=u tick=6",
             "bandits: the healer's vines spare herself and her comrades, and a line through a comrade is left out");
-        // B, (ArgumentOutOfRange in the vines' segments): a segment whose cell left the caster's line ends quietly.
-        Check(GroupAiRules.VinesSegmentGone(3, 3) && GroupAiRules.VinesSegmentGone(7, 2) && !GroupAiRules.VinesSegmentGone(2, 3)
-                && GroupAiRules.VinesSegmentGone(-1, 3)
-                && GroupAiRules.VinesShortLine("u", 4, 2, 450, 140, 447, 143, 9) == "CORE_AI_BANDIT_VINES_SHORT unit=u index=4 tiles=2 at=450,140 cell=447,143 tick=9",
-            "bandits: a vines segment beyond the line the caster has now is left out, with its line");
-        // No area skill on a fallen unit while another skill is possible.
         Check(GroupAiRules.AvoidsDownedArea(1, false, true) && !GroupAiRules.AvoidsDownedArea(0, false, true)
                 && !GroupAiRules.AvoidsDownedArea(2, true, true) && !GroupAiRules.AvoidsDownedArea(1, false, false)
                 && GroupAiRules.AreaDownedLine("u", "SKILL_SweepingCleave", 1, 9) == "CORE_AI_BANDIT_AREA_DOWNED unit=u skill=SweepingCleave downed=1 tick=9",
             "bandits: an area that hits a fallen unit is left out while fallen units are skipped, unless nothing else is possible");
-        // The per-tick net turns to the focus first, as the decision does, else to the nearest.
         Check(GroupAiRules.SkipTargetPick("f", new[] { "n", "f" }) == "f" && GroupAiRules.SkipTargetPick("x", new[] { "n", "f" }) == "n"
                 && GroupAiRules.SkipTargetPick(null, new[] { "n" }) == "n" && GroupAiRules.SkipTargetPick("f", new string[0]) == null,
             "bandits: between decisions a bandit turns from a fallen target to its capable focus, else to the nearest capable unit");
@@ -187,12 +161,10 @@ internal static class GroupAiDecisionsSection
 
     static void BasicAttackOnly()
     {
-        // The switch bandits.basic-only is off by default, works only in a marked test campaign and leaves no skill but the basic attack.
         Check(GroupAiRules.BasicOnlyKey == "bandits.basic-only" && GroupAiRules.BasicOnlyStartLine == "CORE_AI_BANDIT_START basic=1"
                 && GroupAiRules.BasicOnlyActive(true, true) && !GroupAiRules.BasicOnlyActive(true, false)
                 && !GroupAiRules.BasicOnlyActive(false, true) && !GroupAiRules.BasicOnlyActive(false, false),
             "bandits: the basic attack only switch works with its setting in a test campaign, and does nothing in any other campaign");
-        // Every skill of every kit (CoreUnitRules, the keys of BanditKitKeys) leaves the decision with the switch on; none without it; the basic attack stays.
         var asked = 0;
         var kept = new List<string>();
         var lost = new List<string>();
@@ -217,7 +189,6 @@ internal static class GroupAiDecisionsSection
 
     static void GlobalCooldownWarning()
     {
-        // (D-2): a bandit's decision with gcd=1 writes one warning line per campaign start; gcd=0 writes none and decides nothing.
         var written = false;
         var lines = 0;
         foreach (var gcd in new[] { false, false, true, true, false, true })
@@ -241,7 +212,6 @@ internal static class GroupAiDecisionsSection
 
     static void ExcludedDummy()
     {
-        // The Toolkit's dummy counts nowhere for the group AI until it is let in again.
         GroupAiExcluded.Clear();
         try
         {

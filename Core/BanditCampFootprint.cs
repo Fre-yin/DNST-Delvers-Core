@@ -11,14 +11,6 @@ using BuildingRotation = Il2CppRefactor.Building.BuildingRotation;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The footprint of the mirrored camp's buildings mirrored with their picture, so the game blocks the cells
-// it draws, and only theirs (BanditCampFootprintRules.Applies). The game keeps no footprint and saves none; it computes one for
-// a building and hands it on at two places that know the building and its map: EntityDataContainer.OnSpawnBuilding, where its
-// spawn (BuildingSpawner.GenerateBuilding) and its load from a save (EntityLoadHelper.LoadBuilding) enter the footprint into the
-// map, and BuildingDespawner.GetBuildingAreaPositions, which gives the footprint its removal takes out. There the cells are
-// mirrored in place when the building is one of the camp's marked buildings (their GUIDs in Core's block,
-// CoreSaveData.CampFlips) or the one Core's furnishing is spawning as such. Without Core a load gives the unmirrored footprint.
-// (A postfix on the BuildingAreaPositions constructor did not take effect in the game.)
 internal static class BanditCampFootprint
 {
     private const int LineCap = 40;
@@ -26,7 +18,6 @@ internal static class BanditCampFootprint
     private static CoreSaveData readFrom;
     private static HashSet<Guid> marked = new();
     private static bool spawningMarked;
-    // Capped per place, so the rare removal still logs after the many entries of spawns and loads.
     private static readonly Dictionary<string, int> lines = new();
 
     internal static void ResetLifecycle()
@@ -37,12 +28,10 @@ internal static class BanditCampFootprint
         lines.Clear();
     }
 
-    // Core's furnishing spawns a marked building: its footprint, entered inside the spawn, is mirrored.
     internal static void BeginMarkedSpawn() => spawningMarked = true;
 
     internal static void EndMarkedSpawn() => spawningMarked = false;
 
-    // The camp's block changed: its marked buildings are read again.
     internal static void Reload() => readFrom = null;
 
     internal static void OnFootprint(string where, MapType map, IEntity entity, BuildingAreaPositions positions)
@@ -85,7 +74,6 @@ internal static class BanditCampFootprint
     }
 }
 
-// Put on by hand at the end of the boot (LatePatches), like the other late patches; both go on together.
 internal static class BanditCampFootprintInstall
 {
     private const string Name = "camp-footprint";

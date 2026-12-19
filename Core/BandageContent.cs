@@ -14,16 +14,8 @@ internal static class BandageContent
     private const string SkillTemplateKey = "SKILL_Ointment";
     private const float PutOnSeconds = 2f;
 
-    // The salve's own FloatValues for the ointment's routine, in the template's order: seconds,
-    // health. The routine reads only the seconds (the duration of AFFECTER_Ointment); the heal rate
-    // comes from the effect, which is bound to SKILL_Ointment (10 s, 300 health: 30 a second). So the
-    // salve heals 800 in 80/3 s (800 over 27 to 30 s, no effect of its own); the
-    // 800 only states the sum (SkillTable/AffecterTable; Passive_Ointment.HealRoutine: values[1] / values[0] x LogicalRefresh x
-    // Tick per step, 30.06 for SKILL_Ointment, not rounded).
     private static readonly float[] SalveHeal = { 80f / 3f, 800f };
 
-    // Starting values, the author calibrates: guild merchant always light, often heavy; dungeon
-    // merchants sometimes.
     private static readonly (string Item, float Chance, int Min, int Max)[] GuildOffers =
     {
         (LightKey, 100f, 2, 4),
@@ -49,9 +41,6 @@ internal static class BandageContent
 
     private static bool iconProbed;
 
-    // Once per session, when the game first asks for one of our icons: the native base icon's size and
-    // atlas (BandageIconRules, CORE_BANDAGE_ICON_PROBE). Reads only. The icon patch below is not a probe class: it has the
-    // bandages' icons as its work and calls this, so the probe asks the group OneShot first (CoreProbes).
     internal static void ProbeIcon(ResourceLoader loader)
     {
         if (!CoreProbes.OneShot) return;
@@ -73,8 +62,6 @@ internal static class BandageContent
         catch (Exception ex) { DelversHost.Warning("CORE_BANDAGE_ICON_PROBE_FAILED: " + ex.Message); }
     }
 
-    // Placeholder icons from the game's goods: light like cloth, heavy like thick cloth,
-    // herbal like wild herbs, salve like the ointment.
     internal static string IconFor(string itemKey) => itemKey switch
     {
         SalveKey => "ITEM_Ointment",
@@ -83,8 +70,6 @@ internal static class BandageContent
         LightKey => "ITEM_Textile",
         _ => null
     };
-
-    // ---- rows ----
 
     internal static void RegisterItems(ItemSheet sheet)
     {
@@ -151,7 +136,6 @@ internal static class BandageContent
         AddSkill(sheet, t, HeavySkillKey, null);
         AddSkill(sheet, t, HerbalSkillKey, null);
         AddSkill(sheet, t, SalveSkillKey, new Il2CppStructArray<float>(SalveHeal));
-        // On another unit: the aid kit's target, reach and filter (an entity target, reach 1).
         var other = sheet.GetData(GroupAiBandageRules.AidKitSkillKey);
         if (other == null)
         {
@@ -162,14 +146,11 @@ internal static class BandageContent
         AddSkill(sheet, t, HeavyOtherSkillKey, null, other);
         AddSkill(sheet, t, HerbalOtherSkillKey, null, other);
         AddSkill(sheet, t, SalveOtherSkillKey, new Il2CppStructArray<float>(SalveHeal), other);
-        // The game's aid kit, ointment and raw herbs on another unit (UseOnOther): Core dresses the wound (Bandages.TakeOver).
         AddSkill(sheet, t, AidKitOtherSkillKey, null, other);
         AddSkill(sheet, t, OintmentOtherSkillKey, null, other);
         AddSkill(sheet, t, WildHerbOtherSkillKey, null, other);
     }
 
-    // floatValues: the skill's own values, null for the template's; aim: the row whose target, filter and reach the skill takes,
-    // null for the template's (the unit itself).
     private static void AddSkill(SkillSheet sheet, SkillTableData t, string key, Il2CppStructArray<float> floatValues, SkillTableData aim = null)
     {
         aim ??= t;
@@ -184,7 +165,7 @@ internal static class BandageContent
             FloatValues = floatValues ?? t.FloatValues,
             DamageType = t.DamageType,
             HitType = t.HitType,
-            TargetType = aim.TargetType,        // the template's SelfTarget, or the aid kit's entity target
+            TargetType = aim.TargetType,
             AffectTarget = aim.AffectTarget,
             Range = aim.Range,
             AreaType = t.AreaType,
@@ -213,7 +194,6 @@ internal static class BandageContent
         DelversHost.Info($"CORE_BANDAGE_SKILL_REGISTERED key={key} class={SkillTemplateKey} delay={row.StartDelay}");
     }
 
-    // The ointment's class with our key and data.
     internal static Skill_Base CreateSkill(string key)
     {
         var skill = Skill_Base.Create(SkillTemplateKey);
@@ -223,8 +203,6 @@ internal static class BandageContent
         skill._Data_k__BackingField = data;
         return skill;
     }
-
-    // ---- merchants ----
 
     internal static void AddToMerchants(TradePoolSheet sheet)
     {
@@ -248,8 +226,6 @@ internal static class BandageContent
         if (slot >= 0) placed.Add((offer, item, slot));
     }
 
-    // Only where wounds exist (combat Apocalypse or the option, ApocalypseRules). Called when a
-    // campaign is bound.
     internal static void ApplyMerchantChances()
     {
         var table = pools?._farmingTable;
@@ -308,7 +284,7 @@ internal static class BandageCreatePatch
 }
 
 // The bandages' own icons (CoreAssets.BandageIcon); without the file the placeholder from the game's goods
-// (BandageContent.IconFor). The boss bandits' parts take their icon here too (BossItemLook.Icon).
+// (BandageContent.IconFor).
 [HarmonyPatch(typeof(ResourceLoader), nameof(ResourceLoader.LoadItemIcon))]
 internal static class BandageIconPatch
 {

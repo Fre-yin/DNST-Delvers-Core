@@ -2,16 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own research in a save (First Aid). A research key the game does not
-// know breaks a save loaded without the mod, so the game's part of a save never holds one: its entry
-// in ResearchDatas ("RESEARCH_DelversCore...": {...}) and its place in ResearchKeyQueue are cut out
-// on writing and kept in Core's own data (CoreSaveData.Research). On reading they go back: the data
-// first into ResearchDatas, the key at its old place in the queue. Pure, so the offline tests cover
-// it. No lambdas (see CoreSaveItems).
 internal static class CoreSaveResearch
 {
-    // One own research as it was cut out: its data object (null when it had none) and its place in
-    // the queue (-1 when it was not queued).
     internal readonly struct Entry
     {
         internal string Key { get; }
@@ -26,7 +18,6 @@ internal static class CoreSaveResearch
         }
     }
 
-    // A key in ResearchKeyQueue: its place and its span in the text (with quotes).
     private readonly struct QueueEntry
     {
         internal string Key { get; }
@@ -43,7 +34,6 @@ internal static class CoreSaveResearch
         }
     }
 
-    // One underscore only, like every game key (see CoreSaveEffects.Prefix).
     internal const string Prefix = "RESEARCH_DelversCore";
 
     private static readonly Regex Data = new(
@@ -56,7 +46,6 @@ internal static class CoreSaveResearch
 
     private static readonly Regex QueueItem = new("\"([^\"]*)\"", RegexOptions.CultureInvariant);
 
-    // Writing: the text without Core's research; what was cut out goes into kept, in the order found.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || json.IndexOf(Prefix, StringComparison.Ordinal) < 0) return json;
@@ -89,8 +78,6 @@ internal static class CoreSaveResearch
         return CoreSaveText.Remove(json, spans);
     }
 
-    // Reading: Core's research back into the text; restored counts the data objects put back. Nothing
-    // is put back twice: a key the text already holds stays as it is.
     internal static string FromNative(string json, IReadOnlyList<Entry> kept, out int restored)
     {
         restored = 0;
@@ -104,7 +91,6 @@ internal static class CoreSaveResearch
             json = CoreSaveText.InsertFirst(json, datas.Index + datas.Length - 1, "\"" + entry.Key + "\": " + entry.Body);
             restored++;
         }
-        // Lowest place first, so each key finds the places before it filled again.
         var queue = new List<Entry>();
         foreach (var entry in kept)
             if (entry.QueueIndex >= 0) queue.Add(entry);
@@ -113,7 +99,6 @@ internal static class CoreSaveResearch
         return json;
     }
 
-    // The key at place index of ResearchKeyQueue, or at its end when the queue is shorter.
     private static string Enqueue(string json, string key, int index)
     {
         var queue = Queue.Match(json);

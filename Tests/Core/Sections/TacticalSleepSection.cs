@@ -2,8 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static TestKit;
 using Step = DungeonSettlersDelvers.Core.TacticalFormationSleepRules.Step;
 
-// Prioritize Sleep and the formation (TacticalFormationSleepRules): sleep takes a member in the formation
-// out, waking brings back only those, a switch by hand while asleep stands, and the sleepers stay in Core's block of the save.
 internal static class TacticalSleepSection
 {
     internal static void Run()

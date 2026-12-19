@@ -1,12 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The boss party counts as bosses.
 internal static class BossPartySection
 {
     internal static void Run()
     {
-        // (17./): the boss party counts as bosses; one segment per bandit, the slayer first, effects in two rows.
         Check(CoreUnitRules.BossTrait == "AFFECTER_BossMonster"
                 && CoreUnitRules.Units.All(u => CoreUnitRules.TraitsFor(u).SequenceEqual(new[] { CoreUnitRules.EliteTrait, CoreUnitRules.BossTrait }))
                 && CoreUnitRules.TraitsFor(null).SequenceEqual(new[] { CoreUnitRules.EliteTrait })
@@ -18,7 +16,6 @@ internal static class BossPartySection
                 && ShieldRules.ShieldWidth(28f, 0.5f) == 14f && ShieldRules.ShieldWidth(28f, 2f) == 28f && ShieldRules.ShieldWidth(28f, float.NaN) == 0f
                 && BanditBossBarRules.Drop(null) == BanditBossBarRules.DropDefault && BanditBossBarRules.Drop(-5) == 0f && BanditBossBarRules.Drop(999) == BanditBossBarRules.MaxDrop
                 && BanditBossBarRules.Drop(24) == 24f
-                // One segment per bandit there at the start: 1, 2 and 3 bandits share the whole bar.
                 && BanditBossBarRules.SegmentWidth(1) == 500f && BanditBossBarRules.SegmentCenter(0, 1) == 0f && BanditBossBarRules.IconsPerRow(1) == 15
                 && BanditBossBarRules.SegmentWidth(2) == 246f && BanditBossBarRules.SegmentCenter(0, 2) == -127f && BanditBossBarRules.SegmentCenter(1, 2) == 127f
                 && BanditBossBarRules.IconsPerRow(2) == 7
@@ -112,8 +109,6 @@ internal static class BossPartySection
                 && BanditBossBarRules.SegmentLine(1, "guard", "u", "dead") == "CORE_BANDIT_BOSSBAR at=segment index=1 role=guard unit=u reason=dead"
                 && BanditBossBarRules.Line("start", "") == "CORE_BANDIT_BOSSBAR at=start",
             "bandit boss bar: the boss marker for the boss party only, one segment per bandit there at the start (1 to 4), slayer first, fill head plus body, effects in 2 rows");
-        // A member capped by the revival sickness (Core's share -90 of MaxHealthTotalPerModifier, 10 %)
-        // gets the Blood Warden; the raise and its drop come in one flush of the game's queue, so Core's cap is the same after.
         var own = ReviveShareRules.ShareForCap(0.1f, 0f);
         var full = 1000f;
         var maxNow = full * (1f + own / 100f);

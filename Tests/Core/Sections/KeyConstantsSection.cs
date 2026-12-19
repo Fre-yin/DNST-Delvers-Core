@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The keys Core saves under: their values are fixed, and the code reaches them only through their constants.
 internal static class KeyConstantsSection
 {
     const string AddsFirstValue = "groupai.adds-first";
@@ -21,8 +20,6 @@ internal static class KeyConstantsSection
 
     static void SavedKeyValuesAreFixed()
     {
-        // A saved setting or hint state is found again only under the exact key it was written with, and an effect row is cloned from
-        // an existing template of the game. A constant given another value would silently orphan what players already saved.
         Check(GroupAiRules.AddsFirstKey == AddsFirstValue,
             "key: the adds-first setting is saved as groupai.adds-first");
         Check(FirstHintText.NoPause == NoPauseHintValue && FirstHintText.InstantCombat == InstantCombatHintValue
@@ -34,7 +31,6 @@ internal static class KeyConstantsSection
 
     static void SettingKeyFindsStoredValue()
     {
-        // The value pin above is the key itself; this reads a file written by an earlier Core through the constant.
         var directory = Path.Combine(Path.GetTempPath(), "delvers-keys-test-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -89,8 +85,6 @@ internal static class KeyConstantsSection
             "no groupai. key literal in Core outside a constant of a GroupAi rules file (" + string.Join(", ", offenders) + ")");
     }
 
-    // Each FirstHints.Request call, and inside FirstHints itself each bare Request call, whose argument is not
-    // FirstHintText.<name> with a name that is one of the hint constants. Result: "line: argument".
     static List<string> HintRequestOffenders(string source, bool insideFirstHints)
     {
         var code = WithoutComments(source);
@@ -109,8 +103,6 @@ internal static class KeyConstantsSection
         => typeof(FirstHintText).GetField(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) is { IsLiteral: true } field
             && field.GetRawConstantValue() is string value && FirstHintText.Keys.Contains(value);
 
-    // Each string literal starting with groupai. that is not the initializer of a const string in a GroupAi*Rules.cs file.
-    // Result: "line: literal".
     static List<string> GroupAiLiteralOffenders(string source, string fileName)
     {
         var constantsAllowed = Regex.IsMatch(fileName, @"^GroupAi\w*Rules\.cs$");
@@ -125,7 +117,6 @@ internal static class KeyConstantsSection
         return offenders;
     }
 
-    // Comments blanked out, strings kept; the line breaks stay so that line numbers still match the file.
     static string WithoutComments(string source) => SourceText.WithoutComments(source);
 
     static int LineOf(string text, int index) => text.Take(index).Count(character => character == '\n') + 1;

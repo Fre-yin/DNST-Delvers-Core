@@ -22,8 +22,6 @@ internal static class GroupAiFightStart
 
     internal static void Reset() => started.Clear();
 
-    // The party's fight ended (GroupAiFormation's look): the next start may take every member again, also while a foe stays in sight
-    // across the end (a second group standing by).
     internal static void FightEnded() => started.Clear();
 
     internal static void Look(List<UnitEntity> party, float now, Func<Guid, float> lastHit)
@@ -65,7 +63,6 @@ internal static class GroupAiFightStart
     private static bool InCombat(UnitEntity unit)
         => CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatState() == CombatState.InCombat;
 
-    // The first foe within sight of a member that the player can see; the sight is asked last, it is the dearer look.
     private static string FoeInSight(List<UnitEntity> party)
     {
         var inMap = CoreGame.InMap;

@@ -17,12 +17,6 @@ using StatUtility = Il2CppRefactor.Component.Status.StatUtility;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The blade's skill "Serrated Blade" (BanditSerratedRules; it takes Blade Grinding's place with its
-// effect): a copy of SKILL_BladeGrinding's row with the bandits' key, the skill the game's Blade Grinding class with that key
-// and row, as the chain does (BanditChain). Its effect (the next melee skill +{0} % damage, +{1} % accuracy, the game's
-// AFFECTER_BladeGrinding) is the game's; the FX keys are handed on as Blade Grinding's. The author's icon. The extra bleeding
-// of every blade hit ({3} % for {2} stacks, EnemyAbilities) stays as it was; the skill shows it in its tooltip.
-// CORE_BANDIT_BLADE_PROBE once a session: the game's data of the blade's greatsword and of AFFECTER_ExcessiveBleedingInscription, and once whether a blade carries the inscription.
 internal static class BanditSerrated
 {
     internal const string TemplateKey = "SKILL_BladeGrinding";
@@ -92,8 +86,6 @@ internal static class BanditSerrated
         return skill;
     }
 
-    // After a save is read: a blade with the old kit (Blade Grinding, Sweeping Cleave) gets the new one (BanditSerratedRules.
-    // Migration), in the kit's order. The old passive Serrated Blade keeps its key; it is the active copy now.
     internal static void Migrate(SkillComponent skills, IEntity entity)
     {
         if (skills == null || entity?.Key != BanditSerratedRules.BladeUnitKey) return;
@@ -105,11 +97,10 @@ internal static class BanditSerrated
             if (!skills.HasSkill(to)) skills.AddSkill(to);
             changes.Add(from + ">" + to);
         }
-        // The old passive Serrated Blade sits in the save's passive list; it is an active skill now.
         var passive = skills._passiveSkills?.Contains(BanditSerratedRules.SkillKey) == true;
         if (changes.Count == 0 && !passive) return;
         if (passive) changes.Add("passive>active");
-        // The kit's order (the author's slots: Serrated Blade 3, Deadly Fear 4): each kit skill is taken out and added again in
+        // The kit's order (the slots: Serrated Blade 3, Deadly Fear 4): each kit skill is taken out and added again in
         // that order; the game adds a skill to the end of its list (SkillComponent.AddOrMoveToLast), by its row's type.
         var kit = Array.Find(CoreUnitRules.Units, u => u.Key == BanditSerratedRules.BladeUnitKey)?.Skills ?? Array.Empty<string>();
         foreach (var key in kit)
@@ -123,8 +114,6 @@ internal static class BanditSerrated
 
     private static int buffLines;
 
-    // Before the game's Blade Grinding buff reacts to a skill start or end: false (skip the game) for our copy's own key.
-    // A Core blade's calls are logged, capped (CORE_BANDIT_SERRATED_BUFF).
     internal static bool OnBuffCall(string at, IEntity owner, string skill)
     {
         var skip = BanditSerratedRules.BuffSkips(skill);
@@ -138,8 +127,6 @@ internal static class BanditSerrated
 
     private static readonly HashSet<string> penaltyChecked = new(StringComparer.Ordinal);
 
-    // Once per blade and session, at its first decision: an old penalty from before the buff fix (BanditSerratedRules.OldPenalty)
-    // is given back through the unit's status (StatusComponent.AddValue).
     internal static void ResetOldPenalty(UnitEntity blade)
     {
         if (blade == null || blade.Key != BanditSerratedRules.BladeUnitKey) return;
@@ -166,7 +153,6 @@ internal static class BanditSerrated
         DelversHost.Info(BanditSerratedRules.PenaltyLine(guid, steps, hit, dealt));
     }
 
-    // Once a session: the blade's weapon and the inscription as the game's data has them. A probe line of the group OneShot.
     internal static void ProbeStatic()
     {
         if (!CoreProbes.OneShot) return;
@@ -184,7 +170,6 @@ internal static class BanditSerrated
               + " comment=\"" + (inscription.DevComment1 ?? "-") + "|" + (inscription.DevComment2 ?? "-") + "|" + (inscription.DevComment3 ?? "-") + "\""));
     }
 
-    // Once: whether the first blade that lands a hit carries the inscription (EnemyAbilities). A probe line of the group OneShot.
     internal static void ProbeUnit(UnitEntity blade)
     {
         if (!CoreProbes.OneShot) return;
@@ -239,7 +224,7 @@ internal static class BanditSerratedCreatePatch
     }
 }
 
-// The author's icon; the game's SKILL_BladeGrinding icon while the file is missing. Every other key passes at once.
+// The skill's own icon; the game's SKILL_BladeGrinding icon while the file is missing. Every other key passes at once.
 [HarmonyPatch(typeof(ResourceLoader), "LoadSkillIcon")]
 internal static class BanditSerratedIconPatch
 {

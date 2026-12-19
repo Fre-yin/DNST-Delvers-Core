@@ -12,7 +12,7 @@ using GameSoundManager = Il2CppRefactor.Sound.SoundManager;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own one-shot sounds (CoreSoundRules; today Lifebloom's, LifebloomSoundRules): WAV files in <package>/Core/Sounds,
+// Core's own one-shot sounds (CoreSoundRules, LifebloomSoundRules): WAV files in <package>/Core/Sounds,
 // played through the game's sound effect mixer group, so the game's effect volume, master volume and background mute apply.
 // A sound at a unit fades with its distance from the camera. Every
 // sound holds while the game is paused. A missing or broken file only means silence, logged once. The clip is built the way
@@ -34,7 +34,6 @@ internal static class CoreSound
     private static object runner;
     private static float runnerBeat;
 
-    // At the unit's place in the world; silent when it has none, or when it stands on a map the player does not look at.
     internal static void PlayAt(UnitEntity unit, string file, float volume)
     {
         try
@@ -47,7 +46,6 @@ internal static class CoreSound
         catch (Exception ex) { Failed(file, ex); }
     }
 
-    // True when the file loads; used by the self-test.
     internal static bool Ready(string file) => Clip(file) != null;
 
     private static void Play(string file, Vector2 position, float volume)
@@ -160,7 +158,6 @@ internal static class CoreSound
         return Vector2.Distance(new Vector2(eye.x, eye.y), position);
     }
 
-    // The campaign's speed multiplier; 1 when it cannot be read.
     private static float Speed()
     {
         try
@@ -183,7 +180,6 @@ internal static class CoreSound
         runner = DelversHost.StartCoroutine(Run());
     }
 
-    // Holds every voice while the game is paused, follows the camera and removes the ended ones.
     private static IEnumerator Run()
     {
         try

@@ -29,13 +29,10 @@ internal static class BanditPassives
     {
         if (unit == null || unit.IsDead) return;
         var container = CoreGame.TickHandler(map)?._passiveActions;
-        // Not held yet: tried again at the next decision.
         if (container == null || !container.IsEntityRegistered(unit.Cast<IEntity>())) return;
         Register(container, unit);
     }
 
-    // The game took the unit into its passive table (PassiveActionContainer.RegisterEntity): a bandit's passives right away, so
-    // one that never fights has them too (guards and swordsmen without a decision had none).
     internal static void OnHeld(PassiveActionContainer container, IEntity target)
     {
         var unit = target?.TryCast<UnitEntity>();
@@ -73,7 +70,6 @@ internal static class BanditPassives
             DelversHost.Info(BanditPassiveRules.Line(guid, unit.Key, count, missing, registered));
     }
 
-    // Whether the unit's own table (PassiveActionContainer._passiveActions[guid]) holds the key.
     internal static bool Holds(PassiveActionContainer container, IEntity entity, string key)
     {
         var table = container?._passiveActions;

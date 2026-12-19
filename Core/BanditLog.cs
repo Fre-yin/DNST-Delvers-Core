@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the bandit log: every line goes through Log, capped per fight (LogCap) and per session (SessionLogCap);
-// Warn has its own cap, Log2 lets GroupAiBanditMoves share this log's cap, and LogSkillValues writes the game's data of
-// every bandit skill once per session.
 internal static partial class GroupAiBandits
 {
     internal const int LogCap = 2000;
@@ -10,7 +7,6 @@ internal static partial class GroupAiBandits
     private static int logLines;
     private static int warnings;
 
-    // Once per session: the game's data of every bandit skill (BanditAreaRules.SkillValuesLine), for entering the factors.
     private static bool skillValuesLogged;
 
     private static void LogSkillValues()
@@ -36,7 +32,6 @@ internal static partial class GroupAiBandits
             Log(BanditAreaRules.SkillValuesLine(key, string.Join("/", parts), data.DevComment_SkillFloatValues, data.AreaType.ToString(),
                 data.AreaRadius, data.Range));
         }
-        // The plants' and summons' own hits are affecters: their FloatValues the same way, with the affecter's key.
         foreach (var key in SummonAffecters)
         {
             var data = sheet.GetAffecterData(key);
@@ -48,15 +43,11 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // For the skill damage table: the hits of a bandit that are no skill of its row, a follow up its skill sets off or a
-    // summon's attack, and the affecters its plants and summons hit with.
     private static readonly string[] FollowUpSkills =
         { "SKILL_RapidFireAttack", "SKILL_FireMissileAttack", "SKILL_TwinThrustAttack", "SKILL_BubbleTackle", "SKILL_TongueThrust" };
 
     private static readonly string[] SummonAffecters = { "AFFECTER_MucusSprayer", "AFFECTER_SolarBloom", "AFFECTER_SunHeartBloom", "AFFECTER_BubbleSplash" };
 
-    // (a 167 s fight ran into the cap at 3/4): LogCap lines per fight, at most SessionLogCap a session; a fight
-    // begins with a bandit's combat decision after FightGapSeconds without one. CORE_AI_BANDIT_LOG_CAPPED once per fight.
     internal const int SessionLogCap = 20000;
     internal const double FightGapSeconds = 10.0;
     private static int sessionLogLines;
@@ -92,7 +83,6 @@ internal static partial class GroupAiBandits
         DelversHost.Info("CORE_AI_BANDIT_LOG_CAPPED fight=" + fight + " lines=" + LogCap);
     }
 
-    // For GroupAiBanditMoves, sharing this log's cap.
     internal static void Log2(string line) => Log(line);
 
     private static void Warn(string line)

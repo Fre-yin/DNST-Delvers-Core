@@ -18,8 +18,8 @@ public static partial class DelversCoreRuntime
 
     public static bool IsTestCampaign(string campaignGuid)
         => TryCampaign(campaignGuid, out var campaign) && CampaignPresence.IsTestCampaign(campaign);
-    // API 1.9.0: the GUID of the campaign Core is bound to ("D" format), null in the main menu or before a campaign is
-    // loaded or begun. Read it from the load integrations on or later; then ask IsTestCampaign with it.
+    // The GUID of the campaign Core is bound to ("D" format), null in the main menu or before a campaign is loaded or begun.
+    // Read it from the load integrations on or later; then ask IsTestCampaign with it. Since API 1.9.0.
     public static string CurrentCampaignGuid() => CampaignGuidRules.Text(CoreSaveStore.Current?.Campaign ?? Guid.Empty);
 
     // API 1.9.0: whether the campaign Core is bound to is a test campaign; false without one.
@@ -29,12 +29,11 @@ public static partial class DelversCoreRuntime
         return current != null && IsTestCampaign(current);
     }
 
-    // API 1.10.0: Core's settings are kept per game copy. The full path of this copy's settings.json (it may not exist
-    // yet), its id, and the id of any game folder, so a tool that writes settings before the game starts finds the same file:
+    // Core's settings are kept per game copy: the full path of this copy's settings.json (it may not exist yet),
     // <persistentDataPath>\DungeonSettlersDelvers\Core\copies\<id>\settings.json. The rule of the id: CoreSettingsCopyRules.
+    // Since API 1.10.0.
     public static string SettingsFilePath() => CoreSettings.FilePath;
 
-    // Internal before 0.5.0: no tool or pack calls them; a tool outside the game computes the id by the rule in the guide.
     internal static string SettingsCopyId() => CoreSettings.CopyId;
 
     internal static string SettingsCopyIdFor(string gameFolder) => CoreSettingsCopyRules.CopyId(gameFolder);
@@ -51,7 +50,6 @@ public static partial class DelversCoreRuntime
             CoreSaveStore.ForgetArchive(campaign);
         }
         catch (Exception ex) { DelversHost.Warning("CORE_TEST_CAMPAIGN_ARCHIVE_FORGET_FAILED: " + ex.Message); }
-        // Since the presence lives in Core's block the marks go there too, not only the files.
         var marks = CampaignPresenceBook.Forget(CoreSaveStore.Current, campaign);
         var removed = CampaignPresence.Forget(campaign);
         if (removed < 0) return false;
@@ -99,8 +97,8 @@ public static partial class DelversCoreRuntime
 
     public static bool CoreOption(string name) => CoreSettings.Option(name);
 
-    // Reviving a dead party member. Names agreed with the Modding Toolkit; GUIDs are strings, results are BCL types, so tools can call
-    // these through reflection. Reason codes: see ReviveService.
+    // Reviving a dead party member. GUIDs are strings, results are BCL types, so tools can call these through reflection. Reason
+    // codes: see ReviveService.
     public const string MinimumApiVersionForRevive = "1.7.0";
     public const double ReviveStartHealthShare = ReviveRules.StartHealthShare;
 
@@ -137,7 +135,7 @@ public static partial class DelversCoreRuntime
 
     // The revival sickness: its effect keys, days left and in total, and the share of health and
     // energy the unit may have now (1 = healthy; a down's after-effect counts too).
-    // Core draws the locked part of the bars itself (purple, the author's sketch) in every campaign;
+    // Core draws the locked part of the bars itself (purple) in every campaign;
     // tools that drew it before check this field and stop drawing their own.
     public const bool SicknessBarsShownByCore = true;
     public const string RevivalSicknessEffectKey = ReviveEffects.SicknessKey;
@@ -196,8 +194,6 @@ public static partial class DelversCoreRuntime
         return true;
     }
 
-    // Tool API, internal for now (the tool calls it through reflection): the bandit room's waterfall and bridge, set like any
-    // item on the shown map, kept in Core's own save block (BanditRoomFeatureView, BanditRoomFeatureRules).
     internal static string[] RoomFeatureKinds() => (string[])BanditRoomFeatureRules.Kinds.Clone();
 
     internal static string PlaceRoomFeature(string kind, int x, int y) => BanditRoomFeatureView.Place(kind, x, y);
@@ -206,7 +202,6 @@ public static partial class DelversCoreRuntime
 
     internal static string[] RoomFeatures() => BanditRoomFeatureView.List();
 
-    // The list icon of a room part for the tool: the waterfall's first frame, the bridge with its rail; null otherwise.
     internal static UnityEngine.Sprite RoomFeatureIcon(string kind) => CoreAssets.RoomFeatureIcon(kind);
 
     private static string ReviveCall(string unitGuid, Func<Guid, string> call)

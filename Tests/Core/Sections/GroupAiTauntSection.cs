@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: area casts, the forest bandits' taunt and its state machine.
 internal static class GroupAiTauntSection
 {
     internal static void Run()
@@ -13,8 +12,6 @@ internal static class GroupAiTauntSection
 
     static void AreaCast()
     {
-        // Group AI: an announced area skill is cast once its area is free, before the order of the bar;
-        // otherwise it is dropped with the reason.
         Check(GroupAiRules.RedeemBlocker(true, true, true, true) == null && GroupAiRules.RedeemBlocker(false, true, true, true) == "cooldown"
                 && GroupAiRules.RedeemBlocker(true, false, true, true) == "energy" && GroupAiRules.RedeemBlocker(true, true, false, true) == "target"
                 && GroupAiRules.RedeemBlocker(true, true, true, false) == "range"
@@ -27,7 +24,6 @@ internal static class GroupAiTauntSection
 
     static void ForestTaunt()
     {
-        // Taunt of the forest bandits: heeded, but a boss breaks free early.
         Check(GroupAiRules.TauntSeconds(6.0, 0.5) == 3.0 && GroupAiRules.TauntSeconds(10.0, 0.5) == 5.0 && GroupAiRules.TauntSeconds(6.0, 2.0) == 6.0
                 && GroupAiRules.TauntSeconds(6.0, -1.0) == 0.0 && GroupAiRules.TauntSeconds(-3.0, 0.5) == 0.0,
             "taunt: a bandit heeds at most the factor of the taunt's duration (half by default)");
@@ -47,8 +43,6 @@ internal static class GroupAiTauntSection
 
     static void TauntStateMachine()
     {
-        // The taunt's state machine, looked at every game tick (the end came 1 to 3 s
-        // late at the next decision). Game seconds; native 6 s, factor 0.5.
         Func<double> six = () => 6.0;
         var start = GroupAiRules.LookAtTaunt(null, "D", 10.0, six, 0.5, false, null);
         var track = start.Track;
@@ -63,7 +57,6 @@ internal static class GroupAiTauntSection
                 && cleared.Track == null && cleared.End == null && !cleared.Release,
             "taunt: it ends at until itself, Core takes the game's taunt off then and again while the game still forces it");
 
-        // Per game tick (60 per second) the end comes at the first tick at or after until.
         var t = GroupAiRules.LookAtTaunt(null, "D", 120.0 / 60.0, six, 0.5, false, null).Track;
         var endTick = -1;
         for (var tick = 121; tick < 600 && endTick < 0; tick++)

@@ -1,13 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Area skills weighed against the best other choice.
 internal static class BanditAreaSection
 {
     internal static void Run()
     {
-        // An area skill with a fallen unit in it is weighed against the
-        // best other choice; fallen units count neither way, a tie goes to the area; factors provisional 1.0 until measured.
         Check(BanditAreaRules.IgnoresDownedKey == "bandits.areaignoresdowned" && BanditAreaRules.Factor("SKILL_Anything") == BanditAreaRules.ProvisionalFactor
                 && BanditAreaRules.ProvisionalFactor == 1.0
                 && BanditAreaRules.AreaValue("SKILL_StunCharge", 2) == 4 && BanditAreaRules.AreaValue("SKILL_StunCharge", -1) == 0

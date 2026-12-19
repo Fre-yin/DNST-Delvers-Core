@@ -2,24 +2,8 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Where the forest bandits' camp may stand on a generated floor, pure so the
-// offline tests cover it. The floor is the game's room graph: rooms and corridors are nodes, a room
-// links only to corridors and a corridor to its two rooms (DungeonPreRoomData.ConnectedRooms).
-// - The mandatory path runs from the entry room (type 0) to the portal room (type 1); a node lies on
-//   it when it lies on a shortest path: dist(entry, x) + dist(x, portal) = dist(entry, portal).
-// - Candidates are combat rooms with random spawns and at least MinEnemyCells monster cells. Never:
-//   an elite room, a room holding the Alpha Acid Slogel, a quest room (NPCSpawnConditionTable), a
-//   room one corridor away from the Alpha's room, a room on the mandatory path.
-// - Rank 1: dead end (one corridor) whose corridor is at least longCorridor tiles long (0: every
-//   dead end); rank 2: the other dead ends; rank 3: side rooms off the path. The pick is the lowest
-//   rank, then the longest and narrowest access corridor, then a hash of seed and room id.
-// - A graph without a single room-corridor link, or without a way from the entry to the portal, is no
-//   result (Problem "empty" or "no-path"): no room is picked (the first probe in the game
-//   saw the rooms without their corridors).
-// BanditCampProbe logs it; step 2 of the camp places the bandits with the same rules.
 internal static class BanditCampRules
 {
-    // The game's RoomType values.
     internal const int EntryType = 0;
     internal const int PortalType = 1;
     internal const int CombatType = 2;
@@ -46,7 +30,6 @@ internal static class BanditCampRules
         internal Node Node;
         internal int Degree;
         internal bool OnPath;
-        // Null for a candidate, else why the room cannot hold the camp.
         internal string Reason;
         internal int Rank;
         internal string CorridorKey = "-";
@@ -64,13 +47,10 @@ internal static class BanditCampRules
         internal List<Room> Rooms = new();
         internal Room Picked;
         internal int Candidates;
-        // The rooms' corridor links together.
         internal int Links;
-        // Null for a usable graph, else "empty" or "no-path"; then nothing is picked.
         internal string Problem;
     }
 
-    // Length (longer side) and width (shorter side) of the cells' bounding box.
     internal static (int Length, int Width) Size(List<(int X, int Y)> cells)
     {
         if (cells == null || cells.Count == 0) return (0, 0);
@@ -87,7 +67,6 @@ internal static class BanditCampRules
         return (Math.Max(w, h), Math.Min(w, h));
     }
 
-    // allowMainPath, only for the seed scan's widest measure: rooms on the mandatory path may anchor the camp too (it stays a leaf).
     internal static Result Evaluate(IReadOnlyList<Node> nodes, ICollection<string> questRoomKeys, int longCorridor, int seed, bool allowMainPath = false)
     {
         var result = new Result();
@@ -125,7 +104,6 @@ internal static class BanditCampRules
             result.Links += room.Degree;
             room.OnPath = result.PathLength >= 0 && fromEntry.TryGetValue(node.Id, out var a) && fromPortal.TryGetValue(node.Id, out var b)
                 && a + b == result.PathLength;
-            // A room that would be a candidate on an unusable graph: "graph".
             room.Reason = ReasonOf(node, room.OnPath && !allowMainPath, node.Id == result.Alpha, alphaNeighbours.Contains(node.Id), questRoomKeys)
                 ?? (result.Problem != null ? "graph" : null);
             if (room.Reason == null)
@@ -143,8 +121,6 @@ internal static class BanditCampRules
         return result;
     }
 
-    // Why the graph cannot place a camp, or null: "empty" when no room links to a corridor, "no-path"
-    // when the portal cannot be reached from the entry (the mandatory path is unknown then).
     private static string ProblemOf(IReadOnlyList<Node> nodes, Dictionary<string, Node> byId, Result result)
     {
         foreach (var node in nodes)
@@ -157,7 +133,6 @@ internal static class BanditCampRules
         return "empty";
     }
 
-    // Why a room cannot hold the camp, or null. The fixed exclusions come first, then the camp's needs.
     internal static string ReasonOf(Node node, bool onPath, bool alpha, bool alphaNeighbour, ICollection<string> questRoomKeys)
     {
         if (node.Type == EliteType) return "elite";
@@ -167,12 +142,10 @@ internal static class BanditCampRules
         if (onPath) return "mainpath";
         if (node.Type != CombatType) return "type";
         if (node.Monsters.Length != 1 || node.Monsters[0] != RandomSpawn) return "fixed";
-        // -1: the cells could not be counted; the probe keeps such a room rather than hide it.
         if (node.EnemyCells >= 0 && node.EnemyCells < MinEnemyCells) return "small";
         return null;
     }
 
-    // Whether the room's table row names the Alpha Acid Slogel.
     internal static bool HoldsAlpha(Node node) => Array.IndexOf(node.Monsters, AlphaKey) >= 0;
 
     internal static bool Better(Room room, Room best, int seed)
@@ -185,7 +158,6 @@ internal static class BanditCampRules
         return mine != theirs ? mine < theirs : string.CompareOrdinal(room.Node.Id, best.Node.Id) < 0;
     }
 
-    // FNV-1a over the seed and the room id: the same floor always picks the same room.
     internal static uint TieHash(int seed, string id)
     {
         var hash = 2166136261u;
@@ -197,7 +169,6 @@ internal static class BanditCampRules
         return hash;
     }
 
-    // Steps from the start node to every node it reaches, through rooms and corridors alike.
     private static Dictionary<string, int> Distances(Dictionary<string, Node> byId, string start)
     {
         var distances = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -218,7 +189,6 @@ internal static class BanditCampRules
         return distances;
     }
 
-    // Rooms one corridor away from the given room (room → corridor → room).
     private static HashSet<string> Neighbours(Dictionary<string, Node> byId, string room)
     {
         var result = new HashSet<string>(StringComparer.Ordinal);
@@ -232,10 +202,6 @@ internal static class BanditCampRules
         return result;
     }
 
-    // ---- log lines (CORE_BANDITS_GRAPH*) ----
-
-    // Ids and keys without spaces, so a reader can split a line at spaces: the game's "Combat - X_5"
-    // becomes "Combat:X_5", any other blank "_".
     internal static string LogId(string id)
     {
         if (string.IsNullOrEmpty(id)) return "-";
@@ -254,7 +220,6 @@ internal static class BanditCampRules
             r.Candidates, LogIdOrNone(r.Picked?.Node.Id), r.Picked?.Rank ?? 0,
             r.Picked == null ? "-" : CorridorText(r.Picked), longCorridor);
 
-    // An unusable graph (Result.Problem): nothing was picked on this floor.
     internal static string FailedLine(Result r, int seed)
         => string.Format(CultureInfo.InvariantCulture,
             "CORE_BANDITS_GRAPH_FAILED reason={0} seed={1} rooms={2} corridors={3} links={4} entry={5} portal={6} mainpath={7}",
@@ -270,18 +235,13 @@ internal static class BanditCampRules
         => string.Format(CultureInfo.InvariantCulture,
             "CORE_BANDITS_GRAPH_CORRIDOR seed={0} phase={1} key={2} size={3}x{4} count={5}", seed, phase, LogId(key), length, width, count);
 
-    // ---- the camp with its own corridor, step 1: templates and seed scan (BanditCampTemplates) ----
-
     private static readonly string[] DoorModes = { "simple", "manual", "hybrid" };
     private static readonly string[] RepeatModes = { "allow", "noimmediate", "norepeat" };
 
-    // Edgar's DoorsGrid2D.DoorMode and RoomTemplateRepeatMode; "-" when unknown.
     internal static string DoorModeName(int mode) => mode >= 0 && mode < DoorModes.Length ? DoorModes[mode] : "-";
 
     internal static string RepeatModeName(int mode) => mode >= 0 && mode < RepeatModes.Length ? RepeatModes[mode] : "-";
 
-    // lines: the door lines Edgar sees on the template's outline; starts: the places a door can start on
-    // them (each line's length + 1); -1 when unknown.
     internal static string TemplateLine(int phase, int type, string key, int weight, int length, int width, int repeat, int doorMode,
         int doorLines, int doorStarts, int doorLength)
         => string.Format(CultureInfo.InvariantCulture,
@@ -297,9 +257,6 @@ internal static class BanditCampRules
             phase, LogId(name), weight, rooms, connections, parts.Count == 0 ? "-" : string.Join("+", parts));
     }
 
-    // One seed of the scan; the graph of a generated floor as the camp rules see it, "-" without one.
-    // The game's result of a seed scan is final once it is new and succeeded, counted attempts or names a fail
-    // reason; at the start of a generation the game puts an empty one there (GenerateInternal).
     internal static bool ScanResultFinal(bool changed, bool succeeded, int attempts, int failReason)
         => changed && (succeeded || attempts > 0 || failReason != 0);
 
@@ -320,8 +277,6 @@ internal static class BanditCampRules
         internal int PathSum;
         internal int WithCandidates;
         internal readonly SortedDictionary<string, int> Reasons = new(StringComparer.Ordinal);
-        // Whether the camp would come on each generated floor under the rule in use (BanditCampBuilder.Measure): "placed" or the
-        // reason it would not.
         internal readonly SortedDictionary<string, int> Camp = new(StringComparer.Ordinal);
 
         internal void AddCamp(string reason) => Tally(Camp, reason ?? CampPlaced);

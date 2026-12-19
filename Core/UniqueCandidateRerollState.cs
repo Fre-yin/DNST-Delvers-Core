@@ -4,12 +4,10 @@ namespace DungeonSettlersDelvers.Core;
 // without Unity or IL2CPP: the recruitment panel and the button with its label.
 internal interface IUniqueRerollSurface
 {
-    // The button and its label can be destroyed while a panel pool is cleared.
     bool ButtonAlive { get; }
     bool TextAlive { get; }
     bool Interactable { get; set; }
     string Text { get; set; }
-    // The label colour; the rule only stores it and hands it back.
     object TextStyle { get; set; }
 }
 
@@ -19,9 +17,7 @@ internal interface IUniqueRerollPanel
     bool GenerationFailed { get; }
     // The native button state as the panel sets it; may throw when the button cannot be read.
     bool NativeInteractable { get; }
-    // Button and label together, or null when either cannot be reached.
     IUniqueRerollSurface PresentationSurface { get; }
-    // The button alone, or null when it cannot be reached.
     IUniqueRerollSurface FailureSurface { get; }
     string LockConflictText();
     void Warn(string message);
@@ -59,7 +55,6 @@ internal sealed class UniqueCandidateRerollState
     internal bool PresentationApplied { get; private set; }
     internal bool FailureDisableApplied { get; private set; }
 
-    // Brings the button in line with the current locks and returns the action that was taken.
     internal UniqueCandidateRerollAction Reconcile()
     {
         NativeGenerationFailed = NativeGenerationFailed || panel.GenerationFailed;
@@ -70,7 +65,6 @@ internal sealed class UniqueCandidateRerollState
         bool nativeButtonInteractable;
         try
         {
-            // Read in either case: a button that cannot be read is reported and ends the lock, snapshot or not.
             var native = panel.NativeInteractable;
             nativeButtonInteractable = PresentationApplied ? originalInteractable : native;
         }
@@ -101,7 +95,6 @@ internal sealed class UniqueCandidateRerollState
         RestoreSnapshot();
     }
 
-    // The panel is reused for another candidate or the lifecycle is reset.
     internal void Release()
     {
         RestoreGenerationFailureDisable();
@@ -191,7 +184,7 @@ internal sealed class UniqueCandidateRerollState
         {
             if (failureSurface.ButtonAlive) failureSurface.Interactable = failureOriginalInteractable;
         }
-        catch { /* A panel can be destroyed while its pool is being cleared. */ }
+        catch {  }
         FailureDisableApplied = false;
     }
 
@@ -211,7 +204,7 @@ internal sealed class UniqueCandidateRerollState
         {
             if (presentationSurface.ButtonAlive) presentationSurface.Interactable = originalInteractable;
         }
-        catch { /* A panel can be destroyed while its pool is being cleared. */ }
+        catch {  }
         try
         {
             if (presentationSurface.TextAlive)
@@ -220,7 +213,7 @@ internal sealed class UniqueCandidateRerollState
                 presentationSurface.TextStyle = originalStyle;
             }
         }
-        catch { /* A panel can be destroyed while its pool is being cleared. */ }
+        catch {  }
         PresentationApplied = false;
     }
 

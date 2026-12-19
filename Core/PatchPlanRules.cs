@@ -6,7 +6,6 @@ namespace DungeonSettlersDelvers.Core;
 // failure into "Core is not ready" and takes everything back.
 internal static class PatchPlanRules
 {
-    // One patch class that could not be patched: the class, the target it names (as the caller describes it) and the error.
     internal sealed class Failure
     {
         internal Failure(Type patchClass, string target, Exception error)
@@ -21,8 +20,6 @@ internal static class PatchPlanRules
         internal Exception Error { get; }
     }
 
-    // Tries every class with patch, in the order of patchClasses. A class that throws gets its target described, is noted and
-    // handed to failed at once; the next class is tried all the same. The result holds the failures in the same order.
     internal static List<Failure> Apply(IEnumerable<Type> patchClasses, Action<Type> patch,
         Func<Type, string> describeTarget, Action<Failure> failed)
     {
@@ -40,8 +37,6 @@ internal static class PatchPlanRules
         return failures;
     }
 
-    // The message of the exception that stops the start: the number of failed classes and each one with its target.
-    // Null when nothing failed.
     internal static string Message(IReadOnlyList<Failure> failures)
     {
         if (failures.Count == 0) return null;

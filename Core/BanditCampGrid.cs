@@ -3,9 +3,6 @@ using Il2CppInterop.Runtime.InteropTypes;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A two-dimensional array of the game's generated floor (DungeonPreMapData: GridFlag[,], DecorationType[,]) read and written in
-// place, as the Modding Toolkit's dev room does: the array header is 32 bytes, the bounds pointer sits at 16, every bound is
-// 16 bytes (length, lower bound), elements are int32 at index x * height + y (DungeonGeneratorStrategy.ExtractMapData).
 internal sealed class BanditCampGrid
 {
     private const int HeaderBytes = 32, BoundsPointer = 16, BoundBytes = 16, TotalLength = 24, CellBytes = 4;

@@ -1,12 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Pack predicates for unique candidates.
 internal static class UniquePredicatesSection
 {
     internal static void Run()
     {
-        // A neutral example pack stands in for a character pack's own identity rule.
         const string examplePackProfile = "UNITVISUAL_ExamplePack_Hero";
         const string examplePackBackground = "AFFECTER_ExamplePackHeroBackground";
         var uniquePredicates = new UniqueCandidatePredicateRegistry<UniqueCandidateIdentity>();

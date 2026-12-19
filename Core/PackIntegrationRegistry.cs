@@ -1,7 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Loader-independent dispatcher for optional character packs. Keyed by pack ID; the same
-// integration again shares its lease, a different one under the same ID is rejected.
 internal sealed class PackIntegrationRegistry<TContext> : ICoreRegistry
 {
     private readonly LeaseRegistry<string, Registration> registrations = new(DuplicateRegistration.ShareIfEqual,

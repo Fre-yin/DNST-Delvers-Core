@@ -2,8 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static DungeonSettlersDelvers.Core.BanditComboRules;
 using static TestKit;
 
-// The bandits' combos (BanditComboRules): the table, the chance, the wait for a call, the throttle and the
-// class pairs of the weak groups' roll.
 internal static class BanditComboSection
 {
     internal static void Run()
@@ -61,8 +59,6 @@ internal static class BanditComboSection
         GraceChecks();
     }
 
-    // The grace (3 s): a starter whose kit chose its skill waits for a follow-up ready within it and both hold
-    // their combo skill, the global cooldown counted, and no other action shuts the combo skill out.
     private static void GraceChecks()
     {
         Check(Grace(null) == 3.0 && Grace(double.NaN) == 3.0 && Grace(0) == 0.0 && Grace(-1) == 0.0 && Grace(12) == 10.0 && Grace(4.5) == 4.5,
@@ -73,16 +69,13 @@ internal static class BanditComboSection
         var pommel = Rows.Single(r => r.Number == 4);
         Check(HitDelay(stun, true) == CallDelay && HitDelay(stun, false) == 0 && HitDelay(pommel, true) == 0,
             "combo grace: the hit waits for the call only where the combo waits for it");
-        // Starter ready in 1 s, the partner's Slay in 4 s, the hit 1.5 s after the start: the combo at 2.5 s, within 3 s.
         Check(ComboAt(1, 4, 1.5) == 2.5 && Overlaps(0, ComboAt(1, 4, 1.5), 3) && ComboAt(0, 0, 1.5) == 0 && Overlaps(0, 0, 3),
             "combo grace: both ready within the grace overlap, the follow-up counted at its hit");
         Check(!Overlaps(0, ComboAt(1, 6, 1.5), 3) && !Overlaps(0, ComboAt(4, 0, 0), 3) && !Overlaps(0, 0, 0),
             "combo grace: a skill ready later than the grace, or a grace of 0, reserves nothing");
-        // The global cooldown pushes the start past the grace: no reservation.
         Check(Overlaps(0, ComboAt(ReadyAt(0, 2, 0, 0), 2, 0), 3) && !Overlaps(0, ComboAt(ReadyAt(0, 2, 3.5, 0), 2, 0), 3),
             "combo grace: the later of cooldown and global cooldown decides the overlap");
         Check(HoldEnds(10, 3, 1.5) == 14.5, "combo grace: a reservation lives at most the grace and the hit's delay");
-        // The author's case: another skill shortly before the combo's moment is left out, an earlier one goes.
         Check(!Allowed(0, SkillBusySeconds, 0.5) && Allowed(0, SkillBusySeconds, 2.0) && Allowed(1.0, SkillBusySeconds, 2.0)
                 && !Allowed(1.5, SkillBusySeconds, 2.0),
             "combo grace: a skill that would still bind the bandit at the combo's moment waits, one that ends before goes");
@@ -93,12 +86,10 @@ internal static class BanditComboSection
         Check(OpenUntil(0, 1.5, 2.0, 3.0) == 4.5 && OpenUntil(0, 0, 8.0, 3.0) == 8.0 && OpenUntil(0, 1.5, 2.0, 0) == 2.0,
             "combo grace: the follow-up stays open a grace after its hit begins, never shorter than the combo's window");
         Check(LapseReason(2.0, 4.5) == "grace" && LapseReason(8.0, 8.0) == "window", "combo grace: a lapse after the grace names it");
-        // A partner on the board for another combo kept its reservation 8.6 s; its end counts there too, and held stops at the end.
         Check(!Lapsed(14.5, 14.5) && Lapsed(14.6, HoldEnds(10, 3, 1.5)),
             "combo grace: a reservation ends after the grace and the hit's delay, also for a partner on the board of another combo");
         Check(HeldOf(10, 14.5, 12) == (2.0, 0.0) && HeldOf(10, 14.5, 15) == (4.5, 0.5) && HeldOf(10, 14.5, 9) == (0.0, 0.0),
             "combo grace: a release counts the time held up to the reservation's end and names how late it came");
-        // StunCharge set while Slay gets free 1.13 s later, the hit 1.5 s after the start: the start and the reservation agree.
         Check(ComboAt(0, FollowReady(1.13, 0, 0, 3), 1.5) == 0 && ComboAt(0, FollowReady(0, 2.5, 0, 3), 1.5) == 1.0
                 && FollowReady(1.13, 0, 0, 0) == double.PositiveInfinity && FollowReady(0, 2.5, 0, 0) == 0,
             "combo grace: a follow-up ready by its hit counts for the start, what binds the partner counted; without a grace as before");
@@ -109,7 +100,6 @@ internal static class BanditComboSection
             "combo grace: a starter's reserved skill going out without its combo lets the reservation go");
         Check(Counts(10, 7.5, 3) && !Counts(10, 6.5, 3) && Counts(10, 9.5, 0) && !Counts(10, 8.5, 0),
             "combo grace: a partner's report counts as long as the grace, without one as before");
-        // Reserved only when the starter's kit chose the skill: start, wait for it, or keep the reservation while the combo fits.
         Check(StartPlan(0, 0, 3, null, 1.5) == PlanStart && StartPlan(0, 2, 3, null, 0) == PlanReserve && StartPlan(0, 4, 3, null, 0) == null
                 && StartPlan(0, 2, 0, null, 0) == null && StartPlan(1, 2.5, 3, 4.5, 1.5) == PlanWait && StartPlan(1, 3.5, 3, 4.5, 1.5) == null
                 && StartPlan(2.5, 2.5, 3, 4.5, 1.5) == PlanStart,

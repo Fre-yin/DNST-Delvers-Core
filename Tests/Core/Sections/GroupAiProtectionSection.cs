@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: protected targets, the guard, the slowing ring and the healer's protection.
 internal static class GroupAiProtectionSection
 {
     internal static void Run()
@@ -18,7 +17,6 @@ internal static class GroupAiProtectionSection
 
     static void FallenPlayerUnits()
     {
-        // Fallen player units (spec appendix B): attacked only once none capable is left or near.
         Check(GroupAiRules.FinishReason(0, 0) == "all-down" && GroupAiRules.FinishReason(2, 0) == "fled" && GroupAiRules.FinishReason(2, 1) == null
                 && GroupAiRules.ChaseCells(null) == 8 && GroupAiRules.ChaseCells(0.0) == 1 && GroupAiRules.ChaseCells(99.0) == 30
                 && GroupAiRules.SkipDownedLine("b", "f", "t", 5) == "CORE_AI_BANDIT_SKIP_DOWNED unit=b downed=f to=t tick=5"
@@ -41,14 +39,12 @@ internal static class GroupAiProtectionSection
 
     static void ProtectedTarget()
     {
-        // One protected target for all bandits: the same pick whatever the order, held 1 s.
         var pa = ("A", 1f, 2, 0f, true);
         var pb = ("B", 1f, 2, 0f, true);
         var pc = ("C", 0.8f, 5, 0f, true);
         var pd = ("D", 1f, 1, 30f, false);
         var pe = ("E", 0.5f, 1, 0f, false);
         var pf = ("F", 1f, 1, 0f, true);
-        // C aims at the healer from 5 cells without a hit and is no threat any more (was the pick by least health).
         Check(GroupAiRules.ProtectPick(new[] { pa, pb }) == "A" && GroupAiRules.ProtectPick(new[] { pb, pa }) == "A"
                 && GroupAiRules.ProtectPick(new[] { pa, pb, pc }) == "A" && GroupAiRules.ProtectPick(new[] { pb, pc, pa }) == "A"
                 && GroupAiRules.ProtectPick(new[] { pa, pf }) == "F"
@@ -63,8 +59,6 @@ internal static class GroupAiProtectionSection
 
     static void HealerAimOrder()
     {
-        // (Frieren picked by=targets dmg3s=0 from 7 cells and fell in 10 of 10 runs): aiming at the
-        // healer counts only within 3 cells, a hit at any distance; without hits the nearest goes first, then the least health.
         var frieren = ("frieren", 0.6f, 7, 0f, true);
         var near3 = ("near3", 1f, 3, 0f, true);
         var far4 = ("far4", 1f, 4, 0f, true);
@@ -86,7 +80,6 @@ internal static class GroupAiProtectionSection
 
     static void GuardChainTaunt()
     {
-        // The chain's own taunt on the guard: no player taunt, Core leaves it to the game.
         Func<double> chainTwo = () => 2.0;
         var chainOwn = GroupAiRules.LookAtTaunt(null, "P", 10.0, chainTwo, 0.5, false, null, ownPull: true);
         var chainLater = GroupAiRules.LookAtTaunt(chainOwn.Track, "P", 11.5, chainTwo, 0.5, false, "loss");
@@ -104,7 +97,6 @@ internal static class GroupAiProtectionSection
 
     static void SlowingRing()
     {
-        // The guard's slowing ring: Guardian's Taunt slows instead of forcing players.
         Check(GroupAiRules.SlowRingReason(true, 1, 2, true) == "protect" && GroupAiRules.SlowRingReason(true, 2, 2, false) == "group"
                 && GroupAiRules.SlowRingReason(true, 1, 2, false) == null && GroupAiRules.SlowRingReason(false, 4, 2, true) == null
                 && GroupAiRules.SlowRingReason(true, 0, 1, false) == null
@@ -129,7 +121,6 @@ internal static class GroupAiProtectionSection
 
     static void HealerProtection()
     {
-        // Taunted, the healer took the flee skill against the taunter next to her.
         Check(GroupAiRules.GuardedAction(false, false, true) == "run" && GroupAiRules.GuardedAction(false, false, false) == "basic"
                 && GroupAiRules.GuardedAction(true, true, true) == "basic" && GroupAiRules.GuardedAction(true, true, false) == "basic"
                 && GroupAiRules.GuardedAction(true, false, true) == "hold" && GroupAiRules.GuardedAction(true, false, false) == "hold",
@@ -140,7 +131,6 @@ internal static class GroupAiProtectionSection
                 && GroupAiRules.AnnouncedLine("players", "u", "SKILL_Slay", "range", 8) == "CORE_AI_ANNOUNCED_DROPPED side=players unit=u skill=Slay reason=range tick=8"
                 && GroupAiRules.Status(true, 1, 2, 3, 4, 0, 0, 0, 1f, 0, 0, 5, 6, new Dictionary<string, int>()).Contains("announcedCast=5 announcedDropped=6 rules=-"),
             "group AI: the hold, redeem and drop lines carry side, unit, skill and the game tick; the status counts both");
-        // The bandits' healer and her protection, the party's shield wall.
         Check(GroupAiRules.HealerKitesFirst(1, 3) && GroupAiRules.HealerKitesFirst(3, 3) && !GroupAiRules.HealerKitesFirst(4, 3)
                 && GroupAiRules.PrebloomAllowed(0) && !GroupAiRules.PrebloomAllowed(1) && !GroupAiRules.PrebloomAllowed(3),
             "healer: a hostile within 3 cells means vines and a step first; Lifebloom on herself only one stack");
@@ -148,7 +138,6 @@ internal static class GroupAiProtectionSection
 
     static void HerbalistReacts()
     {
-        // The herbalist reacts when someone walks up to her and kites on her own.
         Check(GroupAiRules.SelfBloomAllowed(4, 3) && !GroupAiRules.SelfBloomAllowed(3, 3) && !GroupAiRules.SelfBloomAllowed(1, 3)
                 && GroupAiRules.SelfBloomAllowed(int.MaxValue, 3) && GroupAiRules.SelfBloomAllowed(2, 1) && !GroupAiRules.SelfBloomAllowed(1, 1)
                 && GroupAiRules.HealerKeepsAway(true) && !GroupAiRules.HealerKeepsAway(false)
@@ -183,7 +172,6 @@ internal static class GroupAiProtectionSection
 
     static void ShieldUpOutsideBoss()
     {
-        // Could not fail, nothing raised shieldUpOutsideBoss.
         Check(!GroupAiRules.ShieldUpOutsideBoss("SKILL_ShieldUp", "boss") && !GroupAiRules.ShieldUpOutsideBoss("SKILL_ShieldUp", "elite")
                 && GroupAiRules.ShieldUpOutsideBoss("SKILL_ShieldUp", "leader") && GroupAiRules.ShieldUpOutsideBoss("SKILL_ShieldUp", null)
                 && !GroupAiRules.ShieldUpOutsideBoss("SKILL_GuardiansTaunt", null)

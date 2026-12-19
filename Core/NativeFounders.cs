@@ -1,7 +1,7 @@
 
 namespace DungeonSettlersDelvers.Core;
 
-// These are the game's own story-character presets, not reconstructed copies.
+// These are the game's own story-character presets.
 internal static class NativeFounders
 {
     internal sealed class Entry

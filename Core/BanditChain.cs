@@ -8,12 +8,6 @@ using CombatFX_Base = Il2CppRefactor.FX.CombatFX_Base;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bandits' chain pull (BanditChainRules): the row is a copy of SKILL_ChainGrap with the bandits' key, the skill the
-// chain's class with that key and row (Skill_Base.Create). The game finds a skill's effect by its key
-// (CombatFX_Base.Create and CreateSkillFX build "Refactor.FX.SkillFX_" from the key), so the copy's key is handed on as the
-// game's one there. Name and description are the game's texts copied to the bandits' key in the active language. The icon
-// is the author's (CoreAssets.BanditChainIcon), the game's while the file is missing. Every prefix compares the key first and
-// lets every other key through at once, without allocation (like LifebloomIconPatch).
 internal static class BanditChain
 {
     internal static void RegisterSkill(SkillSheet sheet)

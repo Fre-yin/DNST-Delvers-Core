@@ -1,7 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Pack predicates are keyed by package ID and leased so duplicate runtime
-// initialization cannot replace or prematurely remove another registration.
 internal sealed class UniqueCandidatePredicateRegistry<TCandidate> : ICoreRegistry
 {
     private readonly object gate = new();
@@ -32,7 +30,7 @@ internal sealed class UniqueCandidatePredicateRegistry<TCandidate> : ICoreRegist
                 if (ShouldReportFailure(registration))
                 {
                     try { onFailure?.Invoke(registration.PackId, ex); }
-                    catch { /* Logging failures must not break candidate UI. */ }
+                    catch {  }
                 }
             }
         }
@@ -41,7 +39,6 @@ internal sealed class UniqueCandidatePredicateRegistry<TCandidate> : ICoreRegist
 
     public void Clear() => registrations.Clear();
 
-    // Sorted by pack ID, so the first matching pack does not depend on load order.
     private Registration[] Snapshot()
         => registrations.Snapshot().OrderBy(registration => registration.PackId, StringComparer.Ordinal).ToArray();
 

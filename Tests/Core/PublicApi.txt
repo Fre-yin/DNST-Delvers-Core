@@ -2,7 +2,7 @@
 # A line reads "Type.Member(parameter types) : return type | modifiers"; a property or field has no parentheses.
 # This list records what is public now. It does not say what stays. When a public member is added, removed or changed,
 # this list changes in the same commit (ApiSurfaceSection compares it with the sources of Core).
-# Core API 1.12.0, checksum 2BF545E2 (SHA256 of the member lines below joined by line feeds, first 8 hex digits). Both change with the list.
+# Core API 1.13.0, checksum B31994AE (SHA256 of the member lines below joined by line feeds, first 8 hex digits). Both change with the list.
 AfterCampaignLoadedHandler(CampaignDataContainer) : void | delegate
 AfterUnitProfileDeserializeHandler(UnitProfileComponent) : void | delegate
 BeforeComponentsDeserializeHandler(ComponentSaveList, IEntity) : void | delegate
@@ -138,6 +138,7 @@ DelversCoreRuntime.SlowUiProbeForTest() : string | static
 DelversCoreRuntime.StartRevive(string) : string | static
 DelversCoreRuntime.SupportedBuilds : string | static, readonly
 DelversCoreRuntime.SupportsApi(string) : bool | static
+DelversCoreRuntime.TacticalKeyForTest(bool) : string | static
 DelversCoreRuntime.UniquenessEnforced(string) : bool | static
 DelversCoreRuntime.UseEnemySkillForTest(string, string, string = null) : string | static
 DelversCoreRuntime.WoundDrainTotalForTest(string) : double | static

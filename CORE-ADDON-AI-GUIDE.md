@@ -10,12 +10,13 @@ Shared integration also lets us handle changes from game updates centrally in Co
 
 ## Check the version first
 
-Source review: 31 October 2026.
+Source review: 19 December 2026.
 
 | Source | Package version | Core API version | Status |
 | --- | --- | --- | --- |
-| Release reviewed for this guide | 0.5.2 | 1.12.0 | Current release |
-| Previous release | 0.4.1 | 1.4.0 | Baseline for users who have not updated |
+| Release reviewed for this guide | 0.5.4 | 1.13.0 | Current release, game version DS_B.0.4.41 |
+| Last release for DS_B.0.4.29 | 0.5.3 | 1.12.0 | For users who stay on that game version |
+| Last MelonLoader release | 0.4.1 | 1.4.0 | Baseline for users who have not updated |
 
 Package versions and API versions are different. Inspect the exact release used by the addon. Do not assume that an interface is available in the user's installed release because a newer one has it. Use `SupportsApi` for the compatibility decision, with the matching `MinimumApiVersionFor...` constant where one exists. `ApiVersion` is a readonly field from 0.5.0 on; in 0.4.1 it was a constant that the compiler copies into your addon, so it cannot identify the installed runtime there.
 
@@ -28,7 +29,7 @@ Package versions and API versions are different. Inspect the exact release used 
 5. Do not invent a registration method, silently access Core internals through reflection, or copy or patch Core to bypass the missing interface. Do not patch native save and load methods as a substitute for a missing Core integration point. Describe the gap and continue only the work that does not depend on it.
 6. Explain what the addon should own and what shared capability it needs from Core. The maintainer will check whether an existing internal system can be exposed or whether new support is needed. Do not assume that a missing public API means the underlying system does not exist.
 7. Keep proposed API names clearly marked as proposals. Do not present them as callable methods until they exist in the selected Core version.
-8. Core 0.5.0 supports BepInEx 6 for Unity IL2CPP x64 only. MelonLoader was supported up to 0.4.1. If an addon also targets 0.4.1, keep the loader profiles separate and confirm dependency identities, references and initialization order for each.
+8. From 0.5.0 on, Core supports BepInEx 6 for Unity IL2CPP x64 only. MelonLoader was supported up to 0.4.1. If an addon also targets 0.4.1, keep the loader profiles separate and confirm dependency identities, references and initialization order for each.
 9. Make content registration repeatable without duplicate entries. Keep registration leases and release them during proper shutdown. Roll back partial initialization and remove only patches owned by the addon.
 10. Report source checks, builds, offline checks and actual game tests separately. A successful build does not prove that a new weapon, skill tree or saved skill works in the game.
 11. Members whose name ends in `ForTest` are test hooks for development tools. They act only in a campaign marked as a test campaign and carry no stability promise. Do not build addon features on them.
@@ -56,14 +57,14 @@ This is an API request, not a claim that these methods already exist.
 
 For example, a Sceptre addon might request registration of a weapon and its basic attack, a primary Sceptre tree and a secondary Devout tree. The request should describe equipment restrictions, skill learning and save behavior. It should not assume that a method named `RegisterWeapon` already exists.
 
-## Public integration in 0.5.0
+## Public integration in 0.5.4
 
 Namespace: `DungeonSettlersDelvers.Core`. The minimum API version of each group is available as a constant on `DelversCoreRuntime`, for example `MinimumApiVersionForMenuPages`.
 
 | Public member | Purpose | From API |
 | --- | --- | --- |
 | `DelversCoreRuntime.IsReady` | Check that Core initialized successfully. | 1.0.0 |
-| `DelversCoreRuntime.LoaderProfile` | Check the active profile; `BepInEx` in 0.5.0. | 1.0.0 |
+| `DelversCoreRuntime.LoaderProfile` | Check the active profile; `BepInEx` from 0.5.0 on. | 1.0.0 |
 | `DelversCoreRuntime.SupportsApi(minimumVersion)` | Require the same API major version and at least the requested version. | 1.0.0 |
 | `RegisterRecruitmentIntegration(packId, onCampaignRefreshed, suppressNativeFounderRolls)` | Participate in guild candidate integration. | 1.0.0 |
 | `RegisterUniqueCandidatePredicate(packId, predicate)` | Identify unique recruitment candidates. | 1.1.0 |
@@ -109,7 +110,7 @@ Declare Core as a loader dependency so that it starts before the addon. The load
 | Loader | Dependency identity |
 | --- | --- |
 | BepInEx 6 | Plugin ID `DelversCoreRuntime.BepInExPluginId` (`fre-yin.dungeonsettlers.delvers.core`) |
-| MelonLoader | Not supported in 0.5.0 (up to 0.4.1: adapter assembly `DelversCoreRuntime.MelonAssemblyName`) |
+| MelonLoader | Not supported from 0.5.0 on (up to 0.4.1: adapter assembly `DelversCoreRuntime.MelonAssemblyName`) |
 
 Under BepInEx 6 the version in `BepInDependency` is a range. Give a minimum, for example `">=0.5.0"`, not an exact version; an exact `"0.5.0"` stops the addon from loading with the next Core release. The gameplay assembly name, loader assembly name, plugin ID and Harmony owner are different things. A BepInEx version constraint does not replace the API check.
 
@@ -118,7 +119,7 @@ Before applying addon patches or registering content, check:
 ```csharp
 using DungeonSettlersDelvers.Core;
 
-// For Core 0.5.0 expectedLoader is "BepInEx".
+// From Core 0.5.0 on expectedLoader is "BepInEx".
 static bool CanStart(string expectedLoader)
 {
     return DelversCoreRuntime.IsReady
@@ -133,7 +134,7 @@ Core's adapter owns Core initialization and host binding. An addon must not call
 
 ## Content interfaces that still need work
 
-Core 0.5.0 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
+Core 0.5.4 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
 
 There are useful internal examples:
 
@@ -172,4 +173,4 @@ Before a release, test each supported loader with a fresh campaign and an existi
 
 Provide the Core package and API versions, loader version, relevant public types, a short reproduction and the desired result. Attach only the necessary sanitized log excerpt (`DelversLogPrivacy.Mask` helps). State whether the issue is a missing Core hook, an addon implementation problem or an unverified hypothesis. For a missing hook, use the issue template "Request a Core hook".
 
-This guide was checked against the source of Core 0.5.0. It does not certify a third party addon or replace its build and game tests.
+This guide was checked against the source of Core 0.5.4. It does not certify a third party addon or replace its build and game tests.

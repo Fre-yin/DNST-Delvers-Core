@@ -1,0 +1,7 @@
+Runs on Dungeon Settlers 0.4.41 (update 4, Steam build 27498443). For 0.4.29, stay on 0.5.3. Coming from 0.5.2, update straight to 0.5.4.
+Formation: J switches the formation, Shift+J opens its window. A member holding its place no longer walks off for idle actions.
+Roles work without the group AI too. The tank pulls foes with Guardian's Taunt or Vile Insult, the support plants its Strange Seed beside a member in danger, tank and damage use Ironclad only below 30 % health.
+Livestock no longer counts as a foe.
+Adjusted: Falcon Eyes gives +2 attack range only to Basic Bow Attack, Rapid Fire, Arrow Rain, Ankle Break and Sniping Shot.
+Adapted to update 4: Falcon Eyes, the summon limit, saving and the blood display. Bandits: Sniping Shot matches the game.
+Core API 1.13.0. Tested: 1827 Core checks, in game on DS_B.0.4.41.

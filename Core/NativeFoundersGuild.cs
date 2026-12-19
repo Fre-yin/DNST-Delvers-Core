@@ -137,9 +137,7 @@ internal static class NativeFoundersGuild
             || helper._campaignSetting?.CampaignStart?.GetScenario() == ScenarioType.CrawlingDoom) return;
         var campaign = helper._clanDataContainer.CampaignGuid;
         var campaignId = campaign.ToString();
-        // A stable campaign identity is required for the once-only guarantee.
         if (!CampaignPresence.IsValidCampaign(campaignId)) return;
-        // Only a marked test campaign may loosen this ("recruitment free", forced offers).
         var strict = DelversCoreRuntime.UniquenessEnforced(campaignId);
         var forced = DelversCoreRuntime.FounderOffersForced(campaignId);
         for (var index = 0; index < candidates.Count; index++)

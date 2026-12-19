@@ -1,16 +1,11 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The bandit guard's chain pull gets the author's own icon. The bandits use a
-// copy of the game's SKILL_ChainGrap under their own key; it runs, looks and sounds the same, only key and icon are new.
-// The Chain Knight boss keeps the game's skill and icon. Rules without the game.
 internal static class BanditChainRules
 {
     internal const string GameKey = "SKILL_ChainGrap";
     internal const string SkillKey = "SKILL_DelversCoreBanditChainGrap";
     internal const string IconFile = "Banditen_Kettenzug_32x32.png";
 
-    // The copy reaches 7 cells, the boss's
-    // chain keeps the game's 10. Setting bandits.chain.range, 1 to 10.
     internal const string RangeKey = "bandits.chain.range";
     internal const int RangeDefault = 7;
 
@@ -24,7 +19,6 @@ internal static class BanditChainRules
     internal static bool Migrates(bool coreUnit, bool kitHasCopy, bool hasGameKey, bool hasCopy)
         => coreUnit && kitHasCopy && hasGameKey && !hasCopy;
 
-    // Why a guard with the chain does not pull in the protection: null when it pulls.
     internal static string PullSkip(bool hasSkill, bool hasData, bool free, int distance, int minDistance, bool inRange, bool peels)
     {
         if (!hasSkill || !hasData) return "nodata";

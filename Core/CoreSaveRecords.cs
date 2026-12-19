@@ -23,8 +23,6 @@ internal static class CoreSaveRecords
     private static readonly Regex Member = new("\"([A-Za-z]+)\"\\s*:\\s*([\\[{])", RegexOptions.CultureInvariant);
     private static readonly Regex Field = new("\"([^\"\\\\]*)\"\\s*:\\s*([^,\\s}\\]]+)", RegexOptions.CultureInvariant);
 
-    // Writing: the text without the record entries that name a Delvers key; what was cut out goes into kept. The same instance when
-    // there is nothing.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || json.IndexOf(Marker, StringComparison.Ordinal) < 0) return json;
@@ -45,8 +43,6 @@ internal static class CoreSaveRecords
         return spans.Count == 0 ? json : CoreSaveText.Remove(json, spans);
     }
 
-    // Reading: the kept entries back into their lists and tables; restored counts the entries put back. One whose list the text
-    // does not have is dropped, one the text holds already stays as it is.
     internal static string FromNative(string json, IReadOnlyList<Entry> kept, out int restored)
     {
         restored = 0;
@@ -90,7 +86,6 @@ internal static class CoreSaveRecords
         }
     }
 
-    // The open bracket of the record list or table named list; -1 when the text has none.
     private static int MemberOpen(string json, string list, bool isList)
     {
         foreach (Match records in Records.Matches(json))
@@ -116,7 +111,6 @@ internal static class CoreSaveRecords
         return body.IndexOf(Quote(entry.Key), StringComparison.Ordinal) >= 0;
     }
 
-    // How deep index lies below the object that opens at open (1: one of its own members), strings respected.
     private static int Depth(string json, int open, int index)
     {
         var depth = 0;

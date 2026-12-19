@@ -34,10 +34,13 @@ internal static class GroupAiDecideSkillPatch
             hookSeen = true;
             DelversHost.Info("CORE_AI_HOOK name=DecideSkill fired=1");
         }
-        // Without Core's group AI, how the game itself sees Lifebloom on the quick slots (probe only; the group OneShot decides).
         if (!GroupAiSettings.Enabled)
         {
-            // Without the full group AI the player's priority casts lead, the game decides the rest.
+            try
+            {
+                if (GroupAiTacRoles.TryDecide(__instance, __instance._owner, ref __result)) return;
+            }
+            catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_TAC_ROLES_FAILED: " + ex.Message); }
             try
             {
                 var owner = __instance._owner;
@@ -49,9 +52,10 @@ internal static class GroupAiDecideSkillPatch
                 }
             }
             catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_PRIORITY_FAILED: " + ex.Message); }
+            try { GroupAiTacRoles.DropTankSkill(__instance, ref __result); }
+            catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_TAC_ROLE_SKIP_FAILED: " + ex.Message); }
             try { GroupAiPolicy.NoteNativeLifebloom(__instance, __result); }
             catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_NATIVE_PROBE_FAILED: " + ex.Message); }
-            // Lifebloom stays usable during the global cooldown for the game's own decision too.
             try
             {
                 var bloom = GroupAiPolicy.NativeLifebloomOffGcd(__instance);
@@ -67,7 +71,6 @@ internal static class GroupAiDecideSkillPatch
             var owner = __instance._owner;
             if (owner == null || owner.Faction != FactionType.Player) return;
             var guid = owner.Guid.ToString();
-            // A unit excluded for tests (GroupAiExcluded): the game decides for it alone.
             if (GroupAiExcluded.Has(guid)) return;
             watched = true;
             if (GroupAiGate.Open(__instance) && GroupAiPolicy.TryDodge(__instance))
@@ -76,8 +79,6 @@ internal static class GroupAiDecideSkillPatch
                 GroupAiEmptyMove.Mark(__instance, "dodge");
                 return;
             }
-            // While Core's own move order of the unit runs, Core lays no skill on
-            // it (GroupAiEmptyMove); the game keeps a player's move order itself (TaskSystem.IsPlayerMoveDirectOrder).
             if (GroupAiMoveWatch.Holds(owner, count: true))
             {
                 GroupAiPolicy.Forget(guid);
@@ -86,7 +87,6 @@ internal static class GroupAiDecideSkillPatch
                 return;
             }
             var noEnemy = CombatUtility.GetClosestSingleEnemy(owner.Cast<IEntity>(), __instance._inMapData) == null;
-            // No enemy left ends the fight for the focus (new seed, no hold next time).
             if (noEnemy)
             {
                 GroupAiFocus.EndFight(guid);
@@ -97,8 +97,6 @@ internal static class GroupAiDecideSkillPatch
                 GroupAiBandageUse.NoteGate(owner, noEnemy ? "noenemy" : "gate");
                 return;
             }
-            // (reason=gcd 5x at heavy and lethal wounds): a heavy or lethal wound
-            // chooses its bandage before the global cooldown stops a non-healer; the bandage keeps its own 10 s lock.
             if (__instance._skillReader.HasGlobalCooldown() && Guid.TryParse(guid, out var woundGuid) && Wounds.Stage(woundGuid) >= WoundRules.Stage.Heavy
                 && GroupAiBandageUse.TryUse(GroupAiSituation.Build(__instance, withSlots: true)))
             {
@@ -124,36 +122,30 @@ internal static class GroupAiDecideSkillPatch
             }
             var situation = GroupAiSituation.Build(__instance, withSlots: true);
             GroupAiChase.MarkRefused(situation);
-            // "Im Samen bleiben": low on health, one walk into the aura of a party seed; no skill, as with a dodge.
             if (GroupAiSeedStay.TryWalk(situation))
             {
                 GroupAiPolicy.Forget(guid);
                 GroupAiEmptyMove.Mark(__instance, "seed-stay");
                 return;
             }
-            // The healer's distance and swing; with a move order no skill, as with a dodge.
             if (GroupAiStance.TryMove(situation, GroupAiPolicy.LastRule(guid)))
             {
                 GroupAiPolicy.Forget(guid);
                 GroupAiEmptyMove.Mark(__instance, "stance");
                 return;
             }
-            // A ranged unit with no foe in its kit's reach walks toward its focus (GroupAiRangedReach).
             if (GroupAiRangedReach.TryMove(situation))
             {
                 GroupAiPolicy.Forget(guid);
                 GroupAiEmptyMove.Mark(__instance, "reach");
                 return;
             }
-            // C: a bandage when everything else is on cooldown or at a lethal wound (GroupAiBandageUse).
             if (GroupAiBandageUse.TryUse(situation))
             {
                 GroupAiPolicy.Forget(guid);
                 GroupAiEmptyMove.Mark(__instance, "bandage");
                 return;
             }
-            // The player's roles from the formation lead the priority casts: the tank's taunt for an attacked damage
-            // or support member or its walk out to gather, the support's burst heal and seed (GroupAiPolicy.RoleFirst).
             var first = GroupAiPolicy.RoleFirst(situation, out var gathers);
             if (gathers)
             {
@@ -171,8 +163,6 @@ internal static class GroupAiDecideSkillPatch
                 }
                 GroupAiPolicy.Forget(guid);
             }
-            // The player's priority casts, after the dodge, the moves and the bandage, before Core's own choice;
-            // the healer in her emergency casts the seed or Lifebloom from her places first.
             var priority = GroupAiPriority.Pick(__instance, owner, situation.Role == GroupAiRole.Heal && GroupAiStance.AllyInEmergency(situation));
             if (priority != null)
             {
@@ -180,7 +170,6 @@ internal static class GroupAiDecideSkillPatch
                 __result = priority;
                 return;
             }
-            // A held member of the formation: the rules skip a skill on foes that reaches none from its place, as the places did.
             GroupAiPriority.MarkOutOfReach(situation);
             var choice = GroupAiPolicy.Decide(situation);
             var key = choice.Skill.Length > 0 ? choice.Skill : situation.BasicAttack;
@@ -196,7 +185,6 @@ internal static class GroupAiDecideSkillPatch
         }
         finally
         {
-            // Also a shield wall the game kept on one of the paths above counts.
             if (watched)
             {
                 try
@@ -228,13 +216,18 @@ internal static class GroupAiDecideTargetPatch
         }
         if (!GroupAiSettings.Enabled)
         {
-            // The target of Core's off-GCD Lifebloom for the game's own decision.
             try
             {
                 var planned = __instance._owner == null ? null : GroupAiPolicy.NativeOffGcdTarget(__instance._owner.Guid.ToString(), skill);
                 if (planned != null) __result = planned;
             }
             catch (Exception ex) { GroupAiPolicy.Warn("CORE_LIFEBLOOM_OGCD_TARGET_FAILED: " + ex.Message); }
+            try
+            {
+                var planned = GroupAiTacRoles.Target(__instance, skill, __result);
+                if (planned != null) __result = planned;
+            }
+            catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_TAC_ROLES_TARGET_FAILED: " + ex.Message); }
             return;
         }
         try
@@ -245,13 +238,10 @@ internal static class GroupAiDecideTargetPatch
             {
                 var target = GroupAiPolicy.Target(GroupAiPolicy.SituationFor(__instance), skill, __result);
                 if (target != null) __result = target;
-                // No target the unit would have to walk into an enemy area for (GroupAiZoneLock).
                 var inReach = GroupAiZoneLock.Retarget(owner.Cast<IEntity>(), skill, __result, __instance._inMapData);
                 if (inReach != null) __result = inReach;
-                // In formation, a foe in reach of the member's place (GroupAiFormation).
                 var fromPlace = GroupAiFormation.Retarget(owner, skill, __result, __instance._inMapData);
                 if (fromPlace != null) __result = fromPlace;
-                // A damage dealer gone to the foes strikes the one it went to (GroupAiRoleMoves).
                 var roam = GroupAiRoleMoves.Retarget(owner, __result);
                 if (roam != null) __result = roam;
                 GroupAiFightStart.NoteTarget(owner, __result);
@@ -265,12 +255,10 @@ internal static class GroupAiDecideTargetPatch
     }
 }
 
-// A player's direct order on a party unit. TaskSystem.DirectOrder is called by the
-// game's input event (TickFlowHandler.HandleEvent). The prefix blocks and replaces nothing of the
-// game's: it ends Core's own open move order of the unit and notes an attack order for the move step (GroupAiChase.NoteOrder).
-// Only with the group AI on or a formation in place (GroupAiFormation.Active, which needs it without the AI too), only for
-// party units, Core's own orders excluded (GroupAiMoveWatch.TakeOwnTask and the others). GroupAiStance then keeps the AI
-// and the formation quiet for 3 s.
+// A player's direct order on a party unit: the game's input event calls TaskSystem.DirectOrder. The prefix blocks and replaces
+// nothing of the game's: it ends Core's own open move order of the unit and notes an attack order for the move step
+// (GroupAiChase.NoteOrder). Core's own orders pass here too and are excluded by their task (GroupAiMoveWatch.TakeOwnTask and the
+// others). GroupAiStance then keeps the AI and the formation quiet for 3 s.
 [HarmonyPatch(typeof(TaskSystem), nameof(TaskSystem.DirectOrder))]
 internal static class GroupAiDirectOrderPatch
 {
@@ -284,19 +272,14 @@ internal static class GroupAiDirectOrderPatch
             var unit = target.TryCast<UnitEntity>();
             if (unit == null || unit.Faction != FactionType.Player) return;
             if (GroupAiMoveWatch.TakeOwnTask(task.Pointer) || GroupAiBandageUse.TakeOwnTask(task.Pointer) || GroupAiSummonCast.TakeOwnTask(task.Pointer)) return;
-            // The player's order replaces Core's open move order, as Core's next order does (GroupAiMoveWatch.Start: replaced);
-            // left open it would cancel the player's attack at the move step (GroupAiFormationHoldPatch) until its deadline.
             GroupAiMoveWatch.End(unit, "player");
             if (!hookSeen)
             {
                 hookSeen = true;
                 DelversHost.Info("CORE_AI_HOOK name=DirectOrder fired=1");
             }
-            // The input path the order came through (GroupAiOrderSource), observed only.
             GroupAiStance.NotePlayerOrder(unit, task.GetIl2CppType().Name, GroupAiOrderSource.Take(task.Pointer));
-            // The player's attack order goes first at the move step (GroupAiChase.Holds, GroupAiFormation.CancelsMove).
             GroupAiChase.NoteOrder(unit, task);
-            // The formation takes a group's planned cell, the leader's goal or a member placed by hand from it.
             GroupAiFormation.OnPlayerOrder(unit, task);
         }
         catch (Exception ex) { GroupAiPolicy.Warn("CORE_AI_ORDER_FAILED: " + ex.Message); }

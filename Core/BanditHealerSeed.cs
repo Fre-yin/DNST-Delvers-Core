@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The herbalist's Strange Seed (GroupAiHealerSeedRules). Thrown at the foe with the most
-// comrades below SeedShare right next to it, in her exact range (she never walks up); her own seed grown into the
-// mucus sprayer once it has UpgradeSeconds left, from its aura passive (GroupAiHealerSeed.SecondsLeft). The Life Burst
-// is the seed's passive: it heals when her seed dies (GroupAiHealerSeed sets its heal).
 internal static partial class GroupAiBandits
 {
     private static Choice HealerSeed(Situation s)
@@ -32,7 +28,6 @@ internal static partial class GroupAiBandits
         return NewChoice(slot.Key, target.Unit.Cast<IEntity>(), "healer-seed");
     }
 
-    // burstOnly: the Life Burst alone (SeedBurst), before her heals; the upgrade shortly before the seed ends comes later.
     private static Choice HealerSeedUpgrade(Situation s, bool burstOnly = false)
     {
         var slot = s.Find(GroupAiHealerSeedRules.SprayerSkill);
@@ -64,9 +59,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The bandits' Life Burst (SeedStayRules.BurstNow): a comrade on the seed's cell or next to it (the cells the burst heals)
-    // at or below its own seed line (BanditSeedStay.SeedLineOf, the line it stays in the seed by), herself included; the seed grows
-    // at once with the skill SeedStayRules.BurstSkill names, in exact range. CORE_AI_BANDIT_SEED_BURST.
     private static Choice SeedBurst(Situation s, IEntity seed, Vector2Int at, int distance, bool sprayerFree, bool bloomFree)
     {
         float? lowest = null;
@@ -75,7 +67,6 @@ internal static partial class GroupAiBandits
         foreach (var figure in figures)
         {
             if (figure.Unit == null || GroupAiRules.Distance(at.x, at.y, figure.Position.x, figure.Position.y) > 1) continue;
-            // With look ahead and buffer on the comrade's own seed line (GroupAiLow).
             var line = SeedLineOf(figure.Unit, figure.Guid);
             var share = GroupAiLow.Share(figure.Unit, figure.Share, LowLine.SeedStay, (float)line);
             if (!SeedStayRules.BurstNow(share, line) || (lowest != null && share >= lowest)) continue;
@@ -92,7 +83,6 @@ internal static partial class GroupAiBandits
         return NewChoice(skill, seed, "healer-seed-burst");
     }
 
-    // Test tool (GroupAiHealerSeedRules.TestSeedLine): requests per herbalist, taken at her next decision.
     private static readonly Dictionary<string, (string Target, bool Upgrade)> testSeeds = new(StringComparer.Ordinal);
 
     internal static void RequestTestSeed(string healer, string target, bool upgrade) => testSeeds[healer] = (target, upgrade);
@@ -128,7 +118,6 @@ internal static partial class GroupAiBandits
         return result == "cast" ? NewChoice(slot.Key, target.Unit.Cast<IEntity>(), "test-seed") : null;
     }
 
-    // One line per seed and result, so a waiting seed does not log every decision.
     private static readonly Dictionary<string, string> seedUpgradeNotes = new(StringComparer.Ordinal);
 
     private static void NoteSeedUpgrade(string unit, string seed, float left, float life, float counter, string result)

@@ -1,9 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Switches that loosen uniqueness for tests. They only ever act on a
-// campaign that Core knows as a test campaign by its GUID, and every question checks that again,
-// so a real campaign stays strict even with a switch left on. Any doubt means strict.
-// Pure logic, tested offline; the test mark itself lives in CampaignPresenceStore.
 internal sealed class TestCampaignSwitches : ICoreRegistry
 {
     private readonly object gate = new();
@@ -14,7 +10,6 @@ internal sealed class TestCampaignSwitches : ICoreRegistry
     internal TestCampaignSwitches(Func<Guid, bool> isTestCampaign)
         => this.isTestCampaign = isTestCampaign ?? throw new ArgumentNullException(nameof(isTestCampaign));
 
-    // Returns false when the switch may not be set: switching on needs a test campaign.
     internal bool SetRecruitmentFree(Guid campaign, bool free) => Set(recruitmentFree, campaign, free);
 
     internal bool UniquenessEnforced(Guid campaign) => !IsOn(recruitmentFree, campaign);

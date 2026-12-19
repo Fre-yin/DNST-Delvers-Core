@@ -12,28 +12,10 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// In game (BanditTintRules): the bandits' seed and sprayer buildings and their effects drawn in orange, and the units the
-// bandits summon (the water mage's bubblelings; DelversSummons.IsCoreOwned), their blue turned orange (BanditTintRules.SummonPixel).
-// - Buildings: every ScanSeconds the map's Strange Seeds and Mucus Sprayers with a Core summoner; all SpriteRenderers of
-//   their objects are tracked until the building is gone.
-// - Effects: the VFX hook (CoreVfxPatches) notes each new effect's id; when the game binds it to its owner
-//   (SetVFXOwner), the area (122) and spray (128) of a bandit building and the hit (129) on the unit a Core sprayer just hit
-//   (NoteHit) are tracked until the game stops them (StopVFX prefix). Nothing is assigned by position. The upgrade's
-//   Evolving effect (121) gets no owner from the game and stays as it is.
-// - The game's animations write the sprite every frame (the seed grows, the sprayer attacks, the effects run through their
-//   sheets). After the animation, before drawing (LateUpdate of Core's runner, DelversCoreRuntime.LateFrame), each tracked
-//   renderer gets the orange copy of the sprite it shows. Each copy is made once from the game's sprite (RenderTexture and
-//   ReadPixels like ScrollGlow, at most CopiesPerFrame a frame) and cached. No game image is shipped or changed.
-// - The game pools its effects and objects: when a tracked one stops or its building is gone, Core puts the game's sprite
-//   back and lets it go, so a reused object never shows orange for a player's own seed.
 internal static partial class BanditTint
 {
     private static readonly Dictionary<string, Vector2> buildings = new(StringComparer.Ordinal);
-    // The bandits' summoned units being tinted (DelversSummons.IsCoreOwned), with their guid for the object; a party's summons stay
-    // as they are.
     private static readonly Dictionary<string, Il2CppSystem.Guid> summons = new(StringComparer.Ordinal);
-    // The bandits' summons SummonSide met at their creation, where their owner is known: the scan tints them without looking the
-    // owner up again (the toad and some bubblelings stayed grey, the owner lookup in the scan missed them).
     private static readonly HashSet<string> noted = new(StringComparer.Ordinal);
     private const int NotedCap = 256;
 
@@ -46,10 +28,8 @@ internal static partial class BanditTint
 
     private static int skillLines;
 
-    // A bandit's summon the scan tracks (ScanSummons, every ScanSeconds), for the skill effects' caster (BanditTintSkill).
     internal static bool IsBanditSummon(string id) => id != null && summons.ContainsKey(id);
 
-    // A bandit building the scan confirmed (seed, sprayer, the blooms), for the effects a building casts itself (BanditTintSkill).
     internal static bool IsBanditBuildingSeen(string id) => id != null && buildings.ContainsKey(id);
     private static readonly List<(Il2CppSystem.Guid Guid, string Target, float At)> hits = new();
     private static readonly Dictionary<string, int> pending = new(StringComparer.Ordinal);
@@ -79,7 +59,6 @@ internal static partial class BanditTint
         plant = BanditTintRules.Plant(CoreSettings.Number(BanditTintRules.PlantKey));
         lines = 0;
         summonLines = 0;
-        // The copies follow the settings; new ones are made from the next frame.
         DropCopies();
         BanditBar.Reset();
         BanditTintProbe.Reset();
@@ -92,7 +71,6 @@ internal static partial class BanditTint
         if (seen != null && (view == null || view.Pointer != seen.Pointer)) view = seen;
     }
 
-    // A Core sprayer hit this unit now (GroupAiHealerSeed.OnSprayerDamage).
     internal static void NoteHit(UnitEntity target)
     {
         if (hue == null || target == null) return;
@@ -101,25 +79,20 @@ internal static partial class BanditTint
         if (hits.Count < 64) hits.Add((target.Guid, target.Guid.ToString(), now));
     }
 
-    // A new effect: only its id is remembered here. Whose it is shows when the game binds it (OnOwner); Core never guesses
-    // from the position (a player's seed next to a bandit's showed an orange area).
     internal static void OnVfx(VFXView seen, Il2CppSystem.Guid fx, int id, Vector2 position)
     {
         SeeView(seen);
         if (hue == null) return;
         var key = fx.ToString();
-        // A bandit's skill or affecter asked for this effect (BanditTintSkill): its caster, never a position.
         var caster = BanditTintSkill.Take(key);
         if (caster != null)
         {
             var skillTop = seen?._vfxContainer?.GetVFX(fx)?.transform;
             var skillCount = skillTop == null ? 0 : Track(skillTop, caster, key, TintKind.Skill);
-            // A count of their own: skill effects come by the hundred and must not use up the buildings' lines.
             if (skillLines++ < BanditTintRules.SkillLogCap) DelversHost.Info(BanditTintRules.Line("skill", caster, skillCount, tracked.Count, key));
             return;
         }
         if (!BanditTintRules.Watches(id)) return;
-        // Area and spray: the building whose passive made this effect (BanditTintSource), never a position.
         if (BanditTintRules.IsBuildingVfx(id))
         {
             var building = BanditTintSource.Take(key);
@@ -152,8 +125,6 @@ internal static partial class BanditTint
             foreach (var h in hits)
                 if (h.Target == ownerId && BanditTintRules.HitRecent(now - h.At)) { hit = true; break; }
         var top = (seen ?? view)?._vfxContainer?.GetVFX(fx)?.transform;
-        // Two independent proofs, no position: the owner is a confirmed bandit building, or the game hung the effect under the
-        // object of one (SetVFXOwner reparents it; no area or spray was recognised by the owner alone).
         var byOwner = IsBanditBuilding(owner);
         var under = top != null && BanditTintRules.IsBuildingVfx(id) ? UnderBanditBuilding(top) : null;
         var at = BanditTintRules.OwnerKind(id, byOwner || under != null, hit);
@@ -165,10 +136,8 @@ internal static partial class BanditTint
     }
 
     private static int ownerLines;
-    // The objects of the tracked bandit buildings (the scan fills it), for UnderBanditBuilding.
     private static readonly Dictionary<string, Transform> buildingTops = new(StringComparer.Ordinal);
 
-    // The bandit building whose object holds t (t or one of its parents), or null.
     private static string UnderBanditBuilding(Transform t)
     {
         for (var at = t; at != null; at = at.parent)
@@ -185,7 +154,6 @@ internal static partial class BanditTint
 
     private static int sourceLines;
 
-    // A building by its Guid: confirmed by the scan, else looked up on the map and checked like IsBanditBuilding.
     private static bool IsBanditBuildingId(string id)
     {
         if (buildings.ContainsKey(id)) return true;
@@ -198,7 +166,6 @@ internal static partial class BanditTint
         return false;
     }
 
-    // A seed or sprayer whose summoner is one of Core's units (cached per building; the scan fills the same list).
     private static bool IsBanditBuilding(IEntity entity)
     {
         if (!BanditTintRules.IsBuilding(entity.Key)) return false;
@@ -225,7 +192,6 @@ internal static partial class BanditTint
         if (gone > 0 && lines++ < BanditTintRules.LogCap) DelversHost.Info(BanditTintRules.Line("restore", key, gone, tracked.Count));
     }
 
-    // The map's bandit seeds and sprayers: new ones are tracked, gone ones let go.
     private static void Scan()
     {
         var inMap = CoreGame.InMap;
@@ -259,7 +225,6 @@ internal static partial class BanditTint
             buildingTops[id] = top;
             var count = hue == null ? 0 : Track(top, id, null);
             if (lines++ < BanditTintRules.LogCap) DelversHost.Info(BanditTintRules.Line("building:" + building.Key, id, count, tracked.Count));
-            // After the tint took the building's renderers, so the bar is never recoloured.
             BanditBar.OnTracked(id, entity, top);
         }
         foreach (var id in new List<string>(buildings.Keys))
@@ -334,8 +299,6 @@ internal static partial class BanditTint
         }
     }
 
-    // Probe (group Tint): a bandit's summon (noted at its creation) the scan leaves untinted for now, once per summon and reason,
-    // with why (the toad and the bubblelings of later fights stayed grey without a line).
     private static readonly HashSet<string> skipped = new(StringComparer.Ordinal);
 
     private static void SkipLine(string id, string key, string owner, string why)
@@ -347,13 +310,10 @@ internal static partial class BanditTint
     private static Transform PivotOf(Il2CppSystem.Guid guid)
         => CoreGame.EntityObjectOf(view?._objectContainer, guid)?.Graphic?.TryCast<UnitGraphic>()?._pivotTransform;
 
-    // An entity's object, or null (CoreGame.EntityObjectOf: the game throws for one it has not activated yet).
     internal static Transform ObjectOf(Il2CppSystem.Guid guid) => CoreGame.EntityObjectOf(view?._objectContainer, guid)?.Transform;
 
-    // An entity's whole object (its graphic too), or null; the formation window takes a summon's sprite from it.
     internal static IEntityObject EntityObjectOf(Il2CppSystem.Guid guid) => CoreGame.EntityObjectOf(view?._objectContainer, guid);
 
-    // Probe (BanditTintProbe, group Tint): the HUDs of the map's units, each probed once. Scan calls it only while the group is on.
     private static void ProbeHuds(IInMapDataSupplier inMap)
     {
         var container = view?._objectContainer;

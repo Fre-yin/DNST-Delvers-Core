@@ -3,15 +3,6 @@ using UnityEngine.Tilemaps;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The thin game wrapper of the bandit room's waterfall and wooden bridge (rules: BanditRoomFeatureRules). The parts are set
-// like any item through the tool API (Place, Remove); Core keeps them in its own save block (CoreSaveData.RoomFeatures) and
-// draws the shown map's parts once per map and after every change. A camp's bridge stands on two cells the floor already has as
-// dirt (BanditRoomFeatureRules.GroundUnderBridges), so the game walks them by itself; the view paints the water of the cell next
-// to them onto them, on the game's tilemaps. Nothing goes into the game's part of a save. Only placed parts are drawn; the terrain rules check a
-// part when it is placed and warn when it does not fit.
-// Game calls: IInMapDataSupplier.GetGrid and RawMapData.GetHighDecoration per cell; the game's tilemaps found among the
-// scene's Tilemap objects by name, the ground one for the cell's world corner
-// and the map's cell bounds, the decoration ones for the sorting.
 internal static class BanditRoomFeatureView
 {
     private const int MaxLines = 8;
@@ -19,7 +10,6 @@ internal static class BanditRoomFeatureView
 
     private static readonly List<GameObject> drawn = new();
     private static readonly List<(SpriteRenderer Renderer, Sprite[] Frames)> waterfalls = new();
-    // Tiles the bridge painted over, to give back when the part goes on the same map.
     private static readonly List<(Tilemap Map, Vector3Int Cell, TileBase Before)> painted = new();
     private static MapType? scannedMap;
     private static int ticks;
@@ -27,7 +17,6 @@ internal static class BanditRoomFeatureView
     private static int linesSeed;
     private static int failures;
 
-    // From the tick postfix: scans a map once when it is shown, and moves the waterfalls' frames on.
     internal static void OnGameTick()
     {
         if (failures >= 3) return;
@@ -44,9 +33,6 @@ internal static class BanditRoomFeatureView
         catch (Exception ex) { Failed(ex); }
     }
 
-    // ---- tool API (DelversCoreRuntime): set and take parts like any item ----
-
-    // checkTerrain: the tool API checks the terrain; a camp's own parts were drawn with it (its bridge stands on dirt by design).
     internal static string Place(string kind, int x, int y, bool checkTerrain = true)
     {
         var data = CoreSaveStore.Current;
@@ -86,13 +72,10 @@ internal static class BanditRoomFeatureView
         return lines;
     }
 
-    // The seed of the shown dungeon floor; 0 on the other maps, which stay.
     internal static int FloorSeed() => CoreGame.CurrentMap == MapType.Dungeon ? DungeonSeed() : 0;
 
-    // The seed of the dungeon floor the campaign is on, whichever map is shown.
     internal static int DungeonSeed() => CoreGame.Flow?._campaignData?.DungeonDataContainer?.GetCurrentSeed() ?? 0;
 
-    // A new or loaded campaign: everything drawn goes.
     internal static void ResetCampaign()
     {
         Clear(sameMap: false);
@@ -100,8 +83,6 @@ internal static class BanditRoomFeatureView
         ticks = 0;
     }
 
-    // Everything of the shown map anew: its placed parts. sameMap: a part was placed or taken on the shown map, so the water it
-    // painted is given back first; otherwise the map changed and its tilemaps went with it.
     private static void Rebuild(bool sameMap = true)
     {
         Clear(sameMap);
@@ -128,8 +109,6 @@ internal static class BanditRoomFeatureView
         else DrawWaterfall(tilemaps, ground, anchor);
     }
 
-    // The terrain of a cell from the game: its grid flag and the high decoration of the shown map's raw data
-    // (RawMapData.GetHighDecoration, same map coordinates as GetGrid).
     private static BanditRoomFeatureRules.Cell Classify(IInMapDataSupplier inMap, Vector2Int cell)
     {
         var grid = inMap.GetGrid(cell);
@@ -187,8 +166,6 @@ internal static class BanditRoomFeatureView
         return count;
     }
 
-    // A sprite whose lower left corner sits on the left cell's lower left corner, widthCells wide; rowsAbove: rows of the image
-    // above that cell's row (the waterfall reaches up over wall and roof).
     private static SpriteRenderer Place(string name, Sprite sprite, Tilemap ground, Vector2Int left, int widthCells, int rowsAbove,
         (int Layer, int Order) sorting)
     {
@@ -206,9 +183,6 @@ internal static class BanditRoomFeatureView
         return renderer;
     }
 
-    // The sorting of a part from the game's own tilemap renderers: the waterfall above every tile layer
-    // (BanditRoomFeatureRules.AboveAllTiles), the bridge deck right above the high decoration (the water), its rail above
-    // the over decoration.
     private static (int Layer, int Order) SortingOf(Tilemap[] tilemaps, BanditRoomFeatureRules.Layer layer)
     {
         if (layer == BanditRoomFeatureRules.Layer.AboveTiles)
@@ -230,7 +204,6 @@ internal static class BanditRoomFeatureView
         return (renderer.sortingLayerID, renderer.sortingOrder + 1);
     }
 
-    // The scene's tilemap whose name holds the part (case ignored), else null.
     private static Tilemap Named(Tilemap[] tilemaps, string part)
     {
         foreach (var tilemap in tilemaps)

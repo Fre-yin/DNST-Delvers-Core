@@ -1,10 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI's switches: Core's settings (GroupAiRules.EnabledKey, AddsFirstKey), the first one
-// overridable by the Toolkit for a test. Every change starts the AI's campaign state anew.
-// Rather an accessibility feature, locked from Very Hard up (GroupAiLockRules): on such a campaign
-// the AI does not run even with the switch on in the file. The Toolkit's test switch is not locked. CORE_AI_GROUP_LOCK
-// once per change of the lock while the switch is on.
 internal static class GroupAiSettings
 {
     private static bool? testOverride;
@@ -22,7 +17,6 @@ internal static class GroupAiSettings
 
     internal static bool AddsFirst => CoreSettings.GroupAiAddsFirst;
 
-    // The running campaign's combat difficulty locks the AI (Very Hard, Downfall, Apocalypse).
     internal static bool Locked => GroupAiLockRules.Locked((int)CoreGame.CombatLevel());
 
     internal static bool SetForTest(bool on)

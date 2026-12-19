@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The game's skills that the bandits' decisions look up by key (GroupAiBandits: the fighters, the offensive pull, the herbalist
-// and her moves), as constants in one place. The role lists are what the offline check holds against each role's kit in
-// CoreUnitRules: a key that is no skill of its role's kit (a typo) finds no slot and its rule never fires.
 internal static class BanditKitKeys
 {
     internal const string Slay = "SKILL_Slay";
@@ -26,7 +23,6 @@ internal static class BanditKitKeys
     internal static readonly string[] Archer = { SnipingShot, ArrowRain, AnkleBreak, HeadAim };
     internal static readonly string[] Healer = { Vines, Lifebloom };
 
-    // The keys the decisions of a role (CoreUnitRules.Definition.Role) look up; none for an unknown role.
     internal static string[] ForRole(string role) => role switch
     {
         "blade" => Blade,

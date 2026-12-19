@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The camp's wake (BanditCampWakeRules): a party member inside the camp's box, then at once in combat Apocalypse or after half
-// the game's surprise window.
 internal static class BanditCampWakeSection
 {
     internal static void Run()

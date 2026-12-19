@@ -60,10 +60,9 @@ internal static class ApocalypseStartCampaignPatch
 [HarmonyPatch(typeof(CampaignLoadingEventHandler), nameof(CampaignLoadingEventHandler.InitializeCampaignData))]
 internal static class ApocalypseNewCampaignPatch
 {
-    // Before the body: the game applies balance, research and environment right there. The
-    // new-campaign setup calls this, and so does the start of every load, with a throwaway
-    // campaign before the save is applied (seen in the log). Without a request (msg null) BeginNewCampaign switches Apocalypse off; a load
-    // then binds the real values in CampaignDataContainer.Deserialize.
+    // Before the body: the game applies balance, research and environment right there. The new-campaign setup calls this, and so
+    // does the start of every load, with a throwaway campaign before the save is applied. Without a request (msg null)
+    // BeginNewCampaign switches Apocalypse off; a load then binds the real values in CampaignDataContainer.Deserialize.
     private static void Prefix(CreateCampaignRequested msg)
         => ApocalypseHooks.Run("new-campaign", () => ApocalypseDifficulty.BeginNewCampaign(msg));
 
@@ -71,9 +70,9 @@ internal static class ApocalypseNewCampaignPatch
     private static void Postfix() => ApocalypseHooks.Run("new-campaign-mark", ApocalypseDifficulty.FinishNewCampaign);
 }
 
-// A save is being applied: its GUID decides. Only the load routine calls this method, never a new
-// campaign. Not CampaignSaveLoader.TryLoad: patching its out parameters made the Il2CppInterop
-// trampoline crash every load in both loaders (AccessViolation in coreclr).
+// A save is being applied: its GUID decides. Only the load routine calls this method, never a new campaign.
+// CampaignSaveLoader.TryLoad is not hooked: patching its out parameters makes the Il2CppInterop trampoline crash every load in
+// both loaders.
 [HarmonyPatch(typeof(CampaignDataContainer), nameof(CampaignDataContainer.Deserialize),
     new[] { typeof(CampaignSaveData) })]
 internal static class ApocalypseLoadPatch
@@ -89,7 +88,6 @@ internal static class ApocalypseLoadPatch
         }
     }
 
-    // Only for the log line of the options; a save that does not give them leaves it to the campaign setting.
     private static (int Combat, int Management)? SavedDifficulty(CampaignSaveData data)
     {
         try
@@ -118,7 +116,7 @@ internal static class ApocalypseHooks
         catch (Exception ex)
         {
             Report("step", ex);
-            return false;   // the native step runs
+            return false;
         }
     }
 

@@ -7,14 +7,8 @@ using ItemControlProcessor = Il2CppRefactor.Main.Processor.ItemControlProcessor;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Commit 1: the game's hooks of the equipment marker (rules and ledger: EquipmentMarkerRules). Only party members'
-// equipment is watched (faction Player, no summoner, no Core unit); a holder that leaves a slot is a departure, an arrival of
-// its key anywhere pays it, one that stays unpaid after a full tick is logged. Frames of the game's own ways mark a departure
-// as sunk (destroyed, last arrow, a dead unit's despawn), in transit, despawned or a load repair. Only reads, never changes
-// the game: every prefix returns true, every finalizer gives the exception back; no reader, no AddEvents.
 internal static class EquipmentMarker
 {
-    // One holder as the rules see it; a missing holder (null in the interop) is an empty one.
     private readonly struct Held
     {
         internal readonly string Key;
@@ -56,8 +50,6 @@ internal static class EquipmentMarker
     private static long postfixes;
     private static int retires;
 
-    // ---- departures ----
-
     internal static void OnRemoveItem(InventoryComponent inventory, int index)
     {
         if (failures.Off) return;
@@ -76,7 +68,6 @@ internal static class EquipmentMarker
         catch (Exception ex) { Fail("departure", ex); }
     }
 
-    // A departure inside a frame of the game's own ways, else an open departure for the arrival check.
     private static void Route(UnitEntity unit, int slot, Held holder, string why)
     {
         var frame = EquipmentMarkerRules.FrameFor(frames, unit.Pointer, slot);
@@ -100,8 +91,6 @@ internal static class EquipmentMarker
         }
     }
 
-    // AddItem on any inventory: an overwritten party holder departs first (stage overwrite), then the new holder arrives
-    // (stage arrival). Only an arrival that overwrote another party holder may leave credit, and only for the same frame.
     internal static void OnAddItem(InventoryComponent inventory, int index, Il2CppSystem.Guid guid, string key, int amount)
     {
         if (failures.Off) return;
@@ -125,7 +114,6 @@ internal static class EquipmentMarker
         catch (Exception ex) { Fail("arrival", ex); }
     }
 
-    // True when another holder departed, so the arrival may leave credit.
     private static bool Overwrite(UnitEntity unit, int slot, Held old, Guid guid, string key, int amount)
     {
         switch (EquipmentMarkerRules.Overwrite(old.Key, old.Guid, old.Amount, key, guid, amount))
@@ -153,16 +141,12 @@ internal static class EquipmentMarker
         if (failures.Off || container == null || item == null) return;
         try
         {
-            // GetItemInfo gives the empty value for an unknown guid; Has only reads and keeps the intent plain.
             var oldAmount = container.Has(item.Guid) ? container.GetItemInfo(item.Guid).Amount : 0;
             Write(ledger.Arrive(item.Key, EquipmentMarkerRules.SpawnArrival(oldAmount, amount)));
         }
         catch (Exception ex) { Fail("arrival", ex); }
     }
 
-    // ---- frames ----
-
-    // True when a frame was opened; the finalizer closes only that one, so an outer frame is never lost.
     internal static bool Open(string hook, UnitEntity unit, int slot)
     {
         if (failures.Off || unit == null) return false;
@@ -187,12 +171,8 @@ internal static class EquipmentMarker
 
     internal static void CloseRetire() => retires = Math.Max(0, retires - 1);
 
-    // Before the game reloads every entity: the load's own cap starts over.
     internal static void BeginLoad() => ledger.ResetLoadCap();
 
-    // After ReloadAllEntities, also when it threw: each load repair note is reported once (commit 1: without a marker). Notes
-    // are taken one by one: a note whose report fails counts as dropped and the rest go on; when the marker switches off,
-    // only the notes not reported yet count as dropped.
     internal static void EndLoad()
     {
         var saveLoad = LoadIntegrityGuard.IsLoadInProgress;
@@ -222,10 +202,6 @@ internal static class EquipmentMarker
         Write(ledger.ReportMissing(line, true, false, n.Unit, n.Slot, n.Holder.Key, n.Holder.Amount, "load_repair"));
     }
 
-    // ---- settling ----
-
-    // The tick postfix (GroupAiBanditTickPatch): due departures are settled, then this postfix counts as done. Whether the
-    // campaign is a test campaign (departure lines) is read here once a tick, not at every write.
     internal static void OnGameTick()
     {
         if (failures.Off) return;
@@ -238,10 +214,6 @@ internal static class EquipmentMarker
         finally { postfixes++; }
     }
 
-    // Every campaign bound (ReviveCampaign.OnCampaignBound): open departures settled, the summary, then all starts over. The
-    // old campaign settles with its own departure flag; then the flag is read for the campaign just bound (CoreSaveStore binds
-    // it before this call), so a load writes departure lines only in a test campaign, also before the first tick.
-    // The summary at the game's own save belongs to commit 3 (the marker in the save).
     internal static void OnCampaignBound()
     {
         if (!failures.Off)
@@ -261,10 +233,7 @@ internal static class EquipmentMarker
         catch (Exception ex) { Fail("settle", ex); }
     }
 
-    // Test hook (DelversCoreRuntime.EquipmentMarkerSummaryForTest): the summary since the last bind, null once off.
     internal static string SummaryForTest() => failures.Off ? null : EquipmentMarkerRules.SummaryLine(ledger.Counters);
-
-    // ---- helpers ----
 
     private static EquipmentMarkerRules.Departure NewDeparture(UnitEntity unit, int slot, Held holder, string why)
         => new()
@@ -290,7 +259,6 @@ internal static class EquipmentMarker
         Write(ledger.ReportMissing(line, false, transit, guid, slot, holder.Key, holder.Amount, why));
     }
 
-    // The unit owning a watched equipment, else null; a Core unit or a summon counts ignored.
     private static UnitEntity PartyMember(InventoryComponent inventory)
     {
         var equipment = inventory != null && inventory.TryCast<EquipmentComponent>() != null;
@@ -303,7 +271,6 @@ internal static class EquipmentMarker
         return watch == EquipmentMarkerRules.Watch.Party ? unit : null;
     }
 
-    // One GetAllItems per call; null for a missing list or an index outside it.
     private static ItemHolder HolderAt(InventoryComponent inventory, int index)
     {
         var holders = inventory?.GetAllItems();
@@ -333,8 +300,6 @@ internal static class EquipmentMarker
         foreach (var report in reports) DelversHost.Info(report.Line);
     }
 
-    // A failure of one stage: one line per stage and kind through the existing reporter; after M failures the marker is off
-    // until the game restarts, with the summary (dropped counted) and the OFF line (effect 8).
     private static void Fail(string stage, Exception ex)
     {
         ledger.CountError();
@@ -347,8 +312,6 @@ internal static class EquipmentMarker
         DelversHost.Warning(EquipmentMarkerRules.OffLine(stage));
     }
 }
-
-// ---- Harmony hooks: each only reads and never stops the original ----
 
 [HarmonyPatch(typeof(InventoryComponent), nameof(InventoryComponent.RemoveItem))]
 internal static class EquipmentMarkerRemovePatch

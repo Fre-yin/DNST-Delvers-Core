@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI is rather an accessibility feature and locks itself from Very Hard up. The levels are
-// ReviveRules.Level's: the game's CombatDifficulty (Easy 0, Normal 1, Hard 2, VeryHard 3, Downfall 4) plus Core's
-// Apocalypse 5. The game sets the difficulty only when the campaign is created (CampaignStartSetting.SetCampaign).
 internal static class GroupAiLockRules
 {
     internal const int FirstLockedLevel = 3;

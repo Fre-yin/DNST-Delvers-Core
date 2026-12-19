@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Deadly Fear and the test seed.
 internal static class BanditFearSection
 {
     internal static void Run()
@@ -12,7 +11,6 @@ internal static class BanditFearSection
 
     static void TestSeed()
     {
-        // Test tool: a herbalist plants her seed or grows it into the sprayer on request.
         Check(GroupAiHealerSeedRules.TestSeedLine("h", "t", true, "cast") == "CORE_TEST_BANDIT_SEED unit=h target=t upgrade=1 result=cast"
                 && GroupAiHealerSeedRules.TestSeedLine(null, null, false, "nohealer") == "CORE_TEST_BANDIT_SEED unit=- target=- upgrade=0 result=nohealer"
                 && GroupAiHealerSeedRules.TestSeedResult(true, true, true, true) == "cast" && GroupAiHealerSeedRules.TestSeedResult(false, true, true, true) == "noskill"
@@ -23,7 +21,6 @@ internal static class BanditFearSection
 
     static void DeadlyFear()
     {
-        // Deadly Fear sets up Slay or Destructive Split.
         Check(BanditFearRules.SkillKey == "SKILL_DeadlyFear" && BanditFearRules.FlawKey == "AFFECTER_ExposedFlaw" && BanditFearRules.Rule == "blade-fear-setup"
                 && BanditFearRules.BigReadyIn(false, true, false, 0) == null && BanditFearRules.BigReadyIn(true, true, false, 5) == 0
                 && BanditFearRules.BigReadyIn(true, false, true, 0.6) == 0.6 && BanditFearRules.BigReadyIn(true, false, false, 0) == null

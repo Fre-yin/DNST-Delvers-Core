@@ -2,8 +2,6 @@ using System.Text.Json;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The bandit camp room file (BanditCampFile): the author's room as the fixture, read cell for cell, and small rooms for each
-// reason a file is refused.
 internal static class BanditCampFileSection
 {
     const string Blade = "UNIT_DelversCoreForestBanditBlade";
@@ -29,11 +27,9 @@ internal static class BanditCampFileSection
         return File.Exists(path) ? File.ReadAllText(path) : null;
     }
 
-    // A 3 x 2 room as the editor writes it; the pieces after the header are the test's own. Single quotes stand for double ones.
     static string Small(string cells = Grass3x2, string extra = "", string start = StartAtEdge, string head = "'Format':'mt-raum','FormatVersion':2,'Width':3,'Height':2")
         => ("{" + head + ",'Name':'Small','Cells':" + cells + (extra.Length > 0 ? "," + extra : "") + (start.Length > 0 ? "," + start : "") + "}").Replace('\'', '"');
 
-    // The reason a text was refused, or null when it read.
     static string Problem(string json) => BanditCampFile.TryRead(json, out var room, out var problem) || room != null ? null : problem;
 
     static bool Refused(string json, params string[] parts)
@@ -50,7 +46,7 @@ internal static class BanditCampFileSection
         var text = ReadFixture();
         Check(text != null, "bandit camp file: the room file stands in Core/Rooms, where Core embeds it");
         if (text == null) return;
-        Check(BanditCampFile.TryRead(text, out var room, out var problem) && problem == null && room != null, "bandit camp file: Fre-yin's room reads");
+        Check(BanditCampFile.TryRead(text, out var room, out var problem) && problem == null && room != null, "bandit camp file: the shipped room reads");
         if (room == null) return;
         Check(room.Name == "Bandit Forestcamp" && room.Width == 44 && room.Height == 20, "bandit camp file: the room is 44 x 20");
         FixtureCells(room, text);
@@ -58,7 +54,7 @@ internal static class BanditCampFileSection
         var house = Enumerable.Range(5, 5).SelectMany(x => Enumerable.Range(1, 6).Select(y => (x, y))).Append((7, 7)).OrderBy(v => v);
         Check(room.Floors.Count == 31 && room.Floors.All(v => v.Key == "BUILDING_LogFloor") && room.FloorDecos.Count == 0
                 && room.Floors.Select(v => (v.X, v.Y)).OrderBy(v => v).SequenceEqual(house),
-            "bandit camp file: Fre-yin's plank floor fills the house, 5 to 9 by 1 to 6 and the door 7,7");
+            "bandit camp file: the plank floor fills the house, 5 to 9 by 1 to 6 and the door 7,7");
         MirroredFile(room);
         FixtureObjects(room);
     }
@@ -74,13 +70,11 @@ internal static class BanditCampFileSection
         Check(room.Cells[0, 0] == BanditCampCell.Void && room.Cells[3, 0] == BanditCampCell.Grass && room.Cells[36, 19] == BanditCampCell.Water
                 && room.Cells[31, 10] == BanditCampCell.Dirt && room.Cells[32, 10] == BanditCampCell.Water && room.Cells[43, 11] == BanditCampCell.Grass,
             "bandit camp file: the bottom left corner is void, the stream starts in the top row and the bridge lies in row 10");
-        // The exit two cells high like the game's doors, rows 11 and 12 open to the right edge.
         var exit = BanditCampLayout.ExitOf(room);
         Check(exit != null && exit.Value.Side == BanditCampSide.Right && exit.Value.Row == 11
                 && Enumerable.Range(37, 7).All(x => room.Cells[x, 11] == BanditCampCell.Grass && room.Cells[x, 12] == BanditCampCell.Grass)
                 && room.Cells[43, 10] == BanditCampCell.Void && room.Cells[43, 13] == BanditCampCell.Void,
             "bandit camp file: the exit is open in rows 11 and 12 from x 37 to the right edge, the rows around it are void");
-        // The corridor (BanditCampPlacement) runs on the exit's two rows, so the camp's edge cells there stay open floor.
         var map = new bool[300, 300];
         for (var x = 0; x < 300; x++)
             for (var y = 0; y < 300; y++)
@@ -92,10 +86,8 @@ internal static class BanditCampFileSection
             "bandit camp file: the corridor meets the exit on both its rows, the camp's edge stays open floor there");
     }
 
-    // The embedded rooms are the approved ones (the exit two cells high; the mirrored camp as the room editor
-    // wrote it; the plank floor in the house, in both): each file's checksum, first 8 hex digits of SHA256.
-    const string ApprovedChecksum = "8F7B2CD7";
-    const string ApprovedMirroredChecksum = "DE62B2BA";
+    const string RoomChecksum = "8F7B2CD7";
+    const string MirroredRoomChecksum = "DE62B2BA";
 
     static string RoomPath(string file)
     {
@@ -109,16 +101,14 @@ internal static class BanditCampFileSection
     static void FixtureChecksum()
     {
         var sum = Checksum(RoomPath(BanditCampRoomFiles.NormalFile));
-        Check(sum == ApprovedChecksum, "bandit camp file: Core/Rooms holds the approved room (" + sum + ")");
+        Check(sum == RoomChecksum, "bandit camp file: Core/Rooms holds the expected room (" + sum + ")");
     }
 
-    // The mirrored file against the camp and the mirror rule (BanditCampMirror): the same cells reversed, spawns, start and parts
-    // where the rule puts them, the same buildings by key, the exit on the left in rows 11 and 12.
     static void MirroredFile(BanditCampRoom room)
     {
         var path = RoomPath(BanditCampRoomFiles.MirroredFile);
         var sum = Checksum(path);
-        Check(sum == ApprovedMirroredChecksum, "bandit camp file: Core/Rooms holds the approved mirrored room (" + sum + ")");
+        Check(sum == MirroredRoomChecksum, "bandit camp file: Core/Rooms holds the expected mirrored room (" + sum + ")");
         if (path == null || !File.Exists(path)) return;
         Check(BanditCampFile.TryRead(File.ReadAllText(path), out var mirrored, out var problem), "bandit camp file: the mirrored room reads (" + problem + ")");
         if (mirrored == null) return;
@@ -141,7 +131,6 @@ internal static class BanditCampFileSection
             "bandit camp file: the mirrored room's exit is on the left edge, rows 11 and 12");
     }
 
-    // The same cells read straight from the file's text with the names of the editor, a second way to the same answer.
     static bool CellsFollowTheFile(BanditCampRoom room, string text)
     {
         var names = new Dictionary<string, BanditCampCell>

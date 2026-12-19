@@ -1,9 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The formation's tempo (TacticalFormationTempoRules): with the button on and outside a fight the members with
-// their formation on walk at the slowest one's speed, nobody faster; in a fight each at its own. Core's hidden effect takes the
-// difference in stacks.
 internal static class TacticalTempoSection
 {
     internal static void Run()

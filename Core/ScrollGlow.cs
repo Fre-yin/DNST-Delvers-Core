@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The revive scroll's own look on the return scroll (players must tell them apart; paper
-// gold-yellow, ribbon silver, a faint ring, ScrollGlowRules). Made at runtime from the game's own sprite, the way the game's
-// TextureHelper copies textures (RenderTexture, then ReadPixels), so no image of the game is shipped.
 internal static class ScrollGlow
 {
     private static readonly Color32 Ring = new(ScrollGlowRules.Ring.R, ScrollGlowRules.Ring.G, ScrollGlowRules.Ring.B, ScrollGlowRules.Ring.A);
@@ -45,7 +42,6 @@ internal static class ScrollGlow
         return sprite;
     }
 
-    // The texture's part that holds the sprite, readable whether the original is readable or not.
     private static Texture2D Copy(Texture texture, Rect rect, int width, int height)
     {
         var target = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32);
@@ -66,7 +62,6 @@ internal static class ScrollGlow
         }
     }
 
-    // 1 when a solid pixel touches (x, y), 2 when one is two steps away, otherwise 0.
     private static int Distance(Il2CppStructArray<Color32> pixels, int width, int height, int x, int y)
     {
         var best = 0;

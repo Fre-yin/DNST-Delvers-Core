@@ -1,12 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Lines on the grid, pure and tested offline:
-// - the game's own line of SKILL_ClingingVines: CombatUtility.SnapTo8Direction
-//   (atan2 in degrees, divided by 45, rounded half to even, modulo 8; table counter-clockwise from (1,0)) and
-//   CombatUtility.GetTilesInDirection (the caster's own cell, then up to range steps, ending before the first
-//   blocked cell; units do not stop it);
-// - the real-angle line of Frieren's Zoltraak, a copy of ZoltraakLineRules (Tiles, Trace). Core may not depend on
-//   Frieren; once Core offers this block publicly, Frieren can switch to it.
 internal static class CoreLineRules
 {
     private static readonly (int X, int Y)[] Eight = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
@@ -14,8 +7,6 @@ internal static class CoreLineRules
     // The game's 8 directions in the order of SnapTo8Direction's table.
     internal static IReadOnlyList<(int X, int Y)> Directions => Eight;
 
-    // SnapTo8Direction for an offset; without one (0, 0) the game takes (1, 0), and so does the vines'
-    // routine for a target on the caster's own cell. Core gave (0, 0) and no line.
     internal static (int X, int Y) Snap8(int dx, int dy)
     {
         if (dx == 0 && dy == 0) return Eight[0];
@@ -24,8 +15,6 @@ internal static class CoreLineRules
         return Eight[(int)Math.Round(angle / 45.0, MidpointRounding.ToEven) & 7];
     }
 
-    // GetTilesInDirection from a cell in a direction already snapped: the cell itself, then up to range steps;
-    // the line ends before the first blocked cell.
     internal static List<(int X, int Y)> DirectionTiles(int fromX, int fromY, int dirX, int dirY, int range, Func<int, int, bool> isBlocked)
     {
         var tiles = new List<(int X, int Y)>();
@@ -49,8 +38,6 @@ internal static class CoreLineRules
         return DirectionTiles(fromX, fromY, dx, dy, range, isBlocked);
     }
 
-    // ---- the real-angle line (copy of Frieren's ZoltraakLineRules) ----
-
     internal static IReadOnlyList<(int X, int Y)> RealAngleTiles(int fromX, int fromY, int toX, int toY, int radius)
     {
         var dx = toX - fromX;
@@ -65,8 +52,6 @@ internal static class CoreLineRules
         return tiles;
     }
 
-    // The real-angle line up to the first blocked cell (Blocked) or the first target (Target); a blocked cell that
-    // passes counts as open and is listed in Passed. Null without a direction or range.
     internal static LineTrace Trace(int fromX, int fromY, int toX, int toY, int radius, Func<int, int, bool> isBlocked,
         Func<int, int, bool> holdsTarget = null, Func<int, int, bool> passes = null)
     {

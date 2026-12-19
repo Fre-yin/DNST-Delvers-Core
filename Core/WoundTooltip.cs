@@ -1,10 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The wound line in the health bar's open tooltip. The game fills
-// Tooltip_Status once when it opens; WoundStatusTooltipPatch keeps the game's own text here (Opened),
-// and Refresh writes it again with the current line of Wounds.StatusLine, so the line follows the
-// wound while the tooltip stays open and goes when the wound closes. Refresh runs on Core's clock
-// (ReviveCampaign) and when a wound closes; it ends by itself when the tooltip is gone.
 internal static class WoundTooltip
 {
     private static Tooltip_Status open;
@@ -18,7 +13,6 @@ internal static class WoundTooltip
         baseActive = active;
     }
 
-    // The same tooltip opened for another status.
     internal static void Forget(Tooltip_Status tooltip)
     {
         if (open != null && tooltip != null && open.Pointer == tooltip.Pointer) ResetLifecycle();

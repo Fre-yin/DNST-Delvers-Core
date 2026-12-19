@@ -2,18 +2,9 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// (Frieren fell 9/10 after 20.5 s): the shield pulls attackers off the healer
-// and off any party member below GroupAiReachRules.CounterShare, the healer first. Guardian's Taunt (self, Manhattan
-// radius from the skill data) when an attacker is in its reach and that attacker's time limit is over; otherwise the
-// shield's own attack turns to the attacker at once, or from another attacker of the victim once the picked one stood
-// CounterHoldSeconds on it. Shield Up at low health and
-// the boss taunt stay before it (GroupAiPolicy.Shield); a player's order on the shield goes first.
-// An attacker whose taunt would end at once (its healer fell hard, GroupAiBandits.TauntWouldBreak) counts as out of the
-// taunt's reach, so with none left the shield turns its attack instead.
 internal static class GroupAiCounterTank
 {
     internal const string TauntSkill = "SKILL_GuardiansTaunt";
-    // attacker guid -> game time of the last counter taunt; victim|attacker -> since when the attacker stands on it.
     private static readonly Dictionary<string, float> lastTaunt = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, float> onVictimSince = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
@@ -25,13 +16,10 @@ internal static class GroupAiCounterTank
         lastLogged.Clear();
     }
 
-    // healerFirst (a, Frieren fell with only 1-2 counter taunts in her last 10 s): the call before
-    // the boss taunt, for the party's healer only; the healer is taunted for at once, without the time limit.
     internal static GroupAiPolicy.Choice Choose(GroupAiSituation s, bool healerFirst = false)
     {
         if (s == null || s.Enemies.Count == 0 || GroupAiStance.PlayerQuiet(s.Guid)) return null;
         var now = GameClock.Now;
-        // Who each enemy attacks right now (its combat target).
         var attackers = new Dictionary<string, List<GroupAiSituation.Figure>>(StringComparer.Ordinal);
         foreach (var enemy in s.Enemies)
         {
@@ -63,7 +51,6 @@ internal static class GroupAiCounterTank
             var held = now - onVictimSince[victim + "|" + attacker.Guid];
             var inReach = taunt != null && Manhattan(s.Self.Position, attacker.Position) <= reach && !GroupAiBandits.TauntWouldBreak(attacker.Unit);
             var due = GroupAiReachRules.CounterDue(victim == healer, lastTaunt.TryGetValue(attacker.Guid, out var at), now, at, seconds);
-            // A tauntable attacker first, then the one longest on the victim.
             var better = pick == null || (inReach && due && !tauntable) || ((inReach && due) == tauntable && held > pickHeld);
             if (!better) continue;
             pick = attacker;
@@ -87,17 +74,24 @@ internal static class GroupAiCounterTank
         return null;
     }
 
-    // A tank by the player's role taunts as soon as a foe attacks a member with the role damage or support
-    // (its combat target is that member, or it hit it within GroupAiPartyHits.WindowSeconds), before the player's priority casts and
-    // without the time limit per attacker; the taunt's own cooldown paces it. The lowest such member first. With no attacker of it
-    // in the taunt's reach, outOfReach is the nearest one, for the tank to gather (GroupAiRoleMoves).
-    internal static GroupAiPolicy.Choice Guard(GroupAiSituation s, out GroupAiSituation.Figure outOfReach, out string victim)
+    internal static GroupAiPolicy.Choice Guard(GroupAiSituation s, out GroupAiSituation.Figure outOfReach, out string victim,
+        out string why)
     {
         outOfReach = null;
         victim = null;
-        if (s == null || s.Enemies.Count == 0 || GroupAiStance.PlayerQuiet(s.Guid)) return null;
+        why = "no-foe";
+        if (s == null || s.Enemies.Count == 0) return null;
+        why = "player-order";
+        if (GroupAiStance.PlayerQuiet(s.Guid)) return null;
         var taunt = s.Find(TauntSkill);
-        if (taunt?.Data == null || !taunt.Free) return null;
+        var provoke = s.Find(GroupAiRoleRules.ProvokeSkill);
+        var hasArea = taunt?.Data != null;
+        var hasSingle = provoke?.Data != null;
+        var hasTaunt = hasArea || hasSingle;
+        var areaFree = hasArea && taunt.Free;
+        var singleFree = hasSingle && provoke.Free;
+        why = "taunt-cooldown";
+        if (GroupAiRoleRules.TauntsCooling(hasArea, areaFree, hasSingle, singleFree)) return null;
         var attackers = new Dictionary<string, List<GroupAiSituation.Figure>>(StringComparer.Ordinal);
         var allies = new List<(string Guid, TacticalRole Role, float Share, int Attackers)>();
         foreach (var ally in s.Allies)
@@ -112,27 +106,61 @@ internal static class GroupAiCounterTank
             allies.Add((ally.Guid, GroupAiRoles.PlayerOf(ally.Guid), ally.Share, on.Count));
         }
         victim = GroupAiRoleRules.GuardVictim(allies);
+        why = "no-victim";
         if (victim == null) return null;
-        var reach = GroupAiReachRules.TauntReach(taunt.Data.AreaRadius);
+        why = "";
+        if (!hasTaunt)
+        {
+            foreach (var attacker in attackers[victim])
+                if (outOfReach == null || Manhattan(s.Self.Position, attacker.Position) < Manhattan(s.Self.Position, outOfReach.Position)) outOfReach = attacker;
+            return null;
+        }
+        var reach = hasArea ? GroupAiReachRules.TauntReach(taunt.Data.AreaRadius) : 0;
+        var range = hasSingle ? Math.Max(1, provoke.Data.Range) : 0;
         GroupAiSituation.Figure inReach = null;
+        GroupAiSituation.Figure inRange = null;
         foreach (var attacker in attackers[victim])
         {
             if (GroupAiBandits.TauntWouldBreak(attacker.Unit)) continue;
             var distance = Manhattan(s.Self.Position, attacker.Position);
-            if (distance <= reach) inReach ??= attacker;
-            else if (outOfReach == null || distance < Manhattan(s.Self.Position, outOfReach.Position)) outOfReach = attacker;
+            var areaReaches = areaFree && distance <= reach;
+            // Provoke's range as the game measures a skill's range: the larger of the two axes (GroupAiSituation.Figure.Distance).
+            var singleReaches = singleFree && attacker.Distance <= range;
+            if (areaReaches) inReach ??= attacker;
+            if (singleReaches && (inRange == null || attacker.Distance < inRange.Distance)) inRange = attacker;
+            if (!areaReaches && !singleReaches && (outOfReach == null || distance < Manhattan(s.Self.Position, outOfReach.Position)))
+                outOfReach = attacker;
         }
-        if (inReach == null) return null;
+        var pick = GroupAiRoleRules.GuardTaunt(areaFree, inReach != null, singleFree, inRange != null);
+        if (pick == GroupAiRoleRules.TankTaunt.None)
+        {
+            if (outOfReach == null) why = "taunt-breaks";
+            return null;
+        }
         outOfReach = null;
         var now = GameClock.Now;
+        var tick = CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
+        if (pick == GroupAiRoleRules.TankTaunt.Single)
+        {
+            lastTaunt[inRange.Guid] = now;
+            GroupAiPolicy.Log(GroupAiRoleRules.TankLine(s.Guid, "provoke", victim, inRange.Guid, null, tick));
+            return new GroupAiPolicy.Choice { Skill = provoke.Key, Target = inRange.Unit.Cast<IEntity>(), Rule = "tank-guard-provoke" };
+        }
         foreach (var attacker in attackers[victim])
             if (Manhattan(s.Self.Position, attacker.Position) <= reach) lastTaunt[attacker.Guid] = now;
-        GroupAiPolicy.Log(GroupAiRoleRules.TankLine(s.Guid, "taunt", victim, inReach.Guid, null, CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0));
+        GroupAiPolicy.Log(GroupAiRoleRules.TankLine(s.Guid, "taunt", victim, inReach.Guid, null, tick));
         return new GroupAiPolicy.Choice { Skill = taunt.Key, Target = null, Rule = "tank-guard-taunt" };
     }
 
-    // Guardian's Taunt from the damage path is skipped when every foe in its reach would
-    // break it at once (GroupAiBandits.TauntWouldBreak); with no foe in reach the old rule stays.
+    internal static int GatherReach(GroupAiSituation s)
+    {
+        var taunt = s.Find(TauntSkill);
+        var provoke = s.Find(GroupAiRoleRules.ProvokeSkill);
+        if (taunt?.Data == null && provoke?.Data == null) return 0;
+        return GroupAiRoleRules.GatherReach(taunt?.Data != null && taunt.Free, taunt?.Data?.AreaRadius ?? 0,
+            provoke?.Data != null && provoke.Free, provoke?.Data?.Range ?? 0);
+    }
+
     internal static bool TauntWasted(GroupAiSituation s, string skill, SkillTableData data)
     {
         if (skill != TauntSkill || data == null) return false;
@@ -147,7 +175,6 @@ internal static class GroupAiCounterTank
         return GroupAiReachRules.TauntWasted(inReach, breaking);
     }
 
-    // Stamps when each attacker began on its target; drops pairs no longer seen.
     private static void ForgetGone(Dictionary<string, List<GroupAiSituation.Figure>> attackers, float now)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -166,11 +193,9 @@ internal static class GroupAiCounterTank
 
     private static int Manhattan(Vector2Int a, Vector2Int b) => Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y);
 
-    // Whether the shield's Guardian's Taunt reaches the cell (GroupAiReachRules.InTauntReach).
     internal static bool Reaches(GroupAiSituation s, Vector2Int at, SkillTableData data)
         => data != null && GroupAiReachRules.InTauntReach(Manhattan(s.Self.Position, at), data.AreaRadius);
 
-    // One line per change of victim, attacker or action.
     private static void Note(GroupAiSituation s, string victim, string attacker, string action, string reason, string why)
     {
         var key = victim + "|" + attacker + "|" + action + "|" + why;

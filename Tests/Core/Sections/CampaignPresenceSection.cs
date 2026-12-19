@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Campaign presence markers and the campaign GUID for addons.
 internal static class CampaignPresenceSection
 {
     internal static void Run()
@@ -73,7 +72,6 @@ internal static class CampaignPresenceSection
 
     static void CampaignGuidText()
     {
-        // (field test Antrag 4): the loaded campaign's GUID for addons, null outside a campaign.
         var campaign = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
         Check(CampaignGuidRules.Text(Guid.Empty) == null && CampaignGuidRules.Text(campaign) == "0f8fad5b-d9cb-469f-a165-70867728950e"
                 && CampaignGuidRules.ApiVersion == "1.9.0" && new Version(CampaignGuidRules.ApiVersion) > new Version("1.8.0"),

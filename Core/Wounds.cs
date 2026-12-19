@@ -3,24 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bleeding wound of combat Apocalypse in game (rules: WoundRules). Also on other campaigns as the option "wounds"
-// (ApocalypseRules); without the rule a
-// load closes the wounds still in the data.
-// - Every stack of the game's bleeding on a party member adds to the wound (WoundHitPatch); the
-//   buffer lives in Core's save data (CoreSaveData), so a load without Core loses nothing.
-// - Core's clock drains the buffer in game time (ticks, so pause and speed count): the body first,
-//   the head once the body is empty (WoundRules.DrainsHead).
-// - The drain goes past the shield, as the game's bleeding does: the game's bleeding hits with OnlyHealth, and a hit wears shields down
-//   only without OnlyHealth; the wound takes health straight from HealthBody and HealthHead (DrainOne).
-// - Heals on the body, and the head's regeneration while the wound bleeds there, are changed in
-//   StatusApplier.Apply (WoundHealPatch).
-// - The effect in the bar shows the stage with the stacks as its count; it never reaches the game's
-//   part of a save (CoreSaveEffects) and comes back after loading.
-// - A revive with the scroll (ReviveService), a rescue from near-death (CheckRescues) and the game's
-//   first aid kit or black serum (WoundAidPatches) close the wound and take the game's bleeding with
-//   it (ClearAll; a rescue did not before).
-// - The wound shows on the body as Core's drawn body blood alone, on the ground as pools and a sparse trail
-//   (WoundFx, WoundBodyArt).
 internal static class Wounds
 {
     internal const string BleedingKey = "AFFECTER_Bleeding";
@@ -33,24 +15,19 @@ internal static class Wounds
 
     private static readonly HashSet<Guid> open = new();
     private static readonly Dictionary<Guid, double> carry = new();
-    // Health the wound has drained since it opened, all and from the head; read by the tests.
     private static readonly Dictionary<Guid, double> drainedTotal = new();
     private static readonly Dictionary<Guid, double> drainedHead = new();
     private static readonly HashSet<Guid> dirty = new();
     private static readonly Dictionary<Guid, float> lastDrainLog = new();
     private static readonly Dictionary<Guid, long> lastJumpTick = new();
     private static readonly Dictionary<Guid, double> forcedRoll = new();
-    // The open wounds that drained in this tick, for WoundFx.EndTick.
     private static readonly HashSet<Guid> ticked = new();
     private static long lastTick = -1;
 
-    // Units at near-death in the last tick; one that left it alive was rescued (CheckRescues).
     private const string SevereDamageKey = "AFFECTER_SevereDamage";
     private static readonly HashSet<Guid> nearDeath = new();
     private static readonly HashSet<Guid> nearDeathNow = new();
 
-    // The weaker heals of a wound, summed per unit and tick into one log line (FlushHealCuts), at
-    // most HealCutLogCap lines a campaign.
     private const int HealCutLogCap = 5000;
     private static readonly Dictionary<Guid, HealCut> healCuts = new();
     private static int healCutLines;
@@ -58,7 +35,6 @@ internal static class Wounds
     private sealed class HealCut
     {
         internal WoundRules.Stage Stage;
-        // The last heal's factor in the tick (variant B: it falls with the buffer on a lethal wound).
         internal double Factor;
         internal double Before;
         internal double After;
@@ -93,8 +69,6 @@ internal static class Wounds
         WoundFx.ResetCampaign();
     }
 
-    // A save was applied or a campaign started: the open wounds come from Core's data, and their
-    // effects are put back with the next tick. Without the rule they close at once.
     internal static void OnLoaded()
     {
         ResetCampaign();
@@ -133,7 +107,6 @@ internal static class Wounds
 
     internal static WoundRules.Stage Stage(Guid unit) => StageAt(unit, Buffer(unit));
 
-    // The stage a buffer has for this unit (set C: against its whole health, remembered from the last time Core saw it).
     internal static WoundRules.Stage StageAt(Guid unit, double buffer)
         => WoundRules.StageOf(buffer, MaxLife(unit), CoreSaveStore.Current?.IsWoundFatal(unit) == true);
 
@@ -151,8 +124,6 @@ internal static class Wounds
         return MaxLife(guid);
     }
 
-    // ---- changes ----
-
     // Bleeding stacks landed on a party member (WoundHitPatch); only where wounds exist. The
     // game's stacks count first, then the roll (WoundRules.RollOf); the attacker decides the elite
     // chances.
@@ -169,7 +140,6 @@ internal static class Wounds
         if (roll == WoundRules.Roll.Jump) lastJumpTick[guid] = tick;
         var after = WoundRules.AfterRoll(landed, roll, max);
         Set(guid, after, "hit");
-        // The lethal check and the taking-in of the game's stacks at the next game tick, not a second later.
         soon.Add(guid);
         if (roll == WoundRules.Roll.None) return;
         DelversHost.Info($"CORE_WOUND_ROLL unit={guid:D} roll={WoundRules.Describe(roll)} stacks={WoundRules.Stacks(landed)}->{WoundRules.Stacks(after)}"
@@ -189,8 +159,6 @@ internal static class Wounds
         return affecters != null && (affecters.Has(BossKey) || affecters.Has(EliteKey));
     }
 
-    // Test hook (DelversCoreRuntime.SetWoundRollForTest): the unit's next roll uses this value;
-    // null clears it and lifts the unit's jump cooldown.
     internal static void ForceRoll(Guid unit, double? value)
     {
         if (value is { } v) forcedRoll[unit] = v;
@@ -213,7 +181,6 @@ internal static class Wounds
             drainedTotal[unit] = 0;
             drainedHead[unit] = 0;
         }
-        // The first wound from a hit explains itself once (FirstHints).
         if (before <= 0 && after > 0 && reason == "hit") FirstHints.Request(FirstHintText.Wounds);
         if (after > 0) open.Add(unit);
         else
@@ -258,10 +225,6 @@ internal static class Wounds
         DelversHost.Info($"CORE_WOUND_CLEARED source={source} unit={guid:D} stacks={WoundRules.Stacks(buffer)}->0 bleeding={bleeding}->0");
     }
 
-    // A unit died (WoundDeathPatch) or lies dead in a loaded save (OnLoaded): its bleeding ends, so the corpse shows none.
-    // The game's bleeding stacks go on every unit, Core puts them on foes too (BossEffects,
-    // EnemyAbilities); on a party member also Core's buffer with its lethal mark and the stage effect in the bar. A revive
-    // starts without a wound, as the scroll's ClearAll did before; nothing of the wound is needed to revive.
     internal static void OnDeath(MapType map, UnitEntity unit, string source)
     {
         var affecters = CoreGame.Affecters(unit);
@@ -300,7 +263,6 @@ internal static class Wounds
         var kind = WoundRules.KindOf(from, execution, CoreGame.Affecters(unit)?.Has(PortalHealKey) == true);
         var current = CoreGame.Stat(unit, StatType.HealthBody);
         var max = CoreGame.Stat(unit, StatType.MaxHealthBody);
-        // Variant B: on a lethal wound the factor falls with the buffer over the whole health (WoundRules.FatalFactor).
         var wound = WoundRules.HealFactor(stage, buffer, MaxLife(guid));
         var factor = BossEffectRules.EasedHealFactor(wound, staffEased && kind == WoundRules.HealKind.Sourced);
         if (factor != wound)
@@ -313,13 +275,11 @@ internal static class Wounds
         return (float)heal;
     }
 
-    // At most this many CORE_WOUND_HEAL lines per campaign; regeneration once per unit every RegenLogSeconds.
     private const int HealLogCap = 3000;
     private const float RegenLogSeconds = 10f;
     private static int healLines;
     private static readonly Dictionary<Guid, float> regenLogged = new();
 
-    // The head of a wounded unit stops regenerating while its body drains (WoundHealPatch).
     internal static void LogHeadBlocked(UnitEntity unit, float amount)
     {
         var guid = CoreGame.GuidOf(unit);
@@ -371,8 +331,6 @@ internal static class Wounds
         cut.Heals++;
     }
 
-    // One line per healed unit and tick: the heals, what the wound let through and what went into
-    // the buffer.
     private static void FlushHealCuts()
     {
         if (healCuts.Count == 0) return;
@@ -401,16 +359,10 @@ internal static class Wounds
         DelversHost.Info(FormattableString.Invariant($"CORE_WOUND_FATAL_RECOVERY unit={guid:D} added={added:0.0} buffer={buffer:0.0} life={life:0.0}"));
     }
 
-    // A heal without a source on the head (WoundHealPatch): its regeneration stops while the wound
-    // bleeds at the head (WoundRules.BlocksHeadRegeneration).
     internal static bool BlocksHeadRegeneration(UnitEntity unit)
         => WoundRules.BlocksHeadRegeneration(Stage(CoreGame.GuidOf(unit)), CoreGame.Stat(unit, StatType.HealthBody),
             CoreGame.Stat(unit, StatType.HealthHead), CoreGame.Affecters(unit)?.Has(PortalHealKey) == true);
 
-    // ---- clock ----
-
-    // Once a second from Core's clock: drain in game time, keep the effects in step and look for
-    // rescues.
     internal static void Tick()
     {
         var data = CoreSaveStore.Current;
@@ -424,7 +376,6 @@ internal static class Wounds
         FlushHealCuts();
         if (open.Count > 0 || dirty.Count > 0)
         {
-            // A big jump means a load or a long pause of Core's clock, not bleeding time.
             if (seconds > 60) seconds = 0;
             foreach (var pair in maps)
             {
@@ -436,18 +387,13 @@ internal static class Wounds
                     var guid = CoreGame.GuidOf(unit);
                     if (open.Contains(guid))
                     {
-                        // A unit Core sees for the first time after a load: its effect follows the stage of its own health.
                         if (MaxLife(guid) == 0) dirty.Add(guid);
                         SeeMaxLife(unit, guid);
                         var drained = DrainOne(pair.Key, unit, guid, seconds);
                         CheckFatal(pair.Key, unit, guid);
                         if (open.Contains(guid)) ticked.Add(guid);
-                        // The effects are view only; a failure must not stop the drain.
                         try
                         {
-                            // Lying is every unconscious unit (the game's category,
-                            // as the bandits see the fallen, GroupAiBandits.IsDowned) or one with AFFECTER_Deadly; before only Deadly, so a
-                            // fallen unit kept the drawn body blood, which tipped over with it, and got no pools on the ground.
                             var lying = WoundRules.IsLying(CoreGame.Affecters(unit)?.Has(ReviveSnapshots.DeadlyKey) == true, GroupAiBandits.IsDowned(unit));
                             WoundFx.OnTick(pair.Key, pair.Value, unit, guid, Stage(guid), lying, seconds, drained, tick);
                         }
@@ -464,8 +410,6 @@ internal static class Wounds
         catch (Exception ex) { ApocalypseHooks.Report("wound-fx", ex); }
     }
 
-    // A party member that was at near-death (severe damage or deadly) in the last tick and is no
-    // longer, alive, was rescued: its wound and bleeding end (ClearAll).
     private static void CheckRescues()
     {
         var maps = CoreGame.Flow?._inMapDatas;
@@ -493,9 +437,6 @@ internal static class Wounds
         foreach (var guid in nearDeathNow) nearDeath.Add(guid);
     }
 
-    // Units hit or whose wound changed since the last game tick (GroupAiBanditTickPatch): the lethal check and the effect's
-    // count at once (x15 shown while Core counted 13), outside the game's own apply, inside which Hit and
-    // Heal run. Core's clock still checks every second.
     private static readonly HashSet<Guid> soon = new();
 
     internal static void OnGameTick()
@@ -527,8 +468,6 @@ internal static class Wounds
         soon.Clear();
     }
 
-    // Once per wound: heavy, the buffer at least the body's health, but not the whole health with the head
-    // (CORE_WOUND_FATAL event=wait body= head=), so a test sees why it is not lethal yet.
     private static readonly HashSet<Guid> waitLogged = new();
 
     // The lethal wound (WoundRules.BecomesFatal): it begins when the buffer covers the health left (by default only from
@@ -556,8 +495,6 @@ internal static class Wounds
     {
         var data = CoreSaveStore.Current;
         var buffer = Buffer(guid);
-        // An open wound decides, not the option alone: a test campaign without the rule has wounds set by the test hook,
-        // and they drain the same (woundrise on a campaign with wounds=false, buffer 136 over life 105.6, no).
         if (data == null || !(buffer > 0)) return;
         var affecters = CoreGame.Affecters(unit);
         var bleeding = affecters != null && affecters.Has(BleedingKey) ? affecters.GetStack(BleedingKey) : 0;
@@ -594,7 +531,6 @@ internal static class Wounds
     private static void RemoveBleeding(MapType map, UnitEntity unit, int stacks)
         => CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), BleedingKey, -stacks, 0f, false, null).Cast<IApplyData>());
 
-    // The effect in the bar at once instead of with the next tick (a bandage, ClearAll).
     internal static void SyncNow(UnitEntity unit)
     {
         var guid = CoreGame.GuidOf(unit);
@@ -603,7 +539,6 @@ internal static class Wounds
         SyncEffect(map, unit, guid);
     }
 
-    // The drained points of this call (0 until the next point is due).
     private static int DrainOne(MapType map, UnitEntity unit, Guid guid, double seconds)
     {
         var buffer = Buffer(guid);
@@ -622,7 +557,6 @@ internal static class Wounds
         return points;
     }
 
-    // The effect of the stage, with the stacks as its count; the other stages removed.
     private static void SyncEffect(MapType map, UnitEntity unit, Guid guid)
     {
         var affecters = CoreGame.Affecters(unit);
@@ -651,9 +585,6 @@ internal static class Wounds
     internal static bool IsWoundEffect(string key)
         => key == WoundText.LightKey || key == WoundText.DeepKey || key == WoundText.HeavyKey || key == WoundText.FatalKey;
 
-    // ---- reading ----
-
-    // For tests: "stage=deep stacks=15 buffer=150.0 drained=40 head=0" or "none".
     internal static string Status(Guid unit)
     {
         var buffer = Buffer(unit);
@@ -667,7 +598,6 @@ internal static class Wounds
 
     internal static double DrainedTotal(Guid unit) => drainedTotal.TryGetValue(unit, out var total) ? total : 0;
 
-    // The line under the health bar's tooltip; null without a wound.
     internal static string StatusLine(UnitEntity unit)
     {
         if (unit == null || !AnyOpen) return null;
@@ -682,8 +612,6 @@ internal static class Wounds
 
     internal static bool IsPlayer(UnitEntity unit) => CoreGame.TryMapOfPartyMember(unit, out _);
 
-    // A closing wound names the health it drained since it opened, all and from the head
-    // ("reason=closed drained=<HP> head=<HP>").
     private static void Log(Guid unit, double buffer, string reason, string cause)
     {
         var stacks = WoundRules.Stacks(buffer);

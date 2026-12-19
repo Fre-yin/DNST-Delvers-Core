@@ -14,13 +14,6 @@ using IExecutionData = Il2CppRefactor.Combat.IExecutionData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of GroupAiLowRules: the damage and heals each party member and Core bandit took, kept for the window, from the
-// damage hook Core already has (GroupAiBanditDamagePatch), and per figure and line until when its buffer holds. The sites ask
-// Share(unit, share, line) instead of comparing the share itself: the real share, or just under the line while the figure
-// counts as below by look ahead or buffer. A site that moves the line for a figure (a bandit's seed line) passes it as own, and
-// every site of that line must pass the same one: the buffer is kept per figure and line, not per threshold. CORE_AI_LOW per change of a figure's state on a line, capped. Every KeepSeconds a hit
-// lets the figures go that are dead or gone and took nothing for KeepSeconds (dead bandits kept their entries
-// until the next campaign).
 internal static class GroupAiLow
 {
     private const int ChangeCap = 64;
@@ -33,7 +26,6 @@ internal static class GroupAiLow
     private static int lines;
     private static float nextSweep;
 
-    // At the start of a campaign and on every change of Core's settings (GroupAiPolicy.ResetCampaign).
     internal static void Reset()
     {
         changes.Clear();
@@ -89,8 +81,6 @@ internal static class GroupAiLow
             if (gone.Contains(state.Unit) && states[state].HoldUntil <= now) states.Remove(state);
     }
 
-    // The share a site compares with the line: the real one, or just under the line while the figure counts as below by look ahead
-    // or buffer (GroupAiLowRules.Adjusted). own: the line the site really uses when it moves the setting (a bandit's courage).
     internal static float Share(UnitEntity unit, float share, LowLine line, float? own = null)
     {
         if (unit == null) return share;

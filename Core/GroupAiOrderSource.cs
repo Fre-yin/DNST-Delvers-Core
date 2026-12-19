@@ -13,17 +13,6 @@ using MoveOrder = Il2CppRefactor.Control.MoveOrder;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe (yet up to
-// 29 MoveTasks with source=player followed): which of the game's input paths a player's direct order came through. Only
-// watches: while one of the senders runs, its name is the context (nested ones joined by '>'); a DirectOrderRequested the
-// game enqueues then (TickFlowHandler.EnqueueEvent) is tagged by its task, and TaskSystem.DirectOrder writes the tag as
-// via= into CORE_AI_ORDER (GroupAiDirectOrderPatch). Senders: DefaultCommand.Click (the right
-// click's entry, with shift it calls MoveOrder.TryMove; DefaultMode.RightClickInteraction holds the same body built in), DefaultCommand.RightClick → CommandFlow.Move → FormationMoveOrder.TryOrder, MoveOrder.Near
-// (InteractionRunner), PlayerControlEventHandler.OnEvent(ContinueWaypointRequested). Nothing is changed or blocked.
-// DIAGNOSTIC: it runs only while the group AI is on and the probe group probes.commands is on in Core's
-// settings (CoreProbeRules; off by default, and then the eight classes below are not patched at all, CoreProbes), is capped, and after
-// the finding it stays, shrinks or goes. A player's order in the AI does not depend on it: GroupAiDirectOrderPatch passes the order
-// on to GroupAiStance.NotePlayerOrder either way, and without the group Take finds no tag, so via= reads "-".
 internal static class GroupAiOrderSource
 {
     private const int TagCap = 256;
@@ -56,7 +45,6 @@ internal static class GroupAiOrderSource
         if (context.Count > 0) context.RemoveAt(context.Count - 1);
     }
 
-    // A DirectOrderRequested enqueued inside a sender: its task carries the path until DirectOrder takes it.
     internal static void NoteEnqueued(IEventData data)
     {
         if (context.Count == 0 || !Active) return;

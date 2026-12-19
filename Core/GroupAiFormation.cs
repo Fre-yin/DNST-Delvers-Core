@@ -22,73 +22,25 @@ using IdleTask = Il2CppRefactor.Task.IdleTask;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The tactical formation in the dungeon, the group AI's part (GroupAiFormationRules). Every LookSeconds of game time, with a
-// formation saved for the expedition (TacticalFormation.TryGet), the formation turns with the leader's walk
-// (TacticalFormationRules.Next) and each member's place is found on the map (TacticalFormationRules.Place, a cell the game can
-// walk on). A member not waiting for orders (GroupAiFormationRules.OpenToFollow; auto attack off follows too) and no player's order of the last
-// seconds (GroupAiStance.PlayerQuiet) is sent there with the group AI's move order (GroupAiZones.OrderMove): out of combat to
-// follow, at a fight's start at once, in the fight back again once nothing has attacked it for ReturnQuietSeconds: an enemy's damage
-// execution on it, hit or not (missed, dodged, blocked, taken by a shield; GroupAiPartyHits passes every one on), or a fighting
-// enemy with it as its target, read once per look. In the fight a held
-// member strikes only what is in reach of its place: its target choice prefers a foe in reach (GroupAiDecideTargetPatch calls
-// Retarget, only with the full group AI) and the game's move toward a target out of reach is cancelled (GroupAiFormationHoldPatch).
-// (Tac is only a simple version that improves the AI a little): the formation runs without the full
-// group AI too and on every difficulty; then it only follows, takes the places and holds them, and the game picks the targets.
-// A member whose formation the player switched off (TacticalFormation.IsOn) takes no part: its place stays empty, its cell taken.
-// The player's orders go first: a group's order moves the places, a member's own walk is never
-// cut, and while a member's attack order stands (GroupAiChase.HasOrder) the formation neither holds nor fetches it back; on a
-// foe out of reach it is placed by hand (NoteClicks). The rules of the look are in GroupAiFormationRules (reach, goal, hands,
-// constants); OnGameTick reads the game and sends the members to their places (SendToPlaces). CORE_AI_FORMATION per order.
 internal static class GroupAiFormation
 {
     private static float nextLook;
     private static TacticalFormationRules.Turn turn = new(TacticalFormationRules.Facing.North);
     private static Vector2Int? lastLeader;
-    // The leader's walk since it last stood (GroupAiFormationRules.Track), so the game's path wiggling between neighbouring cells
-    // does not reset it (a walk south of (1,-2), (-1,-1), (0,-2) kept facing north).
     private static GroupAiFormationRules.Walk walk;
     // The leader's cells since it last stood (StillLooks), for the direction where it stops (TacticalFormationRules.StopFacing).
     private static readonly List<(int X, int Y)> trail = new();
-    // A sliding window of GroupAiFormationRules.TrailCap cells.
-    // The player's move orders (the player's order goes first, the formation is kept, the player moves the
-    // formation). Nothing of it is saved; it resets with ordered.
-    //   leaderGoal: the cell a group's order sends the leader to, and the direction there; while the leader walks there, the places
-    //     stand around it. An order for the leader alone sets none: the others follow as before.
-    //   planned: the cells a group's order gave its members (TacticalFormationMove), taken as their orders; groupOrdered: members
-    //     whose last player's order was the group's, so they need no quiet.
-    //   anchors: members moved without the leader to a click outside the grid stand there, as if the leader stood at the click,
-    //     while the leader stays outside the grid around it (while the leader stays and moves outside the tac
-    //     grid, the others do not move); one per member, a group's order with the leader clears
-    //     them all.
-    //   placedByHand (the formation breaks only where the player moves one member away alone in a fight):
-    //     a member with its formation on given a move order alone in a fight, or a click on a foe out of its reach (always a fight),
-    //     stays where it goes until the player moves it with a group or the fight ends; then it returns after StanceQuietSeconds
-    //     (handQuiet). A click on a foe in reach breaks nothing; an order only for the leader lets nobody go.
     private static (int X, int Y)? leaderGoal;
     private static TacticalFormationRules.Facing? goalFacing;
-    // Where the leader stood when it got the goal, and when: the goal holds until it reaches it or stops after moving, and goes
-    // after GroupAiFormationRules.GoalWaitSeconds when it never moved (GoalDone).
     private static (int X, int Y) goalFrom;
     private static float goalSetAt;
-    // The corner, step 1 (the group goes round a corner and stands at the goal right after the last stretch,
-    // without catching up afterwards): after a group's
-    // order with the leader the next looks read the leader's path once the game has it (MoveSystem.GetPath, only read) and take the
-    // way of its last stretch to the goal (TacticalFormationRules.StopFacing); behind a corner that differs from the straight line,
-    // and the members are sent once to the places turned that way, so the formation does not turn again at the goal.
     private static bool pathPending;
     private static int pathLooks;
-    // The map of the last look: the cells above belong to it (NewMap).
     private static IntPtr lastMap;
     private static Guid lastLeaderGuid;
     private static readonly Dictionary<Guid, ((int X, int Y) Cell, float At)> planned = new();
-    // Since when a member placed by hand has stood without a fight (GroupAiFormationRules.IdleHandRelease).
     private static readonly Dictionary<Guid, float> handNoFight = new();
-    // The foe each member placed by a click was sent at: GroupAiStance lets the game's forced target go after its quiet, so
-    // the forced target is no sign the foe is gone (let go as foe-gone 3 s after the click, the foe alive).
     private static readonly Dictionary<Guid, Guid> handFoe = new();
-    // Shift waypoints (with Tac on, a waypoint walk is a walk in formation): the cells the game queued as a member's waypoints
-    // (TacticalFormationMove, WayPointContainer.AddWayPoint), and the members walking them. Such an order is a run in formation,
-    // never placed by hand, without the quiet; the formation takes its places again after the last waypoint.
     private static readonly Dictionary<Guid, HashSet<(int X, int Y)>> waypointCells = new();
     private static readonly HashSet<Guid> waypointRun = new();
     private static readonly HashSet<Guid> groupOrdered = new();
@@ -97,44 +49,26 @@ internal static class GroupAiFormation
     private static readonly Dictionary<Guid, float> handQuiet = new();
     private static readonly Dictionary<Guid, string> lastOrdered = new();
     private static bool fight;
-    // In a fight the places stay around the cell and the way the leader had when it began (in a fight the
-    // formation does not move along). The leader's own steps leave them where they are: the game's, a dodge, a tank gathering, a
-    // damage dealer gone to the foes. Only a player's order moves them with it (a group's order, an order or the waypoints of the
-    // leader), and they stay where that walk ends. After the fight the places take their bearings from the leader again.
     private static ((int X, int Y) Cell, TacticalFormationRules.Facing Facing)? fightAnchor;
-    // The cell of the player's last order for the leader alone (OnPlayerOrder), while its move runs.
     private static (int X, int Y)? leaderOrder;
-    // The cell of a member's own single order from the player while its walk runs: the player's order goes first and is never cut
-    // (a member sent to a bridge was called back after 3 s,
-    // CORE_AI_FORMATION_PULLED). The quiet of StanceQuietSeconds starts only when that walk ends, on arrival or when it breaks off
-    // (handQuiet). A group's order or waypoints clear it.
-    // With the time of the order: it counts from then on, before the game's brain has taken the task (PlanSeconds, as the leader's).
     private static readonly Dictionary<Guid, ((int X, int Y) Cell, float At)> memberOrders = new();
     private static float leaderOrderAt;
     private static readonly Dictionary<Guid, (int X, int Y)> ordered = new();
     private static readonly Dictionary<Guid, float> orderedAt = new();
-    // The place aside a member was sent to while its slot was taken, with the anchor and direction it was placed by (HoldAside).
     private static readonly Dictionary<Guid, ((int X, int Y) Anchor, TacticalFormationRules.Facing Facing, (int X, int Y) Place)> asides = new();
-    // Where each member stood when its last order went out, and how many orders in a row ended there without a step.
     private static readonly Dictionary<Guid, (int X, int Y)> orderedFrom = new();
     private static readonly Dictionary<Guid, int> unmoved = new();
     private static readonly Dictionary<Guid, float> lastHit = new();
     private static readonly HashSet<Guid> held = new();
-    // The leader and every member with a place in the formation that applies now; idle members of it stay put (StaysStill).
     private static readonly HashSet<Guid> members = new();
     private static readonly HashSet<Guid> idleLogged = new();
     private static readonly HashSet<Guid> freeLogged = new();
-    // The last CORE_AI_FORMATION_SKIP reason per member (NoteSkip), and the lines written.
     private static readonly Dictionary<Guid, string> skipped = new();
-    // The player's ordered tasks that are no plain walk, per member: the task, its type name and the order's moment (busy).
     private static readonly Dictionary<Guid, (IntPtr Task, string Type, float At)> busy = new();
     private static int skipLines;
     private const int SkipLogCap = 200;
 
-    // A formation applies on the dungeon map (last look); the player's orders are then watched even without the group AI.
     internal static bool Active { get; private set; }
-    // The player's roles of the formation that applies, the leader, the cell the places stand around and each
-    // member's place, as of the last look (GroupAiRoles.PlayerOf, GroupAiRoleMoves, the support's seed).
     private static Dictionary<Guid, TacticalRole> roles = new();
     private static readonly Dictionary<Guid, (int X, int Y)> lastPlaces = new();
     internal static Guid Leader => lastLeaderGuid;
@@ -187,8 +121,6 @@ internal static class GroupAiFormation
         skipLines = 0;
     }
 
-    // A new map (the next floor): the anchors, the leader's goal and its walk are cells of the last map and go; a look on the
-    // same map again (back from the base) keeps them.
     private static void NewMap(IntPtr map)
     {
         if (map == lastMap) return;
@@ -211,12 +143,12 @@ internal static class GroupAiFormation
         var now = GameClock.Now;
         if (now < nextLook) return;
         nextLook = now + GroupAiFormationRules.LookSeconds;
+        GroupAiFormationIdleActionPatch.LiftReleased();
         held.Clear();
         members.Clear();
         lastPlaces.Clear();
         Active = false;
         TacticalFormationTempo.BeginLook();
-        // The comfort option tactical formation (QolText) off: no follow, no hold, no idle block; saved formations stay.
         if (!CoreSettings.TacticalEnabled || !TacticalFormation.InDungeon)
         {
             GroupAiSummonWalk.Forget();
@@ -237,20 +169,10 @@ internal static class GroupAiFormation
         var inMap = CoreGame.InMap;
         if (leader == null || inMap == null) return;
         NewMap(inMap.Pointer);
-        // The crown holds too: the whole group waits for the player's input and strikes what comes into reach (the leader walked
-        // toward foes still out of reach and the others followed).
-        // A leading tank out gathering is not held, and the formation neither turns nor follows it (GroupAiRoleMoves); in a fight it
-        // follows only a player's order of the leader (fightAnchor).
         var gatherFrom = GroupAiRoleMoves.LeaderAnchor(leaderGuid);
         var playerLeads = PlayerLeads(leader, leaderGuid);
         var frozen = gatherFrom != null || (fightAnchor != null && !GroupAiFormationRules.PlacesFollow(fight, playerLeads));
         var at = CoreGame.Position(leader);
-        // Only a look on which the leader moved turns the formation: a walk of one cell a second shows a standstill every other
-        // look, and Next forgets a pending turn on a standstill (six cells south, still facing north).
-        // A single cell is no walk: the game's last correcting step at the goal turned the formation (north
-        // walk, facing southeast at the end).
-        // That one cell rule holds only on the way: where the leader stops, the formation faces the way it walked, a single cell
-        // too, once it stood StillLooks looks (StopTurn).
         if (!frozen)
         {
             var (track, moved) = GroupAiFormationRules.Track(walk, (at.x, at.y), lastLeader.HasValue ? (lastLeader.Value.x, lastLeader.Value.y) : null);
@@ -273,9 +195,6 @@ internal static class GroupAiFormation
         TacticalFormationTempo.Look(party, members, fight, Lying);
         GroupAiRoleMoves.Look(party, fight, now, LastHit);
         gatherFrom = GroupAiRoleMoves.LeaderAnchor(leaderGuid);
-        // The crown holds unless it is out for its role: gathering as a tank, or gone to the foes as a damage dealer (also a
-        // leader with the role damage goes after 3.5 s without a target; the places stay, fightAnchor).
-        // A leader staying in a seed is neither held nor sent roaming, as the members (GroupAiSeedStay).
         if (Keeps(leader) && gatherFrom == null && !GroupAiSeedStay.Staying(leader) && !RoamsNow(leader, leaderGuid, now))
             held.Add(leaderGuid);
         if (ended)
@@ -287,12 +206,8 @@ internal static class GroupAiFormation
         if (!fight) ReleaseIdleClicks(now);
         else handNoFight.Clear();
         DropAnchors(at);
-        // The leader's goal holds until it stands there or stood still StillLooks looks (GroupAiFormationRules.GoalDone).
         if (leaderGoal is { } reached && GroupAiFormationRules.GoalDone((at.x, at.y), reached, goalFrom, walk.Still, now - goalSetAt))
         {
-            // At the goal the formation keeps the way of the plan or of the leader's path: it is the direction where the leader
-            // stops, and the trail starts again, so no stop turn follows (the crown stood on its goal,
-            // the places fell back to the walk's direction for a look and turned again at the stop).
             if ((at.x, at.y) == reached && goalFacing is { } kept)
             {
                 turn = new TacticalFormationRules.Turn(kept);
@@ -310,18 +225,11 @@ internal static class GroupAiFormation
         var anchor = gatherFrom ?? fightAnchor?.Cell ?? follow;
         Center = anchor;
         var anchorFacing = fightAnchor?.Facing ?? followFacing;
-        // A fight's start sends every member to its place again, even where it was sent before.
         if (starts) ordered.Clear();
         if (fight) NoteTargeted(party, now);
-        // A cell a member that will move stands on counts as free: the game's movable check sees the member itself (two
-        // members went back and forth between neighbouring cells every look). A member that stays (waiting for
-        // orders, a player's order, its formation switched off) and the leader keep their cells taken; the leader's own cell
-        // counts as free while it walks to a group order's goal (the crown on its way through a
-        // member's place moved that place aside for a look, CORE_AI_FORMATION_SLOT_TAKEN by=leader).
         var standing = new HashSet<(int, int)>();
         foreach (var member in party)
             if (GroupAiFormationRules.FreesCell(CoreGame.GuidOf(member) == leaderGuid, Keeps(member), leaderGoal != null)) { var p = CoreGame.Position(member); standing.Add((p.x, p.y)); }
-        // A summon with a place walks to it (GroupAiSummonWalk), so its own cell does not push its place aside.
         foreach (var slot in slots)
             if (party.TrueForAll(member => CoreGame.GuidOf(member) != slot.Unit) && CoreGame.FindUnit(slot.Unit) is { IsDead: false } summon)
             {
@@ -333,8 +241,6 @@ internal static class GroupAiFormation
         HoldAsides(slots, places, anchor, anchorFacing, Walkable(standing, inMap), figures);
         for (var i = 0; i < slots.Count; i++)
             if (places[i] is { } spot) lastPlaces[slots[i].Unit] = spot;
-        // The summons on their places or beside the most hurt (GroupAiSummonWalk); out of a fight the water mages summon up to their most
-        // again, each only while it stands (GroupAiSummonRefill).
         GroupAiSummonWalk.Look(slots, places, party, fight);
         SummonControl.Tally(now);
         GroupAiSummonRefill.Look(party, fight,
@@ -342,9 +248,6 @@ internal static class GroupAiFormation
         SendToPlaces(party, slots, places, leader, anchor, anchorFacing, starts, now, inMap);
     }
 
-    // Each kept member of the formation to its place: held there, and sent with Core's move order when its place needs one
-    // (GroupAiFormationRules.Why, NeedsOrder); a member that did not move off its cell is stepped aside first. CORE_AI_FORMATION per
-    // order.
     private static void SendToPlaces(List<UnitEntity> party, IReadOnlyList<TacticalFormationRules.Slot> slots, (int X, int Y)?[] places,
         UnitEntity leader, (int X, int Y) anchor, TacticalFormationRules.Facing anchorFacing, bool starts, float now, IInMapDataSupplier inMap)
     {
@@ -353,8 +256,6 @@ internal static class GroupAiFormation
             var unit = party.Find(member => CoreGame.GuidOf(member) == slots[i].Unit);
             if (unit == null) continue;
             var guid = slots[i].Unit;
-            // A member staying in a seed is not sent to its place (GroupAiSeedStay); a tank out gathering or a damage dealer gone to
-            // the foes is neither held nor sent to its place (GroupAiRoleMoves).
             var skip = NotKept(unit) ?? (GroupAiSeedStay.Staying(unit) ? "seed" : null)
                 ?? (GroupAiRoleMoves.Out(guid) || RoamsNow(unit, guid, now) ? "role" : null);
             if (skip != null)
@@ -362,9 +263,6 @@ internal static class GroupAiFormation
                 NoteSkip(guid, skip);
                 continue;
             }
-            // Held whether or not a free cell was found for it this look, and already before the game counts the fight: the healer's
-            // swing and the ranged reach step act on foes in sight, which comes before the combat state (the
-            // healer stepped back at full health, members walked toward foes still more than 4 cells away).
             held.Add(guid);
             NoteSkip(guid, places[i] == null ? "noplace" : null);
             if (places[i] == null) continue;
@@ -390,8 +288,6 @@ internal static class GroupAiFormation
         }
     }
 
-    // A member sent to another cell than its slot names what took the slot: the goal itself, another member's place, the leader or a
-    // member standing on it, or the map. CORE_AI_FORMATION_SLOT_TAKEN, only with an order going out.
     private static void LogAside(Guid guid, TacticalFormationRules.Slot slot, (int X, int Y) anchor, TacticalFormationRules.Facing facing,
         (int X, int Y) place, (int X, int Y)?[] places, UnitEntity leader, List<UnitEntity> party)
     {
@@ -411,9 +307,6 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_SLOT_TAKEN unit={guid:D} slot={cell.X},{cell.Y} place={place.X},{place.Y} by={by} goal={(leaderGoal != null ? "on" : "off")} tick={Tick()}");
     }
 
-    // A cell a living unit stands on, of any side, except the cells of units that will move away (as Walkable): what blocks such a
-    // place is a figure, what blocks a place without one is the terrain (TacticalFormationRules.Place: terrain mirrors first, a figure
-    // takes the nearest free cell first). The units are read once, at the first question.
     internal static Func<int, int, bool> Figures(HashSet<(int, int)> leaving, IInMapDataSupplier inMap)
     {
         HashSet<(int, int)> cells = null;
@@ -444,9 +337,6 @@ internal static class GroupAiFormation
 
     private static long Tick() => CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
 
-    // A group's move order planned its members' cells (TacticalFormationMove): those are their orders now. With the leader in it the
-    // leader's goal and direction are the click and the plan's way, and every anchor goes. Without the leader a click outside the
-    // grid around the leader anchors the placed members there; a click inside it sets none, they stand around the leader.
     internal static void NotePlan(TacticalFormationMoveRules.Result plan, IReadOnlyDictionary<Guid, (int X, int Y)> cells, (int X, int Y) leaderAt)
     {
         if (plan == null) return;
@@ -482,15 +372,12 @@ internal static class GroupAiFormation
         if (anchors.Remove(unit)) GroupAiPolicy.Log($"CORE_AI_FORMATION_ANCHOR unit={unit:D} off reason={reason} tick={Tick()}");
     }
 
-    // The leader inside the grid around an anchor lets that anchor go: its members close up around the leader again.
     private static void DropAnchors(Vector2Int leaderAt)
     {
         foreach (var pair in anchors.ToList())
             if (!TacticalFormationMoveRules.OutsideGrid(pair.Value.Cell, (leaderAt.x, leaderAt.y))) DropAnchor(pair.Key, "leader");
     }
 
-    // A member around the leader's anchor whose slot is still taken keeps the place aside it was sent to (GroupAiFormationRules.HoldAside):
-    // open is walkable, without a figure and no other member's place this look.
     private static void HoldAsides(IReadOnlyList<TacticalFormationRules.Slot> slots, (int X, int Y)?[] places, (int X, int Y) anchor,
         TacticalFormationRules.Facing facing, Func<int, int, bool> free, Func<int, int, bool> figures)
     {
@@ -507,20 +394,16 @@ internal static class GroupAiFormation
         }
     }
 
-    // An order to a place aside of the slot around the leader's anchor is kept for HoldAsides; one to the slot ends it.
     private static void NoteAside(Guid guid, TacticalFormationRules.Slot slot, (int X, int Y) anchor, TacticalFormationRules.Facing facing, (int X, int Y) place)
     {
         if (anchors.ContainsKey(guid) || TacticalFormationRules.CellOf(anchor.X, anchor.Y, slot.X, slot.Y, facing) == place) asides.Remove(guid);
         else asides[guid] = (anchor, facing, place);
     }
 
-    // A player's order on a party unit (GroupAiDirectOrderPatch, after NotePlayerOrder). A member of the group's order takes its
-    // planned cell as its order; a single member with its formation on moved in a fight is placed by hand.
     internal static void OnPlayerOrder(UnitEntity unit, TaskBase task)
     {
         if (unit == null) return;
         var guid = CoreGame.GuidOf(unit);
-        // Any order of the player ends a waypoint run noted before, also while the formation does not apply (IsWaypointRun).
         if (!Active)
         {
             waypointCells.Remove(guid);
@@ -528,8 +411,6 @@ internal static class GroupAiFormation
             return;
         }
         var now = GameClock.Now;
-        // A task other than a walk or an attack on a foe (feeding, an item, a bandage, carrying, a rescue, a cast): the member is busy
-        // until that very task ends (GroupAiFormationRules.BusyOrder, RunsTask).
         if (task != null && GroupAiFormationRules.BusyOrder(task.TryCast<MoveTask>() != null, AttacksFoe(task)))
             busy[guid] = (task.Pointer, task.GetIl2CppType().Name, now);
         else busy.Remove(guid);
@@ -557,9 +438,6 @@ internal static class GroupAiFormation
             waypointCells.Remove(guid);
             leaderOrder = task?.TryCast<MoveTask>() is { } leaderMove ? (leaderMove.TargetPosition.x, leaderMove.TargetPosition.y) : null;
             leaderOrderAt = now;
-            // An order for the leader alone: the others follow its walk as before and face its way where it stops; it lets
-            // nobody placed by hand go. Its walk starts anew here, so two orders given
-            // within StillLooks do not read as one (south then east read as southeast).
             trail.Clear();
             return;
         }
@@ -568,9 +446,7 @@ internal static class GroupAiFormation
             waypointRun.Add(guid);
             groupOrdered.Add(guid);
             memberOrders.Remove(guid);
-            // The last waypoint taken: its cells go, so a later single order to one of them is no waypoint run.
             if (TacticalFormationMove.WaypointsLeft(guid) == 0) waypointCells.Remove(guid);
-            // Moved with the group, so a member placed by hand is let go (as by a group's order).
             ReleaseHand(guid, "group");
             ordered[guid] = (way.TargetPosition.x, way.TargetPosition.y);
             orderedAt[guid] = GameClock.Now;
@@ -582,17 +458,10 @@ internal static class GroupAiFormation
         if (task?.TryCast<MoveTask>() is { } single) memberOrders[guid] = ((single.TargetPosition.x, single.TargetPosition.y), now);
         else memberOrders.Remove(guid);
         if (!members.Contains(guid) || !TacticalFormation.IsOn(guid) || task?.TryCast<MoveTask>() == null) return;
-        // The fight read at the order itself, from the same source as the look: an order right at the fight's start, before the
-        // next look, belongs to the fight too.
         if (!fight && !TacticalFormation.MapMembers().Exists(InCombat)) return;
         if (placedByHand.Add(guid)) HandLine(guid, true, "fight-order");
     }
 
-    // A member of a group's order still walking it: the game's move runs for it and its order is the planned cell. NeedsOrder knows
-    // only Core's own orders as running, so it sent the member again after ReorderSeconds.
-    // The leader's path, read once the game has it: the cells from where it stood to the goal, the direction of its last stretch that
-    // sees the goal. A different direction than the plan's turns the places; their members go there on this look (NeedsOrder, their
-    // ordered cell differs now). CORE_AI_FORMATION_PATH names the cells, both directions and the tick.
     private static void ReadLeaderPath(UnitEntity leader, List<UnitEntity> party, IInMapDataSupplier inMap)
     {
         if (++pathLooks > GroupAiFormationRules.PathLooksMax)
@@ -614,7 +483,6 @@ internal static class GroupAiFormation
             if (cells[cells.Count - 1] != (cell.x, cell.y)) cells.Add((cell.x, cell.y));
         }
         if (cells[cells.Count - 1] != goal) cells.Add(goal);
-        // Only the path's last TrailCap cells, as the trail's window: a long path costs the movable check once per cell.
         if (cells.Count > GroupAiFormationRules.TrailCap) cells.RemoveRange(0, cells.Count - GroupAiFormationRules.TrailCap);
         var stands = new HashSet<(int, int)>();
         foreach (var member in party)
@@ -628,17 +496,12 @@ internal static class GroupAiFormation
         if (way is { } turned && turned != before) goalFacing = turned;
     }
 
-    // The cell the member was sent to: a fresh plan's cell before its order arrives (NeedsOrder compares it first),
-    // else its last order.
     private static (int X, int Y)? SentCell(Guid guid)
     {
         if (planned.TryGetValue(guid, out var plan) && GameClock.Now - plan.At <= GroupAiFormationRules.PlanSeconds) return plan.Cell;
         return ordered.TryGetValue(guid, out var sent) ? sent : null;
     }
 
-    // DIAGNOSTIC: a member that was already sent to its place stands more than one cell off it and is
-    // sent back. CORE_AI_FORMATION_PULLED names the task in its brain, the one that took it away (in play: after fights a
-    // member left its place without a Core line). At most PulledLineCap lines per session; it stays, shrinks or goes after the finding.
     private const int PulledLineCap = 20;
     private static int pulledLines;
 
@@ -652,8 +515,6 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_PULLED unit={guid:D} place={place.X},{place.Y} at={at.X},{at.Y} task={task} tick={Tick()}");
     }
 
-    // The target of the move task in the unit's brain (as GroupAiMoveWatch.BrainTask reads it), null without one. Only a
-    // move to the member's ordered cell counts as its order still running, not any later move.
     private static (int X, int Y)? CurrentMoveTarget(UnitEntity unit)
     {
         var brain = CoreGame.TickHandler(CoreGame.CurrentMap)?._taskSystem?._performers?.GetEntityBrain(unit.Cast<IEntity>());
@@ -671,18 +532,14 @@ internal static class GroupAiFormation
         cells.Add(cell);
     }
 
-    // A move to one of the member's queued waypoints, or while some still wait: a run in formation.
     private static bool IsWaypointRun(Guid unit, (int X, int Y) target)
         => (waypointCells.TryGetValue(unit, out var cells) && cells.Contains(target)) || TacticalFormationMove.WaypointsLeft(unit) > 0;
 
-    // A fresh plan counts as well: the look may come between TryOrder and the order's arrival in the same tick
-    // (Core sent a member to its planned cell once more just before the player's order arrived).
     private static bool PlayerMoveRuns(UnitEntity unit, Guid guid)
         => (planned.TryGetValue(guid, out var plan) && GameClock.Now - plan.At <= GroupAiFormationRules.PlanSeconds)
            || (groupOrdered.Contains(guid) && ordered.TryGetValue(guid, out var cell) && CurrentMoveTarget(unit) == cell)
            || (waypointRun.Contains(guid) && TacticalFormationMove.WaypointsLeft(guid) > 0);
 
-    // Whether the leader walks by a player's order: a group's order to its goal, a planned cell, or its own order still running.
     private static bool PlayerLeads(UnitEntity leader, Guid guid)
     {
         if (leaderGoal != null || PlayerMoveRuns(leader, guid)) return true;
@@ -693,7 +550,6 @@ internal static class GroupAiFormation
         return false;
     }
 
-    // The formation switched off and on again by hand forgets the hand and the anchor (TacticalFormation.Switch).
     internal static void ForgetHand(Guid unit)
     {
         ReleaseHand(unit, "switch");
@@ -707,9 +563,6 @@ internal static class GroupAiFormation
         if (placedByHand.Remove(unit)) HandLine(unit, false, reason);
     }
 
-    // No fight runs: a member placed by a click on a foe is let go once that foe is gone or dead, at the latest after
-    // ClickNoFightSeconds; it returns after StanceQuietSeconds. While the player's attack order stands the hand holds and its
-    // time without a fight starts again (GroupAiFormationRules.IdleHandRelease).
     private static void ReleaseIdleClicks(float now)
     {
         foreach (var guid in placedByHand.ToList())
@@ -727,7 +580,6 @@ internal static class GroupAiFormation
         }
     }
 
-    // The fight is over: every member placed by hand is let go and returns after StanceQuietSeconds.
     private static void EndHand(float now)
     {
         foreach (var unit in placedByHand.ToList())
@@ -737,15 +589,11 @@ internal static class GroupAiFormation
         }
     }
 
-    // A player's attack on a foe out of the member's reach places it by hand: it walks there and attacks what it reaches, a fight even
-    // if the game does not count one yet. In reach it breaks nothing. The one source is the player's attack order (GroupAiChase, the
-    // game's DirectOrder of a right-click or of a skill on a foe); a forced target is no order, the game sets one only with a taunt.
     private static void NoteClicks(List<UnitEntity> party, float now)
     {
         foreach (var unit in party)
         {
             var guid = CoreGame.GuidOf(unit);
-            // The crown too: held, it would never walk to the foe it was sent at (30 s without a step).
             if (!members.Contains(guid) || !TacticalFormation.IsOn(guid)) continue;
             var order = GroupAiChase.OrderedTarget(unit);
             var ordered = order?.Guid.ToString();
@@ -755,7 +603,6 @@ internal static class GroupAiFormation
         }
     }
 
-    // The member is placed by hand on an attack at a foe out of its basic attack's reach; false when the foe is in reach.
     private static bool PlaceByHand(UnitEntity unit, Guid guid, IEntity foe, string reason)
     {
         var basic = CoreGame.Component<SkillComponent>(unit.Cast<IEntity>())?.GetBasicAttackSkill();
@@ -775,9 +622,6 @@ internal static class GroupAiFormation
     private static void HandLine(Guid unit, bool on, string reason)
         => GroupAiPolicy.Log($"CORE_AI_FORMATION_HAND unit={unit:D} {(on ? "on" : "off")} reason={reason} tick={Tick()}");
 
-    // The leader's walk is noted cell by cell; once it has stood StillLooks looks, the formation faces the way it walked (the last
-    // stretch that sees the stop, TacticalFormationRules.StopFacing), and the next walk starts there. Party members do not block
-    // the line, foes and terrain do.
     private static void StopTurn(List<UnitEntity> party, Vector2Int at, IInMapDataSupplier inMap)
     {
         var cell = (at.x, at.y);
@@ -803,7 +647,6 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_STOP facing={stop.ToString().ToLowerInvariant()} start={start.X},{start.Y} from={from.X},{from.Y} to={cell.Item1},{cell.Item2} tick={Tick()}");
     }
 
-    // The member steps to the free neighbour nearest its place; its place is ordered again ReorderSeconds later, from there.
     private static bool StepAside(UnitEntity unit, Guid guid, (int X, int Y) from, (int X, int Y) place, int stuck, IInMapDataSupplier inMap, float now)
     {
         var aside = GroupAiFormationRules.Aside(from, place, (x, y) => { var cell = new Vector2Int(x, y); return inMap.GetNearMovablePosition(cell) == cell; });
@@ -815,9 +658,6 @@ internal static class GroupAiFormation
         return true;
     }
 
-    // While the formation is on, idle wandering is blocked as with hold position. An idle member of the
-    // formation that applies in the dungeon, the leader too, does not wander (GroupAiFormationIdlePatch); one switched off
-    // wanders as before. The game's hold position bit stays untouched.
     internal static bool StaysStill(UnitEntity unit)
     {
         if (!Active || unit == null) return false;
@@ -825,7 +665,6 @@ internal static class GroupAiFormation
         return GroupAiFormationRules.StaysStill(members.Contains(guid), TacticalFormation.IsOn(guid));
     }
 
-    // CORE_AI_FORMATION_IDLE once per member while the formation applies.
     internal static void NoteIdle(UnitEntity unit, Vector2Int cell)
     {
         var guid = CoreGame.GuidOf(unit);
@@ -833,9 +672,6 @@ internal static class GroupAiFormation
         if (idleLogged.Add(guid)) GroupAiPolicy.Log(GroupAiFormationRules.IdleLine(guid.ToString("D"), cell.x, cell.y));
     }
 
-    // CORE_AI_FORMATION_IDLE_FREE once each time a member of the formation whose formation is switched off reaches the game's idle
-    // wandering and is let through (a switched off member stood still for 90 s, so a run shows whether the
-    // game's wandering node was reached at all).
     internal static void NoteFree(UnitEntity unit, IInMapDataSupplier inMap)
     {
         if (!Active || unit == null || inMap == null) return;
@@ -847,12 +683,9 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_IDLE_FREE unit={guid:D} cell={cell.x},{cell.y}");
     }
 
-    // A member of the formation without a player's order: it keeps its place and fights from there.
-    // Held on its place in the formation, or in the aura of the seed it stays at (GroupAiSeedStay).
     internal static bool Holds(UnitEntity unit)
         => unit != null && ((held.Contains(CoreGame.GuidOf(unit)) && Keeps(unit)) || GroupAiSeedStay.Holds(unit));
 
-    // The target a held member strikes: the chosen one when in reach, else the nearest foe in reach; null leaves the choice as it is.
     internal static IEntity Retarget(UnitEntity owner, ActiveSkill_Base skill, IEntity target, IInMapDataSupplier inMap)
     {
         if (!Holds(owner) || skill == null || target == null || inMap == null || target.Guid == owner.Guid) return null;
@@ -873,8 +706,6 @@ internal static class GroupAiFormation
         return nearest < 0 ? null : foes[nearest].Cast<IEntity>();
     }
 
-    // The game's move toward the chosen target (the skill task of SetSkillMoveTarget), cancelled for a held member when the target
-    // is out of its skill's reach; never toward the target of the player's attack order (GroupAiChase.Ordered).
     internal static bool CancelsMove(UnitEntity owner, ActCombatBehaviourTask task)
     {
         if (task == null || !Holds(owner) || GroupAiChase.Ordered(owner, task.TargetEntity)) return false;
@@ -888,7 +719,6 @@ internal static class GroupAiFormation
         return !GroupAiFormationRules.InReach(from.x, from.y, to.x, to.y, range);
     }
 
-    // A foe within range of where the unit stands (GroupAiPriority: a held member's priority cast needs one).
     internal static bool FoeInReach(UnitEntity owner, int range)
     {
         var inMap = CoreGame.InMap;
@@ -906,12 +736,6 @@ internal static class GroupAiFormation
     private static bool InCombat(UnitEntity unit)
         => CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatState() == CombatState.InCombat;
 
-    // Free to take its place: alive, not waiting for orders, not held by the player. A member with its formation on is held when
-    // placed by hand or while its attack order stands (GroupAiFormationRules.HeldByPlayer), or for the player's quiet after its own
-    // single order; a group's order holds nobody (its cells are the places).
-    // A member with its formation off is held for the quiet as before.
-    // Why the member is not free this look, null when it is (CORE_AI_FORMATION_SKIP names it). Only "wait for orders" holds it back,
-    // auto attack off does not (GroupAiFormationRules.OpenToFollow).
     private static string NotFree(UnitEntity unit)
     {
         if (unit.IsDead) return "dead";
@@ -944,8 +768,6 @@ internal static class GroupAiFormation
         return GroupAiStance.PlayerQuiet(guid.ToString("D")) ? "stance" : null;
     }
 
-    // Why the member is not kept (free, its formation switched on and standing), null when it is: it follows, holds and returns to
-    // its place.
     private static string NotKept(UnitEntity unit)
     {
         var notFree = NotFree(unit);
@@ -957,7 +779,6 @@ internal static class GroupAiFormation
 
     private static bool Keeps(UnitEntity unit) => NotKept(unit) == null;
 
-    // The member's brain, on its own map, still runs the ordered task itself (GroupAiFormationRules.SameTask).
     private static bool RunsTask(UnitEntity unit, IntPtr ordered, string type)
     {
         if (!CoreGame.TryMapOfUnit(unit, out var map)) return false;
@@ -965,21 +786,18 @@ internal static class GroupAiFormation
         return task != null && GroupAiFormationRules.SameTask(task.Pointer == ordered, task.GetIl2CppType().Name == type);
     }
 
-    // The player's order attacks a foe: a combat task without an item on a unit of neither the player's side nor its allies.
     private static bool AttacksFoe(TaskBase task)
     {
         var act = task?.TryCast<ActCombatBehaviourTask>();
         if (act == null || act.UseItem != null) return false;
         var target = act.TargetEntity?.TryCast<UnitEntity>();
-        return target != null && target.Faction != FactionType.Player && target.Faction != FactionType.Ally;
+        return target != null && target.Faction != FactionType.Player && target.Faction != FactionType.Ally
+            && target.Faction != FactionType.Livestock;
     }
 
-    // A damage dealer gone to the foes by its role (GroupAiRoleMoves.Roams): Core's own action, so only behind the group AI's gate
-    // (GroupAiFormationRules.CoreActs); a member with auto attack off follows, but Core sends it nowhere on its own.
     private static bool RoamsNow(UnitEntity unit, Guid guid, float now)
         => GroupAiGate.OpenFor(unit) && GroupAiRoleMoves.Roams(unit, guid, fight, now);
 
-    // CORE_AI_FORMATION_SKIP once a member's reason changes; a member sent again clears it.
     private static void NoteSkip(Guid guid, string why)
     {
         skipped.TryGetValue(guid, out var before);
@@ -995,17 +813,14 @@ internal static class GroupAiFormation
 
     private static float LastHit(Guid unit) => lastHit.TryGetValue(unit, out var at) ? at : float.NegativeInfinity;
 
-    // At near-death or downed: it cannot walk.
     internal static bool Lying(UnitEntity unit)
         => WoundRules.IsLying(CoreGame.Affecters(unit)?.Has(ReviveSnapshots.DeadlyKey) == true, GroupAiBandits.IsDowned(unit));
 
-    // An enemy's damage execution on a party unit, whatever it did (GroupAiPartyHits.OnDamage).
     internal static void OnAttacked(UnitEntity target)
     {
         if (target != null) lastHit[CoreGame.GuidOf(target)] = GameClock.Now;
     }
 
-    // A fighting enemy with a member as its target counts as attacking it.
     private static void NoteTargeted(List<UnitEntity> party, float now)
     {
         var guids = new HashSet<Guid>(party.ConvertAll(CoreGame.GuidOf));
@@ -1019,10 +834,9 @@ internal static class GroupAiFormation
     }
 }
 
-// The game's idle wandering (the tree node SetRandomTarget, "idle only: a random tile in range", which sets IdleTask's target
-// to a random cell of GetGridsInDistance): a member of the formation, or a unit of the running formation test
-// (TacticalFormationTest.Holds), keeps its own cell as the idle target instead; a member with the group AI and no formation stands
-// or walks back to the group's middle (GroupAiChase).
+// The game's idle wandering (the tree node SetRandomTarget sets IdleTask's target to a random cell of GetGridsInDistance): a
+// member of the formation keeps its own cell as the idle target instead; a member with the group AI and no formation stands or
+// walks back to the group's middle (GroupAiChase).
 [HarmonyPatch(typeof(SetRandomTarget), "SetTarget")]
 internal static class GroupAiFormationIdlePatch
 {
@@ -1034,7 +848,6 @@ internal static class GroupAiFormationIdlePatch
         {
             var owner = __instance._owner?.TryCast<UnitEntity>();
             if (owner == null) return true;
-            // The camp's boss party idles inside its camp (BanditCampHome).
             if (BanditCampHome.IdleCell(owner, __instance._inMapData) is { } camp && __instance._task?.TryCast<IdleTask>() is { } campIdle)
             {
                 campIdle.SetTargetPosition(new Vector2Int(camp.X, camp.Y));
@@ -1044,7 +857,6 @@ internal static class GroupAiFormationIdlePatch
             if (!formation && !TacticalFormationTest.Holds(owner))
             {
                 GroupAiFormation.NoteFree(owner, __instance._inMapData);
-                // Without a formation, with the group AI: stand, or walk back to the group's middle (GroupAiChase.IdleTarget).
                 if (GroupAiChase.IdleTarget(owner, __instance._inMapData) is { } stand && __instance._task?.TryCast<IdleTask>() is { } own)
                 {
                     own.SetTargetPosition(new Vector2Int(stand.X, stand.Y));
@@ -1068,10 +880,9 @@ internal static class GroupAiFormationIdlePatch
     }
 }
 
-// The hold at the game's skill move step, like GroupAiZoneHoldPatch: a held member does not walk toward a target out of reach.
-// Movement of the group AI (where Core steers, the game has no say), part 1: while Core's own move order of a
-// party member with the group AI runs (GroupAiMoveWatch), the game's step toward the skill's target is cancelled and counted (stops=),
-// as CoreUnitMovePatch does for the bandits; the member follows Core's order alone.
+// The hold at the game's skill move step: a held member does not walk toward a target out of reach. While Core's own move order
+// of a party member runs (GroupAiMoveWatch), the game's step toward the skill's target is cancelled, so the member follows
+// Core's order alone.
 [HarmonyPatch(typeof(SetSkillMoveTarget), "ShouldCancelSkill")]
 internal static class GroupAiFormationHoldPatch
 {
@@ -1085,7 +896,6 @@ internal static class GroupAiFormationHoldPatch
             var owner = __instance._owner?.TryCast<UnitEntity>();
             if (owner == null) return;
             var task = __instance._task?.TryCast<ActCombatBehaviourTask>();
-            // The player's attack on its ordered target goes before Core's open move order.
             if (owner.Faction == FactionType.Player && GroupAiSettings.Enabled && !GroupAiChase.Ordered(owner, task?.TargetEntity)
                 && GroupAiMoveWatch.Stops(owner))
             {
@@ -1093,7 +903,6 @@ internal static class GroupAiFormationHoldPatch
                 return;
             }
             if (GroupAiFormation.CancelsMove(owner, task)) __result = true;
-            // Part 2: the walk toward the target by role, with and without a formation (GroupAiChase).
             else if (GroupAiChase.Holds(owner, task)) __result = true;
         }
         catch (Exception ex)

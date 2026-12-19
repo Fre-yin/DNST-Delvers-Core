@@ -3,11 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Reads the bandit camp room file (format mt-raum, version 2, as the author's room editor writes it) into BanditCampRoom. Pure
-// rules without the game: the text goes in, the model or the first reason it was refused comes out. The checks follow the
-// toolkit's own room check (format, version, size, cells, objects inside the room); what only the toolkit's own trip needs
-// (free start cells) does not apply. Cells[y][x] in the file: y = 0 the bottom row, x = 0 the left column; the model keeps
-// Cells[x, y] with the same origin. The cell names are the editor's German ones.
 internal static class BanditCampFile
 {
     internal const string Format = "mt-raum";
@@ -22,8 +17,6 @@ internal static class BanditCampFile
 
     private static readonly int[] Rotations = { 0, 90, 180, 270 };
 
-    // The one table of cell names the camp knows (the editor has more kinds, such as rock and poison water; the camp is
-    // drawn with these five).
     private static readonly (string Name, BanditCampCell Cell)[] CellKinds =
     {
         ("Leer", BanditCampCell.Void),
@@ -33,7 +26,6 @@ internal static class BanditCampFile
         ("Wasser", BanditCampCell.Water),
     };
 
-    // The room, or null with the first reason the text was refused.
     internal static bool TryRead(string json, out BanditCampRoom room, out string problem)
     {
         room = null;
@@ -131,11 +123,8 @@ internal static class BanditCampFile
         return false;
     }
 
-    // Reads one entry of an object list: the object, or null with the reason in problem.
     private delegate T EntryReader<T>(JsonObject entry, int width, int height, out string problem);
 
-    // One object list of the file; a list that is absent is empty, as the editor leaves it. An entry that is no object or
-    // lacks a field is refused with its place in the list.
     private static string ReadList<T>(JsonObject root, string name, int width, int height, EntryReader<T> read, out List<T> result)
     {
         result = new List<T>();
@@ -168,7 +157,6 @@ internal static class BanditCampFile
         if (!Text(entry, "Key", out var key) || key.Length == 0 || !Int(entry, "X", out var x) || !Int(entry, "Y", out var y))
         { problem = "Key, X or Y missing"; return null; }
         if (!Inside(width, height, x, y)) { problem = Outside("item", key, x, y); return null; }
-        // The editor writes the count as Amount; absent it is one.
         var count = entry["Amount"] == null ? 1 : Int(entry, "Amount", out var amount) ? amount : 0;
         if (count < 1) { problem = $"item {key} at {x},{y} has an amount below 1"; return null; }
         return new BanditCampItem(key, x, y, count);
@@ -204,7 +192,6 @@ internal static class BanditCampFile
         return new BanditCampFeature(kind, x, y);
     }
 
-    // The camp's exit: the editor's party start, anywhere in the room, on its edge for the camp.
     private static string ReadStart(JsonObject root, int width, int height, out int x, out int y)
     {
         x = 0;

@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the situation read from the game: Build gathers the unit, its allies, the hostiles and the skill
-// slots for one decision; the kit by the unit key, the player healer in focus (FocusOf, IsHealer) and the distance
-// to the closest hostile come from here too.
 internal static partial class GroupAiBandits
 {
     internal const int FocusRadius = 6;
@@ -13,7 +10,6 @@ internal static partial class GroupAiBandits
     private static readonly Dictionary<string, Kit> kits = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (bool Healer, float At)> healers = new(StringComparer.Ordinal);
 
-    // The distance to the closest capable player unit, int.MaxValue without one.
     private static int ClosestHostileDistance(UnitEntity unit, IInMapDataSupplier inMap)
     {
         var hostiles = inMap.GetAllCombatableHostiles(unit.Guid);
@@ -31,8 +27,6 @@ internal static partial class GroupAiBandits
         return best;
     }
 
-    // Null without a hostile to fight. The skills come from the unit's definition (CoreUnitRules),
-    // its first skill standing in for a missing basic attack.
     private static Situation Build(UnitEntity unit, IInMapDataSupplier inMap, Kit kit)
     {
         var hostiles = inMap.GetAllCombatableHostiles(unit.Guid);
@@ -74,14 +68,12 @@ internal static partial class GroupAiBandits
             var other = alive[i];
             if (other == null || other.IsDead || !CoreUnitRules.IsCoreUnit(other.Key) || other.Guid.ToString() == s.Guid
                 || GroupAiExcluded.Has(other.Guid.ToString())) continue;
-            // P4: several bandit groups on one map; only the bandits of its own group are a bandit's allies (GroupAiRules.IsGroupAlly).
             var ally = FigureOf(inMap, other, position, player: false);
             if (GroupAiRules.IsGroupAlly(ally.Distance)) s.Allies.Add(ally);
         }
         for (var i = 0; i < hostiles.Count; i++)
         {
             var hostile = hostiles[i];
-            // A unit excluded for tests is no hostile, so neither a capable unit for "fallen last" nor a target.
             if (hostile == null || hostile.IsDead || GroupAiExcluded.Has(hostile.Guid.ToString())) continue;
             s.Hostiles.Add(FigureOf(inMap, hostile, position, hostile.Faction == FactionType.Player));
         }
@@ -91,23 +83,17 @@ internal static partial class GroupAiBandits
         RetargetFromDowned(s);
         s.Guard = AllyOfKit(s, Kit.Guard);
         s.Healer = kit == Kit.Healer ? s.Self : AllyOfKit(s, Kit.Healer);
-        // A taunted bandit turns on its taunter (Focus, so basic attacks and skills go
-        // there), but breaks free early; the others at once when the healer falls hard.
         var gameNow = GameNow();
         if (s.Healer != null) NoteHealerShare(s.Healer.Guid, s.Healer.Share, gameNow);
         watched[s.Guid] = new Watch { Unit = unit, Kit = kit, Healer = s.Healer?.Unit, HealerGuid = s.Healer?.Guid };
         s.Taunter = TaunterOf(s, unit, kit, info, gameNow);
         if (s.Taunter != null) s.Focus = s.Taunter.Unit.Cast<IEntity>();
         watched[s.Guid].FocusGuid = s.Focus?.Guid.ToString();
-        // (b): chain and counter-attack go for the most damage on the healer in the
-        // last ProtectWindowSeconds; without hits the attacker targeting her. The chain pulls that same protected attacker.
         var dealt = 0f;
         var hitters = 0;
         var byDamage = s.Healer != null ? TopHealerAttacker(s, s.Healer, out dealt, out hitters) : null;
         s.AttackerByDamage = byDamage != null;
-        // One protected target for all bandits, held; the chain pulls only it.
         s.HealerAttacker = s.Healer != null ? ProtectedTarget(s, s.Healer, gameNow) : null;
-        // The trait: on the attacker of its own healer, unless a taunt holds it.
         if (s.HealerAttacker != null && s.Taunter == null && TraitsOf(s).Focus == BanditFocus.HealerAttacker) s.Focus = s.HealerAttacker.Unit.Cast<IEntity>();
         if (s.Healer != null && s.HealerAttacker != null
             && (!protectTarget.TryGetValue(s.Healer.Guid, out var logged) || logged != s.HealerAttacker.Guid))
@@ -118,8 +104,6 @@ internal static partial class GroupAiBandits
         }
         if (definition != null)
         {
-            // The skills of the unit's row (CoreUnitRules.SkillsFor): with Lifebloom on, the healer's
-            // row carries it, and its rules need the slot (none fired).
             foreach (var key in CoreUnitRules.SkillsFor(definition, Lifebloom.Active))
             {
                 if (key == s.BasicAttack) continue;
@@ -128,8 +112,6 @@ internal static partial class GroupAiBandits
                     Key = key,
                     Data = GroupAiRoles.Sheet(key)
                 };
-                // (CORE_AI_BANDIT_SLOT_FAILED slot=SKILL_LifeBurst): a passive skill (the herbalist's
-                // Life Burst) is no slot to decide on; the game runs it.
                 if (slot.Data != null && slot.Data.SkillType == SkillType.Passive) continue;
                 slot.State = StateOf(s, skills, slot);
                 s.Slots.Add(slot);
@@ -152,8 +134,6 @@ internal static partial class GroupAiBandits
         };
     }
 
-    // The bandit's focus within FocusRadius by its hidden traits (BanditTraitRules); HealerAttacker turns to it later in Build, once
-    // that attacker is known. Without a figure for its trait, the nearest player healer as before.
     private static IEntity FocusOf(Situation s)
     {
         Figure focus = null;
@@ -184,13 +164,11 @@ internal static partial class GroupAiBandits
         return focus;
     }
 
-    // The hidden traits of a bandit, rolled once (BanditTraitRules); as before with the switch off.
     private static readonly Dictionary<string, BanditTraits> traits = new(StringComparer.Ordinal);
     private static int traitLines;
 
     private static BanditTraits TraitsOf(Situation s) => TraitsOf(s.Unit, s.Guid);
 
-    // The same for any bandit, a comrade of the deciding one too (guid: unit.Guid.ToString()).
     private static BanditTraits TraitsOf(UnitEntity unit, string guid)
     {
         if (!CoreSettings.BanditsVary || unit == null) return BanditTraitRules.Plain;
@@ -208,7 +186,6 @@ internal static partial class GroupAiBandits
         traitLines = 0;
     }
 
-    // A healer by its basic attack or a heal skill (GroupAiRules.HealSkills), cached for HealerCacheSeconds.
     private static bool IsHealer(Figure figure)
     {
         var now = GameClock.Now;
@@ -248,7 +225,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The kit by the end of the unit key; cached per unit.
     private static Kit KitOf(UnitEntity unit)
     {
         var key = unit.Key ?? "";

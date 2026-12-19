@@ -2,10 +2,6 @@ using System.Text.RegularExpressions;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// For Core's switches in settings.json (the save's names stand in SaveKeysSection): every switch CoreSettings reads
-// is frozen here with its default. A player's file outlives every Core version, so a name may never change and a default never
-// flip without a decision of its own: change Frozen together with the code. The keys built from a part (a founder, an option, a
-// hint, a probe group) are frozen by their form. The number keys read elsewhere keep their own default and range in their rules.
 internal static class SettingsKeysSection
 {
     static readonly (string Key, bool Default)[] Frozen =
@@ -19,7 +15,6 @@ internal static class SettingsKeysSection
         ("revive.scroll.offered", true), ("wounds.fatal.bandagecloses", false), ("wounds.fatal.fromheavyonly", true),
     };
 
-    // The keys built from a part, as CoreSettings writes them.
     static readonly string[] FrozenForms = { "\"founders.\" + ", "\"rules.\" + ", "\"hints.shown.\" + " };
 
     internal static void Run()
@@ -44,7 +39,6 @@ internal static class SettingsKeysSection
         Check(CoreProbeRules.KeyPrefix == "probes.", "settings keys: the probe groups keep their prefix");
     }
 
-    // Get(key, true|false) in CoreSettings: the key as a text, a constant of the file or Class.Constant of Core.
     static Dictionary<string, bool> SwitchesOf(string source, Dictionary<string, string> constants, out List<string> unresolved)
     {
         var code = Regex.Replace(source, @"//[^\n]*", "");
@@ -65,7 +59,6 @@ internal static class SettingsKeysSection
         return switches;
     }
 
-    // Class.Name -> value for every string constant in Core's sources, the class being the last one declared before it.
     static Dictionary<string, string> ConstantsOf(string core)
     {
         var constants = new Dictionary<string, string>(StringComparer.Ordinal);

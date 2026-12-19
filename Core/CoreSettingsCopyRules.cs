@@ -3,13 +3,6 @@ using System.Text;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's switches per game copy. Every copy of the game on one PC (a Steam install, a test
-// sandbox) shares the same persistentDataPath, so the one settings.json made a switch set in one copy act in every other.
-// Each copy now keeps its own file under DungeonSettlersDelvers\Core\copies\<id>\settings.json; the id comes from the game's
-// folder (the parent of Application.dataPath). The first time a copy has no file of its own, it takes the shared file's
-// values once; the shared file is read only, never written or deleted. Campaign files stay shared, as the saves are.
-// The id, for tools outside the game: the game folder as a full path, '/' as '\', no '\' at the end, lower case (invariant);
-// SHA256 over its UTF-8 bytes; the first 8 hex digits, upper case. Rules without the game.
 internal static class CoreSettingsCopyRules
 {
     internal const string ApiVersion = "1.10.0";
@@ -34,7 +27,6 @@ internal static class CoreSettingsCopyRules
 
     internal static string CoreFolder(string dataRoot) => Path.Combine(dataRoot, "DungeonSettlersDelvers", "Core");
 
-    // The file all copies shared.
     internal static string SharedPath(string dataRoot) => Path.Combine(CoreFolder(dataRoot), FileName);
 
     // The copy's own file; the shared one when the game folder is unknown.
@@ -52,9 +44,6 @@ internal static class CoreSettingsCopyRules
         return (prepared.Path, prepared.Id, prepared.Source != null);
     }
 
-    // The same, and when neither the copy nor this data folder has a file, the values of the normal game's data folder outsideRoot
-    // once, read only: its shared file, else its copy for this game folder. Source names where the values came from (shared,
-    // game-shared, game-copy), null for none. Nothing in outsideRoot is written.
     internal static (string Path, string Id, string Source) Prepare(string dataRoot, string gameFolder, string outsideRoot)
     {
         var id = CopyId(gameFolder);
@@ -83,9 +72,6 @@ internal static class CoreSettingsCopyRules
         return File.Exists(outsideCopy) ? (outsideCopy, "game-copy") : (null, null);
     }
 
-    // Amfi's mod loader moves persistentDataPath into its own folder and names the normal game's saves folder in
-    // DSML_GAME_SAVES (...ocallowcanopenerdungeon settlerssaves): the normal game's data folder is its parent. null without
-    // the variable or when it is this data folder itself.
     internal const string GameSavesVariable = "DSML_GAME_SAVES";
 
     internal static string OutsideRoot(string gameSaves, string dataRoot)

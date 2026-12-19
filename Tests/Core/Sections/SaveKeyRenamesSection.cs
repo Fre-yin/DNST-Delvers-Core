@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Save key renames of packs.
 internal static class SaveKeyRenamesSection
 {
     internal static void Run()

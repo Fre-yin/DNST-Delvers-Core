@@ -2,19 +2,12 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// DelversCoreRuntime, the weak bandits' test hooks for the comparison of weak groups with parties of their strength: a group of
-// a level set at a cell, built from the same class table as the spawn (WeakBanditRules: skills, weapon
-// skill, factor, armour, kit), and the spawn's gate and hash over many seeds. Only in the loaded test campaign,
-// internal (the Toolkit reaches them by reflection with NonPublic), so the public surface stays as it is.
+// The weak bandits' test hooks: a group of a level set at a cell, built from the same class table as the spawn
+// (WeakBanditRules), and the spawn's gate and hash over many seeds. Only in the loaded test campaign.
 public static partial class DelversCoreRuntime
 {
-    // The cells around the given one where the group's members stand, in this order.
     private static readonly (int Dx, int Dy)[] WeakGroupOffsets = { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1) };
 
-    // level 1 to 3, classes as key ends separated by commas ("Guard,Healer"), cell as "x,y". Returns "ok level= classes= cell=
-    // map= units= guids=" or "error=…"; CORE_TEST_WEAK_BANDITS names the same. The game spawns the units in its next tick with the
-    // GUIDs given here, on the map shown: a spawn on the dungeon's map while the base is shown threw in the game's occupy data
-    // and left no unit.
     internal static string SpawnWeakBanditsForTest(int level, string classes, string cell)
     {
         if (!LoadedTestCampaign()) return "error=no test campaign";
@@ -55,8 +48,6 @@ public static partial class DelversCoreRuntime
         return "ok " + line;
     }
 
-    // The bandits' effect log (CORE_BANDIT_EFFECT, BanditEffectProbe) for the block of bandit skills: on starts it afresh, off
-    // stops it. Returns on, off, notest, or nogroup when the probe group Effects (probes.effects) is off, whose patch the log needs.
     internal static string BanditEffectsForTest(bool on)
     {
         if (!LoadedTestCampaign()) return "notest";
@@ -66,14 +57,9 @@ public static partial class DelversCoreRuntime
         return on ? "on" : "off";
     }
 
-    // The loaded test campaign's combat difficulty for the in Apocalypse's real values: 0 Easy to
-    // 4 Downfall, -1 puts back the value it had (CombatDifficultyTest). Returns "before= after=" or "error=…".
     internal static string SetCombatDifficultyForTest(int difficulty)
         => LoadedTestCampaign() ? CombatDifficultyTest.Set(difficulty) : "error=no test campaign";
 
-    // Core's bandit difficulty row of level (0 Easy to 4 Downfall, BanditDifficultyRules) on every living Core unit and bandit summon
-    // of the shown map, instead of the difficulty row it carries, the game's or Core's; for a camp that spawned before a measurement
-    // set the difficulty. Returns "units=" or "error=…"; CORE_BANDIT_DIFFICULTY reason=test per unit.
     internal static string SetBanditDifficultyForTest(int level)
     {
         if (!LoadedTestCampaign()) return "error=no test campaign";
@@ -81,9 +67,6 @@ public static partial class DelversCoreRuntime
         return units < 0 ? "error=level " + level + " or no rows" : "units=" + units;
     }
 
-    // The spawn's gate and hash for count seeds from firstSeed on one floor index (0 to 2), over the combat rooms of the game's
-    // room table in the forest that roll their monsters on that floor (their table keys stand in for a floor's room ids). One
-    // CORE_WEAKBANDIT_SCAN line per seed; returns "seeds= rooms= replaced=" or "error=…". Reads the percent setting, needs no floor.
     internal static string WeakBanditScanForTest(int firstSeed, int count, int floor)
     {
         if (!LoadedTestCampaign()) return "error=no test campaign";
@@ -111,18 +94,11 @@ public static partial class DelversCoreRuntime
     }
 }
 
-// The combat difficulty of the loaded test campaign, set for a measurement (SetCombatDifficultyForTest). The game reads it when it
-// spawns an enemy (CampaignStartSetting._combatDifficulty; UnitSpawner.SetEnemyAffecter takes AFFECTER_MonsterDifficulty of it), so
-// enemies spawned after it carry the value set; standing ones keep theirs, and so does the party its player difficulty
-// affecter, which the game gives at the start and repairs at a load (PlayerCombatDifficultySaveRepair). A save never holds the value
-// set: before every save it is put back (BeforeSave, from DelversCampaignSaveGuardPatch), so the iron mode, which the game derives
-// from Downfall at start and load, stays as it was. CORE_TEST_COMBAT_DIFFICULTY per change.
 internal static class CombatDifficultyTest
 {
     private const int Easiest = 0;
     private const int Hardest = 4;
     private static int? original;
-    // The campaign setting the value was set on; another campaign's setting forgets it.
     private static IntPtr setOn;
 
     internal static void ResetLifecycle()

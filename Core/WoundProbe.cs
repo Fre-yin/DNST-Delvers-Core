@@ -8,12 +8,6 @@ using StatusApplier = Il2CppRefactor.Tick.DataApply.StatusApplier;
 
 namespace DungeonSettlersDelvers.Core;
 
-// W0 probe for the bleeding wound (Core 0.5.0 build 3a). Answers in game what
-// reading the game's types cannot (guide lesson 19): which heals and which bleed damage reach StatusApplier.Apply,
-// how the game clock runs against real time, and which tooltip the health bar opens. It logs each
-// kind once (the clock once a minute) and changes nothing. It is the diagnostics group probes.wound (CoreProbeRules.Wound), off by
-// default: the two patch classes below are patched only while the group is on and the clock reads the flag first. It stays in
-// the code for diagnosis.
 internal static class WoundProbe
 {
     private static readonly HashSet<string> Logged = new(StringComparer.Ordinal);
@@ -33,7 +27,6 @@ internal static class WoundProbe
         lock (Logged) return Logged.Add(key);
     }
 
-    // Before: the health part the change aims at. Health only; everything else returns at once.
     internal static float Before(StatusApplyData data)
     {
         var stat = data?.StatType ?? default;
@@ -62,7 +55,6 @@ internal static class WoundProbe
             + " amount=" + Num(data.Amount) + " persistence=" + data.Persistence);
     }
 
-    // Once a minute from Core's clock: game ticks against real and scaled time.
     internal static void Clock()
     {
         if (!CoreProbes.Wound) return;
@@ -84,7 +76,6 @@ internal static class WoundProbe
         if (key != null && Once("tooltip|" + key)) DelversHost.Info("CORE_WOUND_PROBE majorstat-tooltip key=" + key);
     }
 
-    // Player units, refreshed once a second: the hook runs for every health change of every unit.
     private static readonly HashSet<IntPtr> players = new();
     private static float playersUntil;
 

@@ -19,47 +19,11 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bleeding wound on the body (the wound shows at the unit in every stage, a
-// sparse blood trail only for a lethal wound). Today the trail starts at a heavy wound (WoundRules.LeavesTrail).
-// Wounds.Tick calls OnTick every second for a unit with an open wound and EndTick once after all
-// units. It plays the game's own effects through the game's view dispatcher, the way the game does:
-// - one source of blood on the body: Core's drawn body blood (WoundBodyArt) alone. Core binds no effect
-//   of its own to the unit any more (the short pop VFXID.Bleeding is gone), and the game's Bleeding and Bleeding_Always bound
-//   to a party member are hidden while Core's body blood shows and show again after it (HideGameBlood, ShowGameBlood);
-// - the probe (Play) still binds the pop at the game's height (0, (SpriteHeight - 1) * 0.4; constants from
-//   GameAssembly .rdata), a unit lying at near-death at the middle of the body: at the game's height
-//   the effect floated above the lying unit (probe);
-// - the trail: the ground stains of WoundRules.GroundStain, not bound. The game's stains stay
-//   until stopped, so each lives WoundRules.TrailStainSeconds of game time (timed, Expire) and a
-//   unit keeps at most WoundRules.TrailMaxStains, the oldest is stopped;
-// - each request as ViewFXRequestData(UpdateType.FXRequested, map, request), as in
-//   EntityEventHandler.RemoveHUD.
-// History: Bleeding_Always looks like a pool; bound to the unit at foot
-// height (SetOwnerVFXRequest) it walked along. It is never bound to a unit any more: on the body then only the short pop
-// (mode Pop, the default; "loop" is kept as a name for the Toolkit and plays the same), on the ground small stains at
-// every stage and the pool from a deep wound on, laid at the cell without an owner, each for WoundRules.SpotSeconds
-// (BloodSpot, Spot).
-// Taken back: the
-// short pop at body height stays bound to the unit (Show) as the game's own; only what lies on the ground is unbound.
-// The small red scratches sit bound on the body, one to three
-// by stage, renewed while the wound drains (BodyMarks); on the ground only the pool (deep on) and the lethal trail.
-// The author's sorting of the assets: on the body the pop Bleeding (01) and Bleeding_Always (02, the marks); on the
-// ground HitBloodGround_red_B and _C (04, 05) for the pool and the trail; HitBloodGround_red (03) is not used. Number,
-// lifetime and height of the marks stay as.
-// Since the author's drawn body blood (WoundBodyArt) a standing unit's wound shows as the overlay DelversBodyBlood,
-// which replaced these marks; Bleeding_Always is no longer played. The ground keeps HitBloodGround_red_B and _C.
-// The height is the game's own: AffecterFX_Bleeding.OnBleedFX sets (0, (SpriteHeight - 1) * 0.4).
-// 's pool under the unit was the Bleeding_Always picture, which
-// looks like a pool, not this height.
-// Nothing is saved: the effects are view only. The mode is a switch for the Toolkit
-// (DelversCoreRuntime.SetWoundFxModeForTest) until the author has chosen; the probe stays as well
-// (DelversCoreRuntime.PlayWoundFxForTest).
 internal static class WoundFx
 {
     internal enum Kind { Drop, Center, Ground, Always, Spot, Body, Lying }
     internal enum Mode { Off, Pop, Loop }
 
-    // An effect Core started and must stop itself at its end tick.
     private readonly struct Placed
     {
         internal Il2CppSystem.Guid Fx { get; }
@@ -107,7 +71,6 @@ internal static class WoundFx
     private static readonly Dictionary<Guid, (Vector2Int Cell, double Seconds)> still = new();
     private static readonly HashSet<Guid> announced = new();
 
-    // A load or a new campaign: every effect Core still holds is stopped.
     internal static void ResetCampaign()
     {
         var stains = 0;
@@ -132,8 +95,6 @@ internal static class WoundFx
         WoundBodyArt.ResetCampaign();
     }
 
-    // The wound closed: what it showed starts anew with the next wound. Stains on the ground stay
-    // until their lifetime ends.
     internal static void Forget(Guid unit)
     {
         ShowGameBlood(unit, "closed");
@@ -163,8 +124,6 @@ internal static class WoundFx
         announced.Clear();
     }
 
-    // Every second of Core's clock for a unit with an open wound (Wounds.Tick): seconds of game time
-    // since the last call, drained points in this call, the game tick.
     internal static void OnTick(MapType map, IInMapDataSupplier inMap, UnitEntity unit, Guid guid, WoundRules.Stage stage, bool lying,
         double seconds, int drained, long tick)
     {
@@ -182,8 +141,6 @@ internal static class WoundFx
         if (drained > 0)
         {
             Spots(dispatcher, map, inMap, unit, guid, stage, stood, tick);
-            // Standing, his drawn body blood is the only blood on the body (WoundBodyArt); lying, the marks
-            // look like pools and lie on the ground (LyingMarks).
             if (lying && WoundRules.LyingMarksAllowed(stood, CoreSettings.PoolStillSeconds)) LyingMarks(dispatcher, map, inMap, unit, guid, stage, tick);
             Trail(dispatcher, map, inMap, unit, guid, stage, lying, tick);
         }
@@ -191,15 +148,12 @@ internal static class WoundFx
             DelversHost.Info($"CORE_WOUND_FX_ACTIVE unit={guid:D} stage={WoundRules.Describe(stage)} mode={Describe(Current)} anchor={Describe(anchor)}");
     }
 
-    // After every unit of the tick (Wounds.Tick): the body blood of a unit not ticked goes; stains past
-    // their lifetime go.
     internal static void EndTick(HashSet<Guid> ticked, long tick)
     {
         WoundBodyArt.EndTick(ticked);
         Expire(tick);
     }
 
-    // Stops the effects whose end tick has come.
     internal static void Expire(long tick)
     {
         if (timed.Count == 0) return;
@@ -214,7 +168,6 @@ internal static class WoundFx
         if (stains > 0) DelversHost.Info("CORE_WOUND_FX_STAINS_GONE count=" + stains + " reason=lifetime");
     }
 
-    // A stain or the pool where the unit bleeds, when it moved since the last one (WoundRules.BloodSpot).
     private static void Spots(ViewUpdateDispatcher dispatcher, MapType map, IInMapDataSupplier inMap, UnitEntity unit, Guid guid, WoundRules.Stage stage,
         double stood, long tick)
     {
@@ -229,13 +182,9 @@ internal static class WoundFx
         lastSpot[guid] = (cell, tick);
     }
 
-    // On the ground at the unit's place, no owner: it stays where it fell and goes after SpotSeconds; the unit's oldest
-    // goes first beyond SpotMaxPerUnit.
     private static string Spot(ViewUpdateDispatcher dispatcher, MapType map, IInMapDataSupplier inMap, UnitEntity unit, Guid owner, long tick)
     {
         var fx = GuidGenerator.GuidInt(unit.Guid, WoundRules.FxIndex(++counter)).Generate();
-        // The author's sorting: on the ground only HitBloodGround_red_B and _C (04, 05); Bleeding_Always (02) sits
-        // on the body, HitBloodGround_red (03) is not used.
         var vfx = (VFXID)WoundRules.GroundStain(counter);
         Send(dispatcher, map, new CreateVFXRequest(fx, vfx, inMap.GetWorldPosition(unit.Guid)).Cast<IFXRequest>());
         timed.Add(new Placed(fx, map, owner, Kind.Spot, false, WoundRules.TickAfter(tick, WoundRules.SpotSeconds)));
@@ -252,14 +201,8 @@ internal static class WoundFx
         return FormattableString.Invariant($"vfx={vfx} owner=none lifetime={WoundRules.SpotSeconds:0}");
     }
 
-    // Small spread of the scratches over the body (local x, y added to the game's height).
     private static readonly (float X, float Y)[] MarkSpread = { (0f, 0f), (-0.14f, 0.08f), (0.12f, -0.07f) };
 
-    // (picture 18: "that is a pool, not the bleeding itself"): a lying unit's marks (HitBloodGround_red,
-    // _B, _C in turn, WoundRules.BodyMarkPicture) look like pools, so they lie on the ground where she lies, not bound to
-    // her: CreateVFX at her place with the small spread, no owner. As many as the stage asks (WoundRules.BodyMarks), each
-    // living SpotSeconds; they stay when she gets up or is pulled, and do not go with a closed wound.
-    // CORE_WOUND_FX_GROUND kind=lying, capped.
     private static int groundLines;
 
     private static void LyingMarks(ViewUpdateDispatcher dispatcher, MapType map, IInMapDataSupplier inMap, UnitEntity unit, Guid owner,
@@ -289,19 +232,11 @@ internal static class WoundFx
         var cells = known ? WoundRules.Cells(cell.x - last.x, cell.y - last.y) : 0;
         if (!WoundRules.LeavesTrail(stage, known, cells)) return;
         var detail = Ground(dispatcher, map, inMap, unit, guid, tick);
-        // The trail's stain is the pool's picture (45, 46); its own line tells them apart (a pool at arrival
-        // without a SPOT line).
         if (groundLines++ < 200)
             DelversHost.Info(FormattableString.Invariant($"CORE_WOUND_FX_TRAIL unit={guid:D} cell={cell.x},{cell.y} stage={WoundRules.Describe(stage)} lying={(lying ? 1 : 0)} first={(known ? 0 : 1)} {detail} tick={tick}"));
         lastStain[guid] = cell;
     }
 
-    // Lifebloom's heal ticks show the small heal effect the Strange Seed's aura plays on a unit it heals
-    // (AffecterFX_StrangeSeedAura.OnHealFX: VFXID.Heal, bound to the unit at the game's height). Any unit on a map, the
-    // herbalist too; the effect ends by itself.
-    // A unit the tests keep out of the AI (GroupAiExcluded, the hidden bystander) has no active object; a
-    // VFX owned by it ended in the game's "CheckActivateOrFlag" error. Its wound still counts, Core draws nothing on it.
-    // CORE_WOUND_FX_SKIP once per unit.
     private static readonly HashSet<string> skipLogged = new(StringComparer.Ordinal);
 
     internal static bool Skipped(UnitEntity unit)
@@ -323,8 +258,6 @@ internal static class WoundFx
         Show(dispatcher, map, inMap, unit, Kind.Drop, VFXID.Heal, out _);
     }
 
-    // ---- probe ----
-
     internal static bool TryParse(string text, out Kind kind)
     {
         switch (text)
@@ -338,8 +271,6 @@ internal static class WoundFx
         }
     }
 
-    // The log line of the effect; throws when the game is not ready or the unit is not on a map.
-    // "always" lays the pool and "spot" a small stain on the ground, without an owner, for SpotSeconds.
     internal static string Play(Guid unitGuid, Kind kind)
     {
         var dispatcher = CoreGame.Flow?._viewDispatcher ?? throw new InvalidOperationException("the game's view dispatcher is not ready");
@@ -354,7 +285,6 @@ internal static class WoundFx
                 break;
             case Kind.Always:
             case Kind.Spot:
-                // The pool only on the ground, never bound to the unit.
                 detail = Spot(dispatcher, map, inMap, unit, unitGuid, tick);
                 break;
             default:
@@ -366,8 +296,6 @@ internal static class WoundFx
         DelversHost.Info(line);
         return line;
     }
-
-    // ---- the game's effects ----
 
     // Bound to the unit: at the game's height (Drop) or the middle of the body (Center). The caller
     // keeps fx to stop it.
@@ -397,7 +325,6 @@ internal static class WoundFx
         var count = 0;
         foreach (var placed in timed)
             if (placed.Stain && placed.Owner == owner) count++;
-        // The unit's oldest stains first: timed keeps them in the order they were placed.
         var stopped = 0;
         for (var i = 0; i < timed.Count; i++)
         {
@@ -491,7 +418,6 @@ internal static class WoundFx
         return on;
     }
 
-    // Through the current dispatcher: a stop can come after a map change or a load.
     private static void Stop(Placed placed)
     {
         try

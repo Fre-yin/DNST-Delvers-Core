@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The equipment marker's rules and ledger, one check per case of the contract's counter-cases.
 internal static class EquipmentMarkerSection
 {
     private static readonly Guid G1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -58,7 +57,6 @@ internal static class EquipmentMarkerSection
         Check(EquipmentMarkerRules.SpawnArrival(50, 134) == 84 && EquipmentMarkerRules.SpawnArrival(10, 4) == 0,
             "equipment marker: a spawn arrives with the new amount minus the old, only when positive");
 
-        // Drop to the bag, then dispose of it from the bag: the drop is kept; the bag is not watched, so no second departure.
         var dispose = new EquipmentMarkerRules.Ledger();
         Lines(dispose.Depart(Dep("ITEM_Sword", 1)));
         Lines(dispose.Arrive("ITEM_Sword", 1));
@@ -129,7 +127,6 @@ internal static class EquipmentMarkerSection
 
     private static void Credit()
     {
-        // Slot swap through two overwrites in one frame: the second holder's arrival comes before its departure.
         var swap = new EquipmentMarkerRules.Ledger();
         Lines(swap.Depart(Dep("ITEM_A", 1, why: "overwrite", frame: 7)));
         Lines(swap.Arrive("ITEM_B", EquipmentMarkerRules.AddItemArrival("ITEM_A", G1, 1, "ITEM_B", G2, 1), 7));
@@ -138,14 +135,12 @@ internal static class EquipmentMarkerSection
         Check(swap.Open == 0 && swap.Counters.Kept == 2 && swap.Counters.Departures == 2,
             "equipment marker: a slot swap through two overwrites in one frame keeps both holders");
 
-        // In the pause Y equips ITEM_X from the bag (no overwrite), then X loses ITEM_X: a departure, not kept.
         var pauseEquip = new EquipmentMarkerRules.Ledger();
         Lines(pauseEquip.Arrive("ITEM_X", 1));
         Lines(pauseEquip.Depart(Dep("ITEM_X", 1, frame: 9)));
         Check(pauseEquip.Open == 1 && pauseEquip.Counters.Kept == 0 && Lines(pauseEquip.SettleAll()).Count == 1,
             "equipment marker: an arrival that overwrote nothing leaves no credit, a later loss stays a departure");
 
-        // Credit of an overwrite holds only for its frame.
         var otherFrame = new EquipmentMarkerRules.Ledger();
         Lines(otherFrame.Arrive("ITEM_B", 1, 7));
         Lines(otherFrame.Depart(Dep("ITEM_B", 1, frame: 8)));
@@ -153,7 +148,6 @@ internal static class EquipmentMarkerSection
         Check(otherFrame.Counters.Kept == 0 && otherFrameLines.Count == 1 && otherFrameLines[0].Contains(" key=ITEM_B "),
             "equipment marker: credit of an overwrite in another frame pays nothing, the departure is reported");
 
-        // Arrival, postfix, departure: the postfix ends the credit, the departure is reported.
         var afterPostfix = new EquipmentMarkerRules.Ledger();
         Lines(afterPostfix.Arrive("ITEM_B", 1, 7));
         Lines(afterPostfix.SettleDue(0));
@@ -161,7 +155,6 @@ internal static class EquipmentMarkerSection
         Check(Lines(afterPostfix.SettleDue(2)).Count == 1,
             "equipment marker: arrival, tick postfix, departure gives one MISSING line");
 
-        // A departure fully paid from credit takes no place among the K open ones and settles nothing early.
         var fullK = new EquipmentMarkerRules.Ledger();
         for (var i = 0; i < 64; i++) Lines(fullK.Depart(Dep("ITEM_K" + i, 1)));
         Lines(fullK.Arrive("ITEM_P", 1, 7));

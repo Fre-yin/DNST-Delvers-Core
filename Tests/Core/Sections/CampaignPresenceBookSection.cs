@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The presence of unique units in Core's block of the save (CampaignPresenceBook): written only with the game's save, the old
-// marker files taken over once by their time, a crash before the save leaves nothing behind.
 internal static class CampaignPresenceBookSection
 {
     static readonly string Root = Path.Combine(Path.GetTempPath(), "delvers-presence-book-" + Guid.NewGuid().ToString("N"));
@@ -50,7 +48,6 @@ internal static class CampaignPresenceBookSection
             "presence: the block holds the version, the table's bits in hex and the other ids in a short list");
     }
 
-    // An older Core's marker files of one campaign, with their times.
     static Guid WriteLegacy(DateTime frierenTime)
     {
         var campaign = Guid.NewGuid();
@@ -164,7 +161,6 @@ internal static class CampaignPresenceBookSection
             "presence: a new campaign takes over no old marker");
     }
 
-    // The tools forget a test campaign (ForgetTestCampaign, API 1.6.0): its marks go, in the bound block and waiting in memory.
     static void ForgetClearsTheMarks()
     {
         CoreSaveStore.ResetLifecycle();

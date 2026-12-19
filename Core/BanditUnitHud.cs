@@ -8,15 +8,10 @@ using UnitEntityHUD = Il2CppRefactor.View.UnitEntityHUD;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game hides the bar and name above a unit
-// whose table traits hold AFFECTER_BossMonster (UnitEntityHUD.Init: _upperPivot.SetActive(false)),
-// and Core gives the forest bandits that marker for the boss HUD (CoreUnitRules.BossTrait). After Init, Core takes the game's
-// other branch for its own units only: _upperPivot active, so the game's own head and body bars and name show and fill as for any
-// mob. The boss HUD keeps working, it reads the running effect (CombatStateApplier.IsBossUnit).
-// The boss branch also loads SelectionMarker_Huge into _groundHalo and lowers _lowerPivot by
-// 0.170625 to -0.53 (the ring; the lowering and the height -0.359375); the normal branch sets
-// no sprite, so the prefab's own ring stays, and _lowerPivot's height is -0.359375. Core keeps the ring the HUD had before Init and
-// puts the pivot at the normal height.
+// The game hides the bar and name above a unit whose table traits hold AFFECTER_BossMonster (UnitEntityHUD.Init switches
+// _upperPivot off). Core gives the forest bandits that marker for the boss HUD, so after Init their upper pivot comes back on.
+// The boss HUD keeps working: it reads the running effect (CombatStateApplier.IsBossUnit). The boss branch also loads a larger
+// ring and lowers _lowerPivot by 0.170625; both go back to the normal look, height -0.359375.
 [HarmonyPatch(typeof(UnitEntityHUD), nameof(UnitEntityHUD.Init))]
 internal static class BanditUnitHudInitPatch
 {
@@ -29,7 +24,6 @@ internal static class BanditUnitHudInitPatch
         {
             if (__instance == null || entity == null || !CoreUnitRules.IsCoreUnit(entity.Key)) return;
             var ring = __instance._groundHalo != null ? __instance._groundHalo.sprite : null;
-            // A pooled HUD that held a boss before still carries the large ring; then there is no normal one to keep.
             if (ring != null && ring.name != BanditBossBarRules.HugeRing) __state = ring;
         }
         catch (Exception ex) { ApocalypseHooks.Report("bandit-hud", ex); }

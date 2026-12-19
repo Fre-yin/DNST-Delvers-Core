@@ -13,20 +13,6 @@ using OintmentRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_Ointment._Skill
 
 namespace DungeonSettlersDelvers.Core;
 
-// Bandages for the bleeding wound (build 3c). A light bandage takes 10 % of the
-// unit's whole health from the wound, a heavy one 20 % (set C, WoundRules.Bandage); the herbal and salve bandages of first aid (FirstAid) close every
-// wound and also take a share of the game's bleeding (WoundRules
-// .HerbalBleedingCut.SalveBleedingCut). The unit puts it on itself: the skill is the player's
-// ointment (SKILL_Ointment, self target), whose routine Core takes over for these items, so no
-// ointment heal runs; only the salve lets the routine run on with its own heal (BandageContent.SalveHeal) against
-// the rest of the bleeding and the lost health. Only with an open wound, or for the two of first aid
-// with the game's bleeding, checked before the unit takes the bandage in hand
-// (ActiveSkill_Base.CheckForUseItem; leitfaden lesson 21). In the game's part of a save they are
-// the game's cloth, thick cloth or ointment (CoreSaveItems, StandIn), so a save stays loadable
-// without Core. Merchants offer light and heavy ones only where wounds exist (ApocalypseRules
-// .Wounds); Apocalypse management cuts their stock like any other good. No lambdas (see
-// ReviveScroll).
-// The item and skill rows, the merchant offers and the placeholder icons are BandageContent.
 internal static class Bandages
 {
     internal const string LightKey = BandageText.LightItemKey;
@@ -43,7 +29,6 @@ internal static class Bandages
     internal const string HeavyOtherSkillKey = "SKILL_DelversCoreHeavyBandageOther";
     internal const string HerbalOtherSkillKey = "SKILL_DelversCoreHerbalBandageOther";
     internal const string SalveOtherSkillKey = "SKILL_DelversCoreSalveBandageOther";
-    // The game's aid kit, ointment and raw herbs put on another unit (UseOnOther), the same way.
     internal const string AidKitOtherSkillKey = BandageRules.AidKitOtherSkillKey;
     internal const string OintmentOtherSkillKey = "SKILL_DelversCoreOintmentOther";
     internal const string WildHerbOtherSkillKey = "SKILL_DelversCoreWildHerbOther";
@@ -54,7 +39,6 @@ internal static class Bandages
         CoreSaveItems.Register(HeavyKey, StandIn(HeavyKey));
         CoreSaveItems.Register(HerbalKey, StandIn(HerbalKey));
         CoreSaveItems.Register(SalveKey, StandIn(SalveKey));
-        // Saves wrote the herbal bandage as thick cloth.
         CoreSaveItems.RegisterLegacy(HerbalKey, "ITEM_ThickTextile");
     }
 
@@ -68,7 +52,6 @@ internal static class Bandages
         => skillKey == LightOtherSkillKey || skillKey == HeavyOtherSkillKey || skillKey == HerbalOtherSkillKey || skillKey == SalveOtherSkillKey
             || skillKey == AidKitOtherSkillKey || skillKey == OintmentOtherSkillKey || skillKey == WildHerbOtherSkillKey;
 
-    // The skill that puts the item on another unit, null for every other item.
     internal static string OtherSkillOf(string itemKey) => itemKey switch
     {
         LightKey => LightOtherSkillKey,
@@ -81,7 +64,6 @@ internal static class Bandages
         _ => null
     };
 
-    // The item an other skill puts on (OtherSkillOf the other way round), null for every other skill.
     internal static string ItemOfOtherSkill(string skillKey) => skillKey switch
     {
         LightOtherSkillKey => LightKey,
@@ -94,8 +76,6 @@ internal static class Bandages
         _ => null
     };
 
-    // The game's item a bandage is written as in the game's part of a save. The herbal bandage is
-    // made from the light one now and is written as cloth like it.
     internal static string StandIn(string itemKey)
         => itemKey == SalveKey ? "ITEM_Ointment" : "ITEM_Textile";
 
@@ -110,13 +90,6 @@ internal static class Bandages
         _ => "light"
     };
 
-    // ---- use ----
-
-    // Checked when the player uses the item, before the unit takes it out of the bag: only with a
-    // wound, or for the bandages of first aid also with the game's bleeding alone.
-    // The game's own item condition (ItemUseCondition, type ItemUse) is skipped there and only checked
-    // during the cast, when the bandage is already in hand; a refusal at that point left it in hand and
-    // gone from the bag.
     internal static bool AllowUse(SkillExecutionContext context)
     {
         var item = context?.UseItem;
@@ -128,39 +101,28 @@ internal static class Bandages
         return false;
     }
 
-    // The ointment's routine, at its start, for our items: the bandage is used up, Core dresses the
-    // wound instead of the ointment's heal. True when the routine was taken over; the salve leaves it
-    // running, so its heal (BandageContent.SalveHeal) follows.
     internal static bool TakeOver(OintmentRoutine routine)
     {
         if (routine == null || routine.__1__state != 0) return false;
         var context = routine.context;
         var item = context?.UseItem;
         if (item == null) return false;
-        // Put on another unit (BandageOnOther, UseOnOther) through one of the other skills: the game's aid kit, ointment and raw
-        // herbs too. Used on oneself, the game's items keep their own routine.
         var onOther = Bandages.IsOtherSkill(context.Publisher?.TryCast<ActiveSkill_Base>()?.Key);
         var known = onOther ? BandageRules.KindOnOther(item.Key) : IsOurs(item.Key) ? BandageRules.KindOf(item.Key) : null;
         if (known == null) return false;
         var kind = known.Value;
         var leavesRunning = BandageRules.LeavesRoutineRunning(kind);
         if (!leavesRunning) routine.__1__state = -1;
-        // Put on another unit the wound dressed is the target's.
         var helper = context.User?.TryCast<UnitEntity>();
-        // Core dresses with the kit put on a comrade: its entry closes first, so a failure further down never gives the kit back as
-        // well. Any other bandage of the helper leaves the kit's entry alone.
         if (BandageRules.ClosesKitEntry(onOther, kind)) BandageOtherWatch.OnDressed(helper);
         var user = context.TargetEntity?.TryCast<UnitEntity>() ?? helper;
         var guid = CoreGame.GuidOf(user);
         var before = Wounds.Buffer(guid);
         var stageBefore = Wounds.StageAt(guid, before);
         var fallen = onOther && IsFallen(user);
-        // The wound can close during the two seconds of putting it on; the bandage is then used up for nothing.
         if (before > 0)
         {
             Wounds.SeeMaxLife(user, guid);
-            // A lethal wound: herbal and salve take their lethal share (WoundRules.FatalBandage), the others as always, on a
-            // fallen unit too.
             var after = BandageRules.BufferAfter(stageBefore, kind, before, Wounds.MaxLife(guid),
                 BandageRules.TakesFatalShare(stageBefore, kind) && CoreSettings.FatalBandageCloses);
             Wounds.Set(guid, after, "bandage");
@@ -177,7 +139,6 @@ internal static class Bandages
         return !leavesRunning;
     }
 
-    // Near death and not dead: the game's severe damage or Deadly (the aid kit's own fallen state, AidKitStanding).
     internal static bool IsFallen(UnitEntity unit)
     {
         if (unit == null || unit.IsDead) return false;
@@ -203,8 +164,7 @@ internal static class Bandages
     }
 }
 
-// Once per use from the bag or the quick slot (only caller: PlayerControlEventHandler.TryUseItem). A failed result
-// keeps the item in the bag and shows the game's own refusal.
+// Once per use from the bag or the quick slot. A failed result keeps the item in the bag and shows the game's own refusal.
 [HarmonyPatch(typeof(ActiveSkill_Base), nameof(ActiveSkill_Base.CheckForUseItem))]
 internal static class BandageUseGatePatch
 {

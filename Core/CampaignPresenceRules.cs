@@ -2,10 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Which unique units a campaign has had (CampaignPresence), kept in Core's block of the save (the save
-// markers move into the save file, small). A fixed table of stable ids gives each one a bit; the block holds the bits as hex
-// ("pr"), a version ("pv") and the ids outside the table in a short list ("px"). New ids only ever go at the end of the table,
-// so a bit keeps its meaning in every save.
 internal static class CampaignPresenceRules
 {
     internal const int Version = 1;
@@ -19,8 +15,6 @@ internal static class CampaignPresenceRules
     internal static int ParseMask(string text)
         => int.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var mask) && mask >= 0 ? mask : 0;
 
-    // The name an older Core gave the id's marker directly under FrierenPortrait\recruited (CampaignPresence.LegacyMarkerName):
-    // Frieren without a suffix, the founders with their name.
     internal static string LegacySuffix(string id) => id switch
     {
         "lowell" => "-Lowell",

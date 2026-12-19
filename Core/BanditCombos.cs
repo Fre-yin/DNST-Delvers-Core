@@ -1,11 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, the combo board (BanditComboRules): the partners' reports, the open combos by partner, the hook behind every
-// decision that may start one and the follow-up before the kit's own choice. Off with bandits.vary, nothing stands on the board.
-// The grace (bandits.combo.grace): a starter whose kit chose its skill while the partner's follow-up gets ready within it waits and
-// reserves both for the combo (StartCombo); while it stands they hold those skills and leave out what would still bind them at the
-// combo's moment (HoldCombo).
-// Logs: CORE_BANDIT_COMBO, _FOLLOW, _LAPSE, _RESERVE, _RELEASE, _HOLDBACK, _NOSTART.
 internal static partial class GroupAiBandits
 {
     private sealed class OpenCombo
@@ -14,23 +8,18 @@ internal static partial class GroupAiBandits
         internal string Target = "";
         internal double HitFrom;
         internal double Until;
-        // The combo's own window; Until goes past it by the grace (BanditComboRules.OpenUntil).
         internal double WindowEnd;
     }
 
-    // A bandit's follow-ups as of its last decision, free now or when their cooldown ends, and until when its last action binds it.
-    // A skill it chose itself goes out of the report until its next decision.
     private sealed class ComboReport
     {
         internal double At;
         internal UnityEngine.Vector2Int Position;
         internal double BusyUntil;
-        // The taunter it heeds at its last decision, null for none: a taunted bandit takes no part in a new combo.
         internal string Taunter;
         internal readonly List<(string Key, int Range, double ReadyAt)> Skills = new();
     }
 
-    // Two bandits holding their skills for one combo (BanditComboRules.Overlaps).
     private sealed class ComboReservation
     {
         internal BanditComboRow Row;
@@ -49,7 +38,6 @@ internal static partial class GroupAiBandits
     private static readonly Dictionary<string, ComboReport> comboReports = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, double> comboCalledAt = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, double> comboRolledAt = new(StringComparer.Ordinal);
-    // Both sides of every reservation, by bandit.
     private static readonly Dictionary<string, ComboReservation> reservations = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> holdbackLogged = new(StringComparer.Ordinal);
     private static int noStartLines;
@@ -66,7 +54,6 @@ internal static partial class GroupAiBandits
         BanditComboCall.Reset();
     }
 
-    // Every decision: this bandit's follow-ups, when each can go, and where it stands.
     private static void ReportCombo(Situation s)
     {
         if (!CoreSettings.BanditsVary) return;
@@ -80,21 +67,15 @@ internal static partial class GroupAiBandits
         report.Position = s.Self.Position;
         report.Taunter = s.Taunter?.Guid;
         report.Skills.Clear();
-        // The bandit decides now, so its last action binds it no longer; a running global cooldown counts (the game gives bandits
-        // none today, BanditSituation reads it only while one runs).
         var gcd = s.GlobalCooldownLeft;
         foreach (var slot in s.Slots)
         {
             if (slot.Data == null || !BanditComboRules.IsFollow(slot.Key)) continue;
             if (slot.Free) report.Skills.Add((slot.Key, slot.Data.Range, BanditComboRules.ReadyAt(now, 0.0, gcd, 0.0)));
-            // One in its cooldown only when the game would let it go after it (energy, target), like a free one.
             else if (slot.State == "cd" && UsableAfterCooldown(s, slot)) report.Skills.Add((slot.Key, slot.Data.Range, BanditComboRules.ReadyAt(now, slot.CooldownLeft, gcd, 0.0)));
         }
     }
 
-    // After the decision: a starter whose reserved skill goes out without its combo (no partner, out of reach, a call held back)
-    // lets the reservation go (reason=spent), so the partner no longer holds its follow-up for it; what the chosen action binds
-    // (nothing while it stands for its combo), and a combo skill it spends leaves the report.
     private static void NoteComboChoice(Situation s, Choice choice)
     {
         var now = GameNow();
@@ -105,12 +86,9 @@ internal static partial class GroupAiBandits
         if (choice.Skill.Length > 0) report.Skills.RemoveAll(skill => skill.Key == choice.Skill);
     }
 
-    // Before the kit's choice: a standing reservation is held or let go. The moment other actions are measured against, or null
-    // without a reservation.
     private static double? HoldCombo(Situation s)
         => reservations.TryGetValue(s.Guid, out var held) ? HoldReservation(s, held, GameNow()) : null;
 
-    // A reservation for both, set by the starter (StartCombo) after its roll.
     private static void Reserve(BanditComboRow row, string starter, string partner, string startSkill, string followSkill, string target,
         double comboAt, double delay, double now, double grace)
     {
@@ -119,7 +97,6 @@ internal static partial class GroupAiBandits
             Row = row, Starter = starter, Partner = partner, StartSkill = startSkill, FollowSkill = followSkill, Target = target,
             At = now, ComboAt = comboAt, HitDelay = delay, Ends = BanditComboRules.HoldEnds(now, grace, delay)
         };
-        // A starter that reserves another combo lets its first one go, so that partner does not hold alone.
         if (reservations.TryGetValue(starter, out var before)) Release(before, BanditComboRules.ReplacedReason, now);
         if (reservations.Count >= BanditComboRules.BoardCap) reservations.Clear();
         reservations[starter] = reservations[partner] = reservation;
@@ -128,19 +105,14 @@ internal static partial class GroupAiBandits
         Log(BanditComboRules.ReserveLine(row.Number, partner, "partner", followSkill, starter, target, comboAt - now, grace, tick));
     }
 
-    // The reservation goes on or ends with its reason; while it goes on the bandit's combo skill is held and a skill that would still
-    // bind it at the moment is left out. The moment for this bandit, or null once it is let go.
     private static double? HoldReservation(Situation s, ComboReservation r, double now)
     {
         var starter = s.Guid == r.Starter;
-        // A partner on the board follows that combo first (FollowCombo; only a combo of its own, the reserved one starts with a release
-        // of both); the reservation's end still counts.
         if (!starter && comboBoard.ContainsKey(s.Guid))
         {
             if (BanditComboRules.Lapsed(now, r.Ends)) Release(r, "grace", now);
             return null;
         }
-        // The other one among this bandit's allies first; the map's units only when it is not there (dead or gone).
         var otherId = starter ? r.Partner : r.Starter;
         var other = s.Allies.Find(ally => ally.Guid == otherId)?.Unit
             ?? (Guid.TryParse(otherId, out var otherGuid) ? CoreGame.FindUnit(otherGuid) : null);
@@ -162,7 +134,6 @@ internal static partial class GroupAiBandits
             if (!slot.Free) continue;
             if (slot.Key == own)
             {
-                // The starter's skill waits until the partner's follow-up is ready for it; the follow-up waits for the start.
                 if (!starter || now < r.ComboAt) slot.State = BanditComboRules.HeldState;
                 continue;
             }
@@ -179,8 +150,6 @@ internal static partial class GroupAiBandits
         return figure == null || (s.Downed != null && s.Downed.Contains(figure));
     }
 
-    // After the kit's choice: a basic attack that would still bind the bandit at the moment is left out; it stands and decides again
-    // soon. A move, a dodge or the combo's own steps go on.
     private static Choice HoldBackBasic(Situation s, Choice choice, double? moment)
     {
         if (moment is not double at || choice.Skill.Length > 0 || BanditComboRules.IsFollowChoice(choice.Rule) || GroupAiMoveWatch.Holds(s.Unit)) return choice;
@@ -213,7 +182,6 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // The partner's follow-up, before all else while the window is open; waiting for the call its skills stay out of the kit's hands.
     private static Choice FollowCombo(Situation s)
     {
         if (!comboBoard.TryGetValue(s.Guid, out var open)) return null;
@@ -244,7 +212,6 @@ internal static partial class GroupAiBandits
             comboBoard.Remove(s.Guid);
             Log(BanditComboRules.FollowLine(row.Number, s.Guid, key, open.Target, Tick()));
             if (!GroupAiRules.CanHitAllies((int)slot.Data.AffectTarget)) return NewChoice(key, entity, BanditComboRules.RulePrefix + row.Number + "-follow");
-            // A skill that can hit bandits goes through the kit's own warning (Damage), aimed at the combo's target.
             s.Focus = entity;
             return null;
         }
@@ -258,11 +225,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // Behind the decision: a starter skill opens its combo when a partner is ready by the hit and the roll says so; the skill goes off
-    // either way. With the grace a partner ready within it makes the starter wait (a reservation for both, BanditComboRules.StartPlan);
-    // a reservation of this starter for the combo stands for the roll and comes back at its moment. A combo that does not start names
-    // why (CORE_BANDIT_COMBO_NOSTART): call, target, partner, reach, roll, grace (its reservation ran out) or busy (the starter is
-    // reserved for another combo).
     private static Choice StartCombo(Situation s, Choice choice)
     {
         if (!CoreSettings.BanditsVary || choice.Skill.Length == 0 || BanditComboRules.IsFollowChoice(choice.Rule)) return choice;
@@ -346,7 +308,6 @@ internal static partial class GroupAiBandits
         return choice;
     }
 
-    // The starter stands for its combo: the chosen skill waits (HoldReservation holds it until the combo's moment).
     private static Choice Wait(Situation s, string skill)
     {
         var slot = s.Find(skill);
@@ -365,9 +326,6 @@ internal static partial class GroupAiBandits
         comboRolledAt[key] = now;
     }
 
-    // The ally whose follow-up comes first for the combo, ready by its hit (the combo's moment now) or within the grace, in reach of
-    // the target in its report; the starter's reserved partner first of equals, an ally reserved for another combo left out. Else
-    // null and why: "partner" (none ready) or "reach" (ready, but too far).
     private static string FindPartner(Situation s, BanditComboRow row, Figure target, double now, double grace, double delay, ComboReservation mine,
         out double comboAt, out string follow, out string missing)
     {
@@ -401,7 +359,6 @@ internal static partial class GroupAiBandits
         return best;
     }
 
-    // The player in the guard's ring with the most others around it, where the rain falls.
     private static Figure CrowdMiddle(Situation s)
     {
         var here = s.Self.Position;
@@ -423,7 +380,6 @@ internal static partial class GroupAiBandits
         return last;
     }
 
-    // The fire mage alone (13): Incinerate before its other skills on a target with enough Burning stacks.
     private static Choice BurnFinish(Situation s)
     {
         if (!CoreSettings.BanditsVary) return null;

@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Core's chance on the seed: the same inputs give the same value, every input moves it, the streams keep
-// their numbers, and the values spread evenly, so every chance keeps its odds.
 internal static class CoreRandomSection
 {
     internal static void Run()
@@ -21,7 +19,6 @@ internal static class CoreRandomSection
                 && CoreRandomRules.Streams.Select(s => s.Function).SequenceEqual(new[] { "wounds", "enemy-abilities", "kit-drops", "founders", "bandit-wake", "bandit-traits", "bandit-combos", "bandit-calls", "bandit-patrol" })
                 && CoreRandomRules.ModId == "delvers" && CoreRandomRules.Key(Guid.Empty) == CoreRandomRules.Key(Guid.Empty),
             "core random: the streams keep their numbers and functions for good, the bridge's mod id is delvers");
-        // The odds: 20000 draws over ticks and units, every tenth of [0, 1) holds about a tenth, and a 25 % chance fires about a quarter.
         var buckets = new int[10];
         var below = 0;
         for (var i = 0; i < 20000; i++)

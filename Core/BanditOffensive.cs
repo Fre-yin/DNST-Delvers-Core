@@ -1,22 +1,14 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The guard's offensive pull and CC chain, and the archer's focus on the pulled one (BanditOffensiveRules). Damage on any
-// bandit and the last hit on the herbalist come from GroupAiBanditDamagePatch (OnDamage). Logs: CORE_AI_BANDIT_PULL
-// reason=offensive, CORE_AI_BANDIT_FOCUS, the chain as rule=guard-offensive-wait-root|guard-offensive-stun|
-// guard-offensive-hammer, skips as CORE_AI_BANDIT_PULL_SKIP reason=offensive:busy|noclass|cooldown|range.
 internal static partial class GroupAiBandits
 {
-    // Damage on any bandit by attacker (DamageWindowSeconds) and the last landed hit on each herbalist (game seconds).
     private static readonly List<(string Attacker, float Amount, float At)> banditDamage = new();
     private static readonly Dictionary<string, float> lastHealerHit = new(StringComparer.Ordinal);
 
-    // Per guard: the pulled unit, the chain's step and until when the step may still come; the last offensive pull.
     private static readonly Dictionary<string, (string Target, BanditOffensiveRules.Step Step, double Until)> offensiveChain = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, double> lastOffensive = new(StringComparer.Ordinal);
-    // The archers' focus: the pulled unit until when (one at a time for the camp).
     private static (string Target, double Until) archerFocus;
     private static readonly HashSet<string> waitLogged = new(StringComparer.Ordinal);
-    // When each guard's fight began (game seconds); out of combat the entry goes.
     private static readonly Dictionary<string, double> offensiveFightStart = new(StringComparer.Ordinal);
 
     private static double offensiveIdle = BanditOffensiveRules.IdleDefault;
@@ -37,7 +29,6 @@ internal static partial class GroupAiBandits
         offensiveFocus = BanditOffensiveRules.Seconds(CoreSettings.Number(BanditOffensiveRules.FocusKey), BanditOffensiveRules.FocusDefault, 30);
     }
 
-    // From OnDamage: a landed hit by a player unit on a bandit; on the herbalist also its time.
     private static void NoteOffensiveDamage(string attacker, float amount, bool onHealer, string healerGuid)
     {
         var now = GameClock.Now;
@@ -55,7 +46,6 @@ internal static partial class GroupAiBandits
         return sum;
     }
 
-    // The offensive pull of a guard with the chain, or null.
     private static Choice OffensivePull(Situation s)
     {
         var pull = s.Find(PullSkill);
@@ -95,7 +85,6 @@ internal static partial class GroupAiBandits
             (tier == 1 ? tier1 : tier2).Add((hostile.Guid, DamageBy(hostile.Guid), hostile.Distance));
             classes[hostile.Guid] = (cls, hostile);
         }
-        // Tier 2 only when no tier 1 unit stands within reach.
         var pick = BanditOffensiveRules.Pick(tier1) ?? BanditOffensiveRules.Pick(tier2);
         if (pick == null)
         {
@@ -112,7 +101,6 @@ internal static partial class GroupAiBandits
         return NewChoice(pull.Key, figure.Unit.Cast<IEntity>(), "guard-offensive-pull");
     }
 
-    // The guard's chain after an offensive pull: wait for the root, stun, Hammering; the slow ring follows by its own rule.
     private static Choice OffensiveChain(Situation s)
     {
         if (!offensiveChain.TryGetValue(s.Guid, out var chain)) return null;
@@ -159,8 +147,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The archer's focus on the pulled unit for FocusSeconds: the unit becomes the archer's focus (Intended) unless it is
-    // taunted, the unit fell or left the sniping shot's reach.
     private static void ArcherFocus(Situation s)
     {
         if (archerFocus.Target == null || s.Taunter != null || GameNow() > archerFocus.Until) return;
@@ -170,7 +156,6 @@ internal static partial class GroupAiBandits
         s.Focus = target.Unit.Cast<IEntity>();
     }
 
-    // The player unit's class by its weapon (BanditOffensiveRules.ClassOf, tier 1 or 2), null for none of the author's weapons.
     private static string ClassOf(UnitEntity unit)
     {
         if (unit == null) return null;

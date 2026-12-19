@@ -4,14 +4,6 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The locked part of health and energy while a unit is capped (revival sickness or a down's
-// after-effect), drawn like the author's sketch the bars show the real value against
-// the full maximum, and the locked rest is purple with a dark zigzag. Taken over from the toolkit's
-// SicknessDisplay (tested in test campaigns), now for every campaign. The game
-// itself would draw the lowered maximum as a full bar.
-// Core's share is read from its mirror stats 122 and 129 (ReviveSickness); the head bar's hook also asks whether
-// the unit is at near-death (ReviveSnapshots.DeadlyKey).
-// The hooks do nothing while nobody is capped and no purple part is left on screen.
 internal static class ReviveSicknessBars
 {
     private const string OverlayName = "DelversCore_Cursed";
@@ -31,11 +23,9 @@ internal static class ReviveSicknessBars
         pattern = null;
     }
 
-    // The unlocked share of the maximum, null when Core has nothing locked.
     internal static float? Cap(UnitEntity unit)
     {
         var own = CoreGame.Stat(unit, StatType.MaxHealthTotalFinalMultiflier);
-        // The total percent is read only for a unit that has a share locked (this runs in three UI postfixes per unit).
         return ReviveShareRules.HasShare(own)
             ? ReviveShareRules.LockedCap(own, CoreGame.Stat(unit, StatType.MaxHealthTotalPerModifier))
             : null;
@@ -43,7 +33,6 @@ internal static class ReviveSicknessBars
 
     internal static float Ratio(float value, float max) => max > 0f ? Mathf.Clamp01(value / max) : 0f;
 
-    // cap: the unlocked share of the bar; null hides the overlay.
     internal static void Show(Image bar, float? cap)
     {
         if (bar == null) return;
@@ -85,7 +74,6 @@ internal static class ReviveSicknessBars
         return overlay;
     }
 
-    // A 4x2 zigzag, repeated along the locked part; square texels at half the bar's height.
     private static Texture2D Pattern()
     {
         if (pattern != null) return pattern;
@@ -95,7 +83,6 @@ internal static class ReviveSicknessBars
             wrapMode = TextureWrapMode.Repeat,
             hideFlags = HideFlags.HideAndDontSave
         };
-        // Bottom row, then top row: the dark steps climb and fall like the sketch's zigzag.
         string[] rows = { "PDDP", "DDPP" };
         for (var y = 0; y < 2; y++)
             for (var x = 0; x < 4; x++)

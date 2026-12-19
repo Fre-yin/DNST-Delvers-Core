@@ -2,7 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static DungeonSettlersDelvers.Core.ApocalypseDifficultyRules;
 using static TestKit;
 
-// The Apocalypse difficulty state: screen selection, remembered start, active parts, load and test marker.
 internal static class ApocalypseDifficultySection
 {
     internal static void Run()
@@ -34,7 +33,6 @@ internal static class ApocalypseDifficultySection
         HellSteps();
     }
 
-    // With Amfi's Hell (the game's own value 5) the order is Downfall, Apocalypse, Hell; the game makes the steps to and from 5.
     static void HellSteps()
     {
         var toApocalypse = Step(Downfall, selected: false, increase: true, available: true, hell: true);
@@ -75,7 +73,6 @@ internal static class ApocalypseDifficultySection
             "difficulty: opening the screen again clears the selection and what was remembered");
     }
 
-    // A normal campaign after an Apocalypse campaign in the same session stays normal.
     static void NormalCampaignAfterApocalypse()
     {
         var request = new RequestedDifficulty(Downfall, Downfall);
@@ -96,7 +93,6 @@ internal static class ApocalypseDifficultySection
             "difficulty: the lifecycle reset clears the parts and the selection only");
     }
 
-    // The game runs a throwaway creation at the start of every load; it must not use up the test marker.
     static void LoadAndTestMarker()
     {
         var now = new DateTime(2026, 10, 24, 12, 0, 0, DateTimeKind.Utc);

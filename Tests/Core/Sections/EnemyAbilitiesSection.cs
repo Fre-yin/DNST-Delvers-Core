@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Enemy abilities and Core's own enemies.
 internal static class EnemyAbilitiesSection
 {
     internal static void Run()
@@ -13,9 +12,8 @@ internal static class EnemyAbilitiesSection
 
     static void AbilityRolls()
     {
-        // Enemy abilities: bleeding hits, silence and sleep by unit; a forced outcome wins over the roll.
         {
-            var known = EnemyAbilityRules.TryGet("UNIT_Cordyceps", out var sleep) && sleep.Kind == EnemyAbilityRules.Kind.Sleep
+            var known = EnemyAbilityRules.TryGet("UNIT_SporeInsect", out var sleep) && sleep.Kind == EnemyAbilityRules.Kind.Sleep
                 && EnemyAbilityRules.TryGet("UNIT_GoblinShaman", out var silence) && silence.Kind == EnemyAbilityRules.Kind.Silence
                 && EnemyAbilityRules.Matches(silence, "SKILL_GoblinCurse") && !EnemyAbilityRules.Matches(silence, "SKILL_Other")
                 && EnemyAbilityRules.TryGet("UNIT_AbyssGoblinShaman", out _) && !EnemyAbilityRules.TryGet("UNIT_Nobody", out _)
@@ -54,23 +52,19 @@ internal static class EnemyAbilitiesSection
         var bandit = EnemyAbilityRules.BanditBleedOf(null, null);
         var rat = new EnemyAbilityRules.Trigger(EnemyAbilityRules.Kind.Bleed, null, WoundRules.TraitBleedChance);
         var blade = BanditSerratedRules.Of(null, null);
-        // The gate: the option opens it for every listed enemy; without it only Core's bandits roll, and only while they are in play.
         Check(EnemyAbilityRules.MayRoll(true, false) && EnemyAbilityRules.MayRoll(false, true) && !EnemyAbilityRules.MayRoll(false, false)
                 && EnemyAbilityRules.Rolls(true, false, false) && EnemyAbilityRules.Rolls(true, true, false)
                 && EnemyAbilityRules.Rolls(false, true, true) && !EnemyAbilityRules.Rolls(false, true, false)
                 && !EnemyAbilityRules.Rolls(false, false, true) && !EnemyAbilityRules.Rolls(false, false, false),
             "enemy abilities: the option lets every listed enemy roll, without it only Core's bandits while they are in play");
-        // The chance: a self-test value first, then the blade's, then the table's.
         Check(EnemyAbilityRules.ChanceOf(null, null, bandit) == 0.4 && EnemyAbilityRules.ChanceOf(null, null, rat) == WoundRules.TraitBleedChance
                 && EnemyAbilityRules.ChanceOf(null, blade, bandit) == 0.75 && EnemyAbilityRules.ChanceOf(0.1, blade, bandit) == 0.1
                 && EnemyAbilityRules.ChanceOf(0.0, null, bandit) == 0.0 && EnemyAbilityRules.ChanceOf(0.1, null, bandit) == 0.1,
             "enemy abilities: the chance of a roll is the test value, else the blade's 75 percent, else the table's (40 percent for the other bandits)");
-        // The stacks, in the same order.
         Check(EnemyAbilityRules.StacksPerProc(null, null, bandit) == 2 && EnemyAbilityRules.StacksPerProc(null, null, rat) == WoundRules.TraitBleedStacks
                 && EnemyAbilityRules.StacksPerProc(null, blade, bandit) == 3 && EnemyAbilityRules.StacksPerProc(5, blade, bandit) == 5
                 && EnemyAbilityRules.StacksPerProc(5, null, bandit) == 5,
             "enemy abilities: the stacks of a proc are the test value, else the blade's 3, else the table's (2 for the other bandits)");
-        // The blade's roll is for bleeding only; with the settings it follows them.
         var custom = BanditSerratedRules.Of(20, 4);
         Check(EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Bleed, true) && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Bleed, false)
                 && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Silence, true) && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Sleep, true)
@@ -80,8 +74,6 @@ internal static class EnemyAbilitiesSection
 
     static void CoreEnemies()
     {
-        // Core's own enemies, the forest bandits: four roles, keys under Core's prefix, the goblin brawler as
-        // the stand-in in a save.
         var roles = CoreUnitRules.Units.Select(unit => unit.Role).ToArray();
         var healer = CoreUnitRules.Units.First(unit => unit.Role == "healer");
         Check(roles.SequenceEqual(new[] { "blade", "guard", "archer", "healer" })

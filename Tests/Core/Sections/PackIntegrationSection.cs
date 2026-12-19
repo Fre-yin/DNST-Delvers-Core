@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Pack integrations: observers and policies by pack ID.
 internal static class PackIntegrationSection
 {
     internal static void Run()

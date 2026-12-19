@@ -15,11 +15,6 @@ using OintmentRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_Ointment._Skill
 
 namespace DungeonSettlersDelvers.Core;
 
-// The author's skill book for Lifebloom (LifebloomBookRules). The item and its skill are rows like the bandages': the item
-// from the ointment's row, the skill the ointment's class aimed at the user (so Q finds a skill key), whose routine Core
-// takes over for the book: Lifebloom.Learn, and the book is used up. The use is checked before the book leaves the bag
-// (ActiveSkill_Base.CheckForUseItem): party member, the bandits' option, the skill row, not known yet. Its own icon
-// (CoreAssets.LifebloomBookIcon), the scroll's icon without the file. No lambdas (see ReviveScroll).
 internal static class LifebloomBook
 {
     private const string ItemTemplateKey = "ITEM_Ointment";
@@ -97,7 +92,7 @@ internal static class LifebloomBook
             FloatValues = t.FloatValues,
             DamageType = t.DamageType,
             HitType = t.HitType,
-            TargetType = t.TargetType,          // SelfTarget: the unit reads its own book
+            TargetType = t.TargetType,
             AffectTarget = t.AffectTarget,
             Range = t.Range,
             AreaType = t.AreaType,
@@ -126,7 +121,6 @@ internal static class LifebloomBook
         DelversHost.Info($"CORE_LIFEBLOOM_BOOK_SKILL_REGISTERED key={row.Key} class={SkillTemplateKey} delay={row.StartDelay}");
     }
 
-    // Checked when the player uses the book, before it leaves the bag; false refuses it (the book stays).
     internal static bool AllowUse(SkillExecutionContext context)
     {
         var item = context?.UseItem;
@@ -139,7 +133,6 @@ internal static class LifebloomBook
         return false;
     }
 
-    // The ointment's routine, at its start, for the book: Core teaches Lifebloom instead. True when taken over.
     internal static bool TakeOver(OintmentRoutine routine)
     {
         if (routine == null || routine.__1__state != 0) return false;
@@ -154,8 +147,6 @@ internal static class LifebloomBook
         return true;
     }
 
-    // As the game's help notice, the way the soul
-    // stones announce their trait (TraitAcquisitionItemSkillBase.CreateTraitAcquiredNotice: the display name as argument).
     private static void Notice(UnitEntity unit)
     {
         if (!CoreGame.TryMapOfPartyMember(unit, out var map)) return;

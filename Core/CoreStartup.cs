@@ -3,9 +3,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Start analysis: some starts took over two minutes before the plugins loaded. Core only measures:
-// the seconds since the game process started, when Core begins (at=init) and when it is ready (at=ready). Cold starts are
-// watched with it; above about 30 s at init counts as unusual. Nothing in Windows or the loader is changed.
 internal static class CoreStartup
 {
     internal static string Line(string at, double seconds)

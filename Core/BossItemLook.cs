@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The boss parts' violet look without own pictures: the game's blood wood picture, recoloured once per part and place by
-// BossItemRules.Violet through the bandit tint's copy (BanditTint.Recolored), and kept. The icon comes through the item icon
-// hook the bandages use (BandageIconPatch), the picture on the unit through UnitVisualDataManager.GetWeaponSprite, which
-// RefreshAllEquipment asks before PaintAll draws the unit (CoreUnits). The item tooltip's rarity decoration (Tooltip_Item.
-// _rarityDecos, gold for Legendary) turns violet for a boss part and back for any other item: its
-// pictures through BossItemRules.Gilded, its colour tint likewise; CORE_BOSS_ITEM_DECO tells once what the tooltip had. Its
-// subtitle says Special in place of Legendary (BossItemRules.SpecialSubtitle).
 internal static class BossItemLook
 {
     private static readonly Dictionary<string, Sprite> made = new(StringComparer.Ordinal);
@@ -17,8 +10,6 @@ internal static class BossItemLook
     private static bool failWarned;
     private static bool decoLogged;
 
-    // The violet copy for an own part (key) of the game's picture of its blood wood part, or the picture as it is when it
-    // cannot be recoloured.
     internal static Sprite Violet(string where, string key, Sprite source)
         => Copy(where, key, source, BossItemRules.Violet);
 
@@ -46,7 +37,6 @@ internal static class BossItemLook
         }
     }
 
-    // After the item tooltip filled itself for key: its rarity decoration violet for a boss part, as the game made it otherwise.
     internal static void TooltipShown(Tooltip_Item tooltip, string key)
     {
         var decos = tooltip?._rarityDecos;

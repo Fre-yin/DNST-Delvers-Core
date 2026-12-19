@@ -7,8 +7,6 @@ namespace DungeonSettlersDelvers.Core;
 // wounds, Lifebloom and the boss parts' equipment effects.
 internal static class CoreAffecterRows
 {
-    // (true, null) when the row is there already, (false, null) without the template, (true, row) for the row added.
-    // exposed: whether the player sees it, null for shown (the revive effects); the boss effects take the template's.
     internal static (bool Ok, AffecterTableData Added) Add(AffecterSheet sheet, string key, string templateKey, string comment, float? mood,
         bool templateValues, int maxStack = 1, bool hasDuration = true, string[] categories = null, bool positive = false, bool? exposed = null)
     {
@@ -40,8 +38,6 @@ internal static class CoreAffecterRows
         if (mood.HasValue) row.AdjustStats.Add(StatType.Mood, mood.Value);
         if (templateValues)
         {
-            // The text form for the game's LinkValues, which reads it after Parse, and the parsed
-            // values for a row added later (like the toolkit's rows, which set both).
             row.AdjustStatsData = template.AdjustStatsData;
             var values = template.AdjustStats;
             if (values != null)

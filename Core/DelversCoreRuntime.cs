@@ -5,14 +5,10 @@ namespace DungeonSettlersDelvers.Core;
 
 public static partial class DelversCoreRuntime
 {
-    // static readonly, not const: a const would be baked into every pack at its build time, so
-    // an older Frieren would report its own Core version after a Core update.
-    // The minimum versions below stay const on purpose: they are the pack's own requirement.
-    // It goes up with every change of Tests/Core/PublicApi.txt; the list's header line carries it and ApiSurfaceSection
-    // fails when the two part. 1.11.0: new test API members (the tactical formation among them); four members that never
-    // left a release became internal, so the pack and tool APIs of 1.x lost nothing. 1.12.0: the test hooks of the formation's
-    // tempo button.
-    public static readonly string ApiVersion = "1.12.0";
+    // static readonly, not const: a const would be baked into every pack at its build time, so an older pack would report its
+    // own Core version after a Core update. The minimum versions below stay const on purpose: they are the pack's own
+    // requirement. The version goes up with every change of the public API.
+    public static readonly string ApiVersion = "1.13.0";
     public const string MinimumApiVersionForUniqueCandidatePredicates = "1.1.0";
     public const string MinimumApiVersionForFixedTraits = "1.2.0";
     public const string MinimumApiVersionForLoadIntegrations = "1.3.0";
@@ -25,14 +21,13 @@ public static partial class DelversCoreRuntime
     public const string MinimumApiVersionForSettingsCopy = CoreSettingsCopyRules.ApiVersion;
     public const string MelonAssemblyName = "DungeonSettlersDelvers.Core.MelonLoader";
     public const string BepInExPluginId = "fre-yin.dungeonsettlers.delvers.core";
-    public static readonly string SupportedBuilds = "DS_B.0.4.29 / Steam build 25846389 (verified binary signature)";
-    private const string GameAssemblySha256 = "4D7D851991C0DB7D16E68CA6FA2F4E33945A6289405C012100D9B5E6A570C04D";
-    private const string MetadataSha256 = "C11FAC80BFC461E286BDB593E7D6CA06AD1717F3DE5D3086E4708EEB6DA357DB";
+    public static readonly string SupportedBuilds = "DS_B.0.4.41 / Steam build 27498443 (verified binary signature)";
+    private const string GameAssemblySha256 = "98052613E3EF13AADCC536B8AA1253294A2F708FE89910CA760D732535C889D0";
+    private const string MetadataSha256 = "7B9E2F3C1A805DC50EC521BC6195D456D3075E16CE10CFDDF456EFFC6CC2562A";
     private static readonly object Gate = new();
     private static string loaderProfile;
     private static string harmonyOwner;
     private static bool initialized;
-    // Each registry announces itself here; Shutdown clears them all through CoreRegistries.
     private static readonly PackIntegrationRegistry<RecruitHelper> Integrations = CoreRegistries.Track(new PackIntegrationRegistry<RecruitHelper>());
     private static readonly UniqueCandidatePredicateRegistry<RecruitCandidateData> UniqueCandidatePredicates = CoreRegistries.Track(new UniqueCandidatePredicateRegistry<RecruitCandidateData>());
     internal static readonly FixedTraitRegistry FixedTraits = CoreRegistries.Track(new FixedTraitRegistry());
@@ -45,7 +40,6 @@ public static partial class DelversCoreRuntime
 
     public static bool IsReady { get { lock (Gate) return initialized; } }
     public static string LoaderProfile { get { lock (Gate) return loaderProfile; } }
-    // The id of Core's Harmony instance, for patches put on by hand later (FalconCritInstall); null while Core is not ready.
     internal static string HarmonyOwner { get { lock (Gate) return harmonyOwner; } }
     public static bool IsSaveAllowed => LoadIntegrityGuard.IsSaveAllowed;
     public static string SaveBlockReason => LoadIntegrityGuard.SaveBlockReason;
@@ -106,10 +100,9 @@ public static partial class DelversCoreRuntime
     public static IReadOnlyList<string> GetFixedTraits(string profileKey)
         => FixedTraits.TryGet(profileKey, out _, out var traits) ? traits : null;
 
-    // A page of the Delvers menu, the entry under "Quit" in the title menu (Core shows the menu, every mod offers its
-    // settings there). Rows are dictionaries, built
-    // with DelversMenuRows or by hand, so mods without a reference to Core can register through
-    // reflection. The menu asks for the rows whenever the page is opened. Since API 1.5.0.
+    // A page of the Delvers menu, the entry under "Quit" in the title menu. Rows are dictionaries, built with DelversMenuRows or
+    // by hand, so mods without a reference to Core can register through reflection. The menu asks for the rows whenever the page
+    // is opened. Since API 1.5.0.
     public static IDisposable RegisterMenuPage(string packId, string title,
         Func<IEnumerable<IReadOnlyDictionary<string, object>>> rows)
     {
@@ -200,7 +193,6 @@ public static partial class DelversCoreRuntime
     internal static void NotifyAfterCampaignLoaded(CampaignDataContainer campaign)
     {
         LoadIntegrations.NotifyAfterCampaign(campaign, ReportLoadIntegrationFailure);
-        // Core's own work after a load never marks the load as failed: it only logs.
         ReviveCampaign.OnCampaignLoaded();
     }
 

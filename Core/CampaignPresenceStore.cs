@@ -2,7 +2,6 @@ using System.Text;
 
 namespace DungeonSettlersDelvers.Core;
 
-// New core markers use a neutral path; both FrierenPortrait legacy formats remain readable.
 internal sealed class CampaignPresenceStore
 {
     private readonly string root;
@@ -77,8 +76,6 @@ internal sealed class CampaignPresenceStore
         }
     }
 
-    // The marker files an older Core wrote for one campaign, read only (CampaignPresenceBook.Adopt): per id of the table the
-    // earliest of its three places, and every other *.marker of the campaign's folder as an id outside the table.
     internal List<(string Id, DateTime WrittenUtc)> LegacyMarkers(Guid campaign)
     {
         ValidateCampaign(campaign);
@@ -111,8 +108,6 @@ internal sealed class CampaignPresenceStore
         return result;
     }
 
-    // Test campaigns are named by GUID only, never by clan name: a player cannot loosen a real
-    // campaign by choosing a name.
     internal string GetTestCampaignMarkerPath(Guid campaign)
     {
         ValidateCampaign(campaign);
@@ -137,8 +132,6 @@ internal sealed class CampaignPresenceStore
         lock (gate) testCampaigns[path] = true;
     }
 
-    // Removes everything Core remembers about one campaign: its uniqueness markers (current and
-    // legacy layout) and its test mark. Returns the number of removed files.
     internal int Forget(Guid campaign)
     {
         ValidateCampaign(campaign);

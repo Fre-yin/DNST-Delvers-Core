@@ -1,6 +1,25 @@
 # Changelog
 
-## 0.5.3: <Datum>
+## 0.5.4: 19.12.2026
+
+- Läuft mit Dungeon Settlers 0.4.41 (Update 4, Steam Build 27498443). Ältere Fassungen des Spiels lädt Core nicht. Wer noch auf 0.4.29 spielt, bleibt bei 0.5.3.
+- Enthält den Schutz der Spielstände aus 0.5.3. Wer von 0.5.2 kommt, geht direkt auf 0.5.4 und danach nicht mehr auf 0.5.2 zurück.
+- Formation: Die Taste J schaltet die Formation ein und aus, Shift+J öffnet ihr Fenster. Beides lässt sich im Delvers Menü abschalten.
+- Formation: Eine Figur, die ihren Platz hält, geht für Leerlaufaktionen nicht mehr weg und beendet eine angefangene, sobald sie losgelassen wird.
+- Rollen wirken jetzt auch ohne die Gruppen KI, solange Autoskill an ist und die Figur nicht Position halten hat.
+- Tank: zieht Gegner mit Wächters Provokation oder Provozieren von anderen Figuren. Provozieren zählt als Tank Fähigkeit. Ohne beides stellt er sich neben den Angreifer.
+- Support: heilt zuerst Figuren in Gefahr. Hat er dafür keine Einzelheilung, setzt er seinen Seltsamen Samen neben die Figur und legt nach, solange sie in Gefahr ist.
+- Eisenpanzer: Tank und Schaden nutzen ihn erst unter 30 % Leben. Schaden nimmt sonst keine Tank Fähigkeiten.
+- Standhafte Haltung macht eine Figur ohne gewählte Rolle nicht mehr zum Tank.
+- Nutztiere zählen nicht als Gegner. Ein Angriffsbefehl auf ein Nutztier schickt die Formation nicht in den Kampf.
+- Angepasst: Falkenaugen am Ruchlosen Bogen gibt +2 Angriffsreichweite nur noch diesen Angriffen: Grundlegender Bogenangriff, Schnellfeuer, Pfeilregen, Knöchelbrecher und Scharfschuss. Der Tooltip nennt sie.
+- An Update 4 angepasst: Falkenaugen, Beschwörungsgrenze, Speichern und Blutanzeige.
+- An Update 4 angepasst: Ein zurückgegebener Verbandkasten behält seine Herkunft, so wie das Spiel es für getragene Gegenstände vorsieht.
+- Banditen: Der Bogenschütze trifft mit Scharfschuss so stark wie der Schuss im Spiel seit Update 4.
+- Frieren 0.5.2 benötigt Core 0.5.4. Core API 1.13.0.
+- Geprüft: 1827 Prüfungen für Core und 133 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.41, zusammen mit Frieren 0.5.2 und Extended Hotbar 1.0.4.
+
+## 0.5.3: 12.12.2026
 
 - Sicherheitsupdate vor Update 4 des Spiels. Aktualisiere auf 0.5.3 und lade und speichere jede Kampagne mit Frieren einmal. Geh danach nicht mehr auf 0.5.2 zurück, denn 0.5.2 kennt den neuen Bereich von Delvers im Spielstand nicht. Die Rollen der Formation und die Anpassung an Update 4 kommen mit 0.5.4.
 - Delvers legt seine Daten nicht mehr in den Teil des Spielstands, den das Spiel selbst liest, sondern nur in seinen eigenen Bereich im Spielstand und in seine Kampagnendatei. Das gilt jetzt auch für die Eigenschaften von Frieren (Erzmagierin, Bücherliebe und ihre Stimmung), für Zoltraak, für Bücherliebe bei Rekruten in der Gilde und für die Statistik des Spiels zu den Waldbanditen.

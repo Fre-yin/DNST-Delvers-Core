@@ -1,13 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Apocalypse rules for other campaigns.
 internal static class ApocalypseOptionsSection
 {
     internal static void Run()
     {
-        // Single Apocalypse rules for other campaigns (the forest bandits too): five names; a combat
-        // Apocalypse campaign has all of them, except that its pause rule follows the menu.
         Check(ApocalypseOptionRules.Names.SequenceEqual(new[] { "wounds", "no-pause", "instant-combat", "enemy-abilities", "bandits", "weak-bandits" })
                 && ApocalypseOptionRules.IsOption("wounds") && !ApocalypseOptionRules.IsOption("Wounds") && !ApocalypseOptionRules.IsOption(null)
                 && ApocalypseOptionRules.Effective(true, false, false, true, false, false) == (true, false, true, true)
@@ -18,7 +15,7 @@ internal static class ApocalypseOptionsSection
                 && ApocalypseOptionRules.Bandits(false, true) && !ApocalypseOptionRules.Bandits(true, false)
                 && ApocalypseOptionRules.Bandits(false, null, true) && ApocalypseOptionRules.Bandits(true, null, false)
                 && !ApocalypseOptionRules.Bandits(false, false, true) && ApocalypseOptionRules.IsOption("bandits"),
-            "rules: the forest bandits with combat Apocalypse or their option; a Toolkit override wins for the session");
+            "rules: the forest bandits with combat Apocalypse or their option; a test override wins for the session");
         Check(ApocalypseOptionRules.WeakBandits(true, true, false) && ApocalypseOptionRules.WeakBandits(false, true, true)
                 && !ApocalypseOptionRules.WeakBandits(false, true, false) && !ApocalypseOptionRules.WeakBandits(true, false, true)
                 && ApocalypseOptionRules.IsOption("weak-bandits"),

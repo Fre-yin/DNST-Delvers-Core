@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Compatible load patches of known mods.
 internal static class LoadPatchCompatibilitySection
 {
     internal static void Run()
@@ -69,7 +68,6 @@ internal static class LoadPatchCompatibilitySection
         CoreOwners();
     }
 
-    // The audit counts Core's own id and every id below it as Core: the probe classes' ids and the enemy skill test's.
     static void CoreOwners()
     {
         const string core = "fre-yin.dungeonsettlers.delvers.core";

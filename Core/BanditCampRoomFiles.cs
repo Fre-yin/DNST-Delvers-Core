@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The bandit camp's room files, embedded in Core's DLL (Core/Rooms): the camp as the author drew it, and its mirrored form once she
-// has approved the file the Modding Toolkit's room editor writes from it. Each is read once
-// (BanditCampFile); a file that is missing or refused stays null, and without the mirrored file every camp is the normal one.
 internal static class BanditCampRoomFiles
 {
     internal const string Folder = "Rooms";
@@ -14,10 +11,8 @@ internal static class BanditCampRoomFiles
 
     internal static string FileOf(int variant) => variant == BanditCampChoice.Mirrored ? MirroredFile : NormalFile;
 
-    // The mirrored form may be chosen only when its file is there and readable.
     internal static bool MirroredAvailable => Room(BanditCampChoice.Mirrored, out _) != null;
 
-    // The room of the variant, or null with the reason.
     internal static BanditCampRoom Room(int variant, out string problem)
     {
         var file = FileOf(variant);

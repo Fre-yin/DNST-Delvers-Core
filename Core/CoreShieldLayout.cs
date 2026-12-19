@@ -4,11 +4,8 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Where a shield band goes (CoreShieldBand): the bars' corners in a parent's space, their common parent, a fill's visible outer
-// rect, the clipping between, and the place right after the bars.
 internal static class CoreShieldLayout
 {
-    // The sibling index right after the last child of parent that holds one of the bars; -1 when none does.
     internal static int AfterBars(Transform parent, Transform[] bars)
     {
         var last = -1;
@@ -21,7 +18,6 @@ internal static class CoreShieldLayout
         return last < 0 ? -1 : last + 1;
     }
 
-    // A transform's four world corners in another's local space (bottom left, top left, top right, bottom right).
     internal static Vector3[] Corners(Transform transform, Transform space)
     {
         var corners = new Vector3[4];
@@ -37,9 +33,6 @@ internal static class CoreShieldLayout
         return corners;
     }
 
-    // The lowest parent of both bars. Of the status window (the honeycomb only on the body bar):
-    // under the parent drawn later, one bar's frame, the band was cut to that bar; under the common parent, as its last child,
-    // it lies over both bars and out of each bar's own clipping.
     internal static Transform CommonParent(Transform a, Transform b)
     {
         if (a == null) return b?.parent;
@@ -51,8 +44,6 @@ internal static class CoreShieldLayout
         return a.parent;
     }
 
-    // A fill's visible bar: its nearest clipping parent below the band's parent (the bar's frame cuts the fill to the bar),
-    // else the background given, else the fill itself. - measured on the fills, the bar's own dark rim showed between honeycomb and the outer frame.
     internal static RectTransform OuterOf(RectTransform fill, RectTransform background, Transform stop)
     {
         for (var t = fill != null ? fill.parent : null; t != null && (stop == null || t.Pointer != stop.Pointer); t = t.parent)
@@ -60,7 +51,6 @@ internal static class CoreShieldLayout
         return background ?? fill;
     }
 
-    // How many clipping components lie between a bar and the band's parent (for the log).
     internal static int ClipsBetween(Transform bar, Transform parent)
     {
         var clips = 0;

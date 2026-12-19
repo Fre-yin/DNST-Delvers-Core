@@ -33,7 +33,6 @@ internal static class FixedTraitRestore
         }
     }
 
-    // Returns the restored keys, or null when the unit needs no change.
     internal static List<string> RestoreSavedUnit(ComponentSaveList saved, FixedTraitRegistry registry,
         out string profileKey, out string packId)
     {
@@ -61,8 +60,6 @@ internal static class FixedTraitRestore
         var restoredOrder = FixedTraitRules.WithMissing(keys, fixedTraits);
         if (restoredOrder == null) return null;
 
-        // The rule only inserts absent keys, so existing holders are matched in
-        // order and reused unchanged. Build first and publish once.
         var migrated = new HolderList();
         var restored = new List<string>();
         var next = 0;

@@ -1,11 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Out of a fight a water mage of the damage or support role summons up to its most again (GroupAiWaterRules):
-// the damage dealer a toad and two bubblelings, the support two bubblelings, so it goes full into the next fight. From each look of
-// GroupAiFormation, only for a mage that stands (still), while the energy keeps its reserve and the skill is ready
-// (GroupAiSummonCast.CastIdle). CORE_AI_ROLE_WATER action=refill-… per summon.
-// The summons' walk to their places in the formation and the support's bubblelings beside the most hurt are GroupAiSummonWalk's, on
-// SummonControl's hold (a summon takes no plain move order of Core's: its tree puts its IdleTask back after one tick).
 internal static class GroupAiSummonRefill
 {
     internal static void Look(List<UnitEntity> party, bool fight, Func<UnitEntity, bool> still)

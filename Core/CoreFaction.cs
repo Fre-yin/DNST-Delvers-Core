@@ -9,7 +9,6 @@ internal static class CoreFaction
     {
         if (entity == null) return false;
         var key = CoreUnitRules.IsCoreUnit(entity.Key);
-        // The summoner is read only when the key does not settle it.
         return CoreFactionRules.IsBandit(key, !key && DelversSummons.IsCoreOwned(entity));
     }
 

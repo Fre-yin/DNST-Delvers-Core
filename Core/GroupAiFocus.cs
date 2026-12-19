@@ -6,17 +6,11 @@ using AffectTarget = Il2CppRefactor.Combat.AffectTarget;
 
 namespace DungeonSettlersDelvers.Core;
 
-// (spec 2026-10-13 sections 2/3, /): the party's choice of target. A
-// damage decision of the group AI aims at the foe of the lowest rank (GroupAiRules.FocusRank: healer, ranged, melee,
-// guard last for physical attackers), in reach, then by share, distance and the fight's seed. Not for the shield (it
-// keeps its target and taunt), for the healer only in her damage rules, never while the player forces a target, and
-// for 2 game seconds after the player let go of one. Bosses keep adds-first (GroupAiPolicy.Target).
 internal static class GroupAiFocus
 {
     private static readonly Dictionary<string, string> roles = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (string Target, float Since)> held = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, long> fightStart = new(StringComparer.Ordinal);
-    // The held focus when it ranks 0 or 1 and stands in the skill's reach (GroupAiReachRules.RainOnFocus), else null.
     internal static IEntity RainTarget(GroupAiSituation s, int range)
     {
         var guid = HeldTarget(s.Guid);
@@ -27,7 +21,6 @@ internal static class GroupAiFocus
         return GroupAiReachRules.RainOnFocus(rank, reaches) ? focus.Unit.Cast<IEntity>() : null;
     }
 
-    // The foe the unit holds as its focus, else null (GroupAiRangedReach).
     internal static string HeldTarget(string unit) => unit != null && held.TryGetValue(unit, out var h) ? h.Target : null;
 
     internal static void Reset()
@@ -37,8 +30,6 @@ internal static class GroupAiFocus
         fightStart.Clear();
     }
 
-    // The foe's part, cached per unit key: Core's bandits by kit; the game's units by pattern and default skills. The
-    // game's healers count only while groupai.focus.native-healers is on.
     internal static string RoleOf(UnitEntity unit)
     {
         var key = unit?.Key ?? "";
@@ -61,7 +52,7 @@ internal static class GroupAiFocus
                 var skill = CombatDataManager.Instance?.GetActiveSkillData(skillKey);
                 if (skill == null) continue;
                 if (GroupAiRules.HealsAllies((int)skill.AffectTarget, skillKey)) heals = true;
-                if (skill.Range > maxRange) maxRange = skill.Range;
+                if (skill.BaseRange > maxRange) maxRange = skill.BaseRange;
             }
             if (heals && !CoreSettings.FocusNativeHealers) heals = false;
         }
@@ -70,11 +61,9 @@ internal static class GroupAiFocus
         return role;
     }
 
-    // Whether the focus decides this attack: not for the shield, for the healer only in her damage rules.
     internal static bool Applies(GroupAiSituation s, string rule)
         => s.Role != GroupAiRole.Shield && (s.Role != GroupAiRole.Heal || (rule ?? "").StartsWith("heal-damage", StringComparison.Ordinal));
 
-    // The focused foe for an attack with this range, or fallback when the focus does not apply or finds none.
     internal static IEntity Choose(GroupAiSituation s, int range, AffectTarget affect, IEntity fallback, string rule)
     {
         if (!Applies(s, rule) || s.Enemies.Count == 0) return fallback;
@@ -83,7 +72,6 @@ internal static class GroupAiFocus
         var forced = CoreGame.Component<CombatInfoComponent>(s.Owner.Cast<IEntity>())?.GetForceAttackTarget();
         if (forced != null)
         {
-            // A forced target (an enemy's taunt): nothing changes, and it holds on for 2 game seconds after it goes.
             held[s.Guid] = (forced.Guid.ToString(), now);
             return fallback;
         }
@@ -125,7 +113,6 @@ internal static class GroupAiFocus
         {
             held[s.Guid] = (pick, now);
             var chosenRole = RoleOf(chosen.Unit);
-            // Reason=lost when the foe held before is gone or out of reach.
             var reason = healerNew ? "healer" : current == null ? (currentGuid != null ? "lost" : "start") : !currentReachable ? "lost" : "rank";
             GroupAiPolicy.Log(GroupAiRules.FocusLine(s.Guid, pick, currentGuid, GroupAiRules.FocusRank(chosenRole, physical), chosenRole, reason,
                 CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0));
@@ -133,13 +120,9 @@ internal static class GroupAiFocus
         return Shot(s, chosen, range, nearest);
     }
 
-    // Ranged units see foes up to GroupAiReachRules.FocusReachRanged (they walk in, GroupAiRangedReach).
-    // Keep (the foe held, an enemy healer) ignores the nearness limit for ranged units, so the focus no longer swings.
     private static bool Reachable(GroupAiSituation s, bool melee, int distance, int range, int nearest, bool keep)
         => s.Role == GroupAiRole.Ranged ? GroupAiReachRules.RangedReachable(distance, range, nearest, keep) : GroupAiRules.FocusReachable(melee, distance, range, nearest);
 
-    // A ranged unit whose focus stands beyond the skill's range while a foe within 3 bars walking in shoots the nearest
-    // foe in range instead; the focus stays held (no CORE_AI_TARGET line).
     private static IEntity Shot(GroupAiSituation s, GroupAiSituation.Figure focus, int range, int nearest)
     {
         if (s.Role != GroupAiRole.Ranged || !GroupAiReachRules.RangedInterim(focus.Distance, range, nearest)) return focus.Unit.Cast<IEntity>();
@@ -149,7 +132,6 @@ internal static class GroupAiFocus
         return (interim ?? focus).Unit.Cast<IEntity>();
     }
 
-    // A player unit out of combat starts its next fight with a new seed and no hold.
     internal static void EndFight(string guid)
     {
         fightStart.Remove(guid);

@@ -1,13 +1,11 @@
 using System.Collections;
 using DungeonSettlersDelvers.Core;
 
-// What every section shares: the check counter, the section runner, the summary line and the test doubles.
 internal static class TestKit
 {
     static int checks;
     static int failures;
 
-    // A failed check is named and counted; the run goes on.
     internal static void Check(bool condition, string name)
     {
         checks++;
@@ -20,7 +18,6 @@ internal static class TestKit
         Console.WriteLine("FAIL: " + name);
     }
 
-    // A section that throws counts as one failed check; the next section still runs.
     internal static void RunSection(string name, Action run)
     {
         try { run(); }
@@ -30,7 +27,6 @@ internal static class TestKit
         }
     }
 
-    // The last line of the run; the return value is the process exit code.
     internal static int Summarize()
     {
         if (failures == 0)
@@ -42,7 +38,6 @@ internal static class TestKit
         return 1;
     }
 
-    // A candidate with Lowell's profile and name but an ordinary background, so no founder.
     internal static UniqueCandidateIdentity OrdinaryLowellLikeCandidate() => new(
         UniqueCandidateRules.Lowell.ProfileKey, UniqueCandidateRules.Lowell.NameTextKey, "AFFECTER_BasicWarrior");
 

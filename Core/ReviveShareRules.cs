@@ -13,24 +13,19 @@ internal static class ReviveShareRules
     // A mirrored share smaller than this counts as no share.
     internal const float MinShare = 0.01f;
 
-    // A cap from this on is lifted: the full maximum comes back and nothing is drawn locked.
     internal const float LiftedFrom = 0.995f;
 
     internal static bool HasShare(float own) => Math.Abs(own) >= MinShare;
 
     internal static bool IsLifted(float cap) => cap >= LiftedFrom;
 
-    // The percent part that does not come from Core.
     internal static float Foreign(float totalPercent, float own) => totalPercent - own;
 
-    // The cap the current share stands for, not limited to 0..1.
     internal static float CapOfShare(float own, float foreign) => 1f + own / Math.Max(1f, 100f + foreign);
 
-    // The unlocked share of the maximum for the bars, null when Core has nothing locked.
     internal static float? LockedCap(float own, float totalPercent)
         => HasShare(own) ? Math.Clamp(CapOfShare(own, Foreign(totalPercent, own)), 0f, 1f) : null;
 
-    // The share that holds the maximum at the given cap.
     internal static float ShareForCap(float cap, float foreign) => -(1f - cap) * (100f + foreign);
 
     // A maximum without Core's share. The game computes base x (1 + percent / 100), so the stat

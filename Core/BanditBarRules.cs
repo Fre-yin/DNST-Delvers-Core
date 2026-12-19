@@ -2,11 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A health bar for the bandits' Strange Seed and Mucus Sprayer ("always" visible, only the body bar). The game's
-// building HUD has no bar (BuildingEntityHUD); Core draws the enemy units' body bar on the building (BanditBar): its sprites,
-// colours and sorting read from a living bandit's UnitEntityHUD, its fill the game's way (UnitEntityHUD.SetBar: the bar
-// material's "_ClipUvRight" = 1 - value / max, clamped). The value is the building's Durability of MaxDurability (seed 150,
-// sprayer 200 in the game's table). Players' own buildings get none. ShowKey 0 turns it off. Rules without the game.
 internal static class BanditBarRules
 {
     internal const string ShowKey = "bandits.buildingbar";
@@ -17,7 +12,6 @@ internal static class BanditBarRules
 
     internal static bool Show(double? setting) => setting is not double v || double.IsNaN(v) || v != 0.0;
 
-    // The material value for a durability; null when it cannot be read (the bar keeps its last value).
     internal static float? Clip(float value, float max)
     {
         if (float.IsNaN(value) || float.IsNaN(max) || !(max > 0f)) return null;

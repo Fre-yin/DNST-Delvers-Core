@@ -1,7 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The Delvers menu's own words in the game's ten languages, with the terms of Core's other texts
-// (LoadIntegrityNoticeText). The pages of the mods bring their own texts.
 internal static class DelversMenuText
 {
     internal static readonly UniqueCandidateTranslations Close = new(
@@ -86,7 +84,6 @@ internal static class DelversMenuText
         "Qué fundadores pueden aparecer en el gremio y en el grupo inicial. Los que ya tienes se quedan.",
         "Quais fundadores podem aparecer na guilda e no grupo inicial. Os que você já tem permanecem.");
 
-    // Under the locked Delvers entry of the options window while a campaign runs (DelversMenuOptionsTab).
     internal static readonly UniqueCandidateTranslations OnlyInTitleMenu = new(
         "Title menu only",
         "타이틀 메뉴에서만",

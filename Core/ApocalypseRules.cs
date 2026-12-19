@@ -1,12 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The single Apocalypse rules in effect for the bound campaign: wounds, no
-// pause in combat, instant combat and enemy abilities. Each can be switched on for any campaign in
-// Core's settings (rules.<name>); a combat Apocalypse campaign always has them
-// (ApocalypseOptionRules.Effective). The switches are read when a campaign starts or is loaded
-// (Apply, from ApocalypseDifficulty), so a switch changed in the menu applies from the next start or load.
-// The forest bandits (Bandits) come with combat Apocalypse and, elsewhere, with their option (rules.bandits), read the
-// same way; their smaller groups (WeakBandits, rules.weak-bandits) the same, and only with them.
 internal static class ApocalypseRules
 {
     private static bool woundsOption;
@@ -29,7 +22,6 @@ internal static class ApocalypseRules
 
     internal static bool WeakBandits => ApocalypseOptionRules.WeakBandits(ApocalypseDifficulty.ActiveCombat, Bandits, weakBanditsOption);
 
-    // The Toolkit's override of Bandits for the session; null lifts it.
     internal static void SetBanditsTest(bool? on)
     {
         banditsTest = on;
@@ -47,8 +39,6 @@ internal static class ApocalypseRules
         banditsTest = null;
     }
 
-    // game: the game's own combat and management difficulty of the campaign that starts, when the caller knows it before the game
-    // has applied it (a request, a save); without it the campaign setting is read.
     internal static void Apply(bool report, (int Combat, int Management)? game = null)
     {
         woundsOption = CoreSettings.Option(ApocalypseOptionRules.Wounds);
@@ -65,10 +55,6 @@ internal static class ApocalypseRules
 
         static string Flag(bool value) => value ? "true" : "false";
 
-        // The game's own difficulty values of the campaign (0 Easy to 4 Downfall; an Apocalypse campaign keeps Downfall, which the
-        // game's monster affecters and iron mode follow), "-" when neither the caller nor a campaign setting has them. At a load the
-        // setting still holds the campaign before (gameCombat=1 while the loaded campaign read Downfall), so
-        // the load passes the save's values.
         static string GameDifficulty((int Combat, int Management)? game, bool combat)
         {
             if (game is { } known) return (combat ? known.Combat : known.Management).ToString(System.Globalization.CultureInfo.InvariantCulture);

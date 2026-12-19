@@ -62,11 +62,9 @@ internal static class WoundHealPatch
             if (!(data.Amount > 0f) || (data.StatType != StatType.HealthBody && data.StatType != StatType.HealthHead)) return;
             var unit = data.Target?.TryCast<UnitEntity>();
             if (unit == null || !Wounds.IsOpen(CoreGame.GuidOf(unit))) return;
-            // The game's heal execution carries no source; HealSources marked its changes.
             var execution = HealSources.Take(data);
             if (data.StatType == StatType.HealthHead)
             {
-                // The game's refill of an empty head on going down: a lethal wound grows along (option C).
                 Wounds.OnFallRefill(unit, data.Amount, data.From != null || execution);
                 if (data.From == null && !execution && Wounds.BlocksHeadRegeneration(unit))
                 {
@@ -75,7 +73,6 @@ internal static class WoundHealPatch
                 }
                 return;
             }
-            // A heal of the staff's bearer eases the wound's reduction (Overgrowth, BossEffects).
             var amount = Wounds.Heal(unit, data.Amount, data.From != null, execution, BossEffects.TakeStaffHeal(data));
             if (amount != data.Amount) data._Amount_k__BackingField = amount;
         }
@@ -110,7 +107,7 @@ internal static class WoundStatusTooltipPatch
 }
 
 // The band on the health bars: the part of the body's health that drains without treatment, at the
-// right end of the current health (variant B, the game's red; lethal with a dark zigzag).
+// right end of the current health (the game's red; lethal with a dark zigzag).
 internal static class WoundBars
 {
     private const string OverlayName = "DelversCore_Wound";
@@ -132,8 +129,6 @@ internal static class WoundBars
         WoundTooltip.ResetLifecycle();
     }
 
-    // The share of the bar's fill that the buffer covers, from its right end (WoundRules.BandShare):
-    // on the body bar the whole buffer, on the head bar the part that reaches the head.
     internal static (float From, float To)? Band(UnitEntity unit, float fill, bool head)
     {
         if (unit == null || unit.IsDead) return null;
@@ -155,9 +150,6 @@ internal static class WoundBars
         }
         var stage = Wounds.Stage(CoreGame.GuidOf(unit));
         var overlay = existing != null ? existing.gameObject : Create(bar.transform);
-        // (one column of green right of the band, only where the bar sits at a broken pixel position on the
-        // screen): the band is drawn as the game draws the fill, a filled image, from its start to the bar's right end; its fill
-        // ends where the bar's fill ends, both measured on the rectangles the canvas draws (GetPixelAdjustedRect).
         var rect = overlay.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(b.From, 0f);
         rect.anchorMax = Vector2.one;
@@ -170,7 +162,6 @@ internal static class WoundBars
         image.type = Image.Type.Filled;
         image.fillMethod = Image.FillMethod.Horizontal;
         image.fillOrigin = (int)Image.OriginHorizontal.Left;
-        // Both rectangles in the bar's own space: the band's is relative to its pivot, which sits at localPosition in the bar.
         var drawn = bar.GetPixelAdjustedRect();
         var own = image.GetPixelAdjustedRect();
         image.fillAmount = WoundRules.FillTo(drawn.xMin, drawn.width, own.xMin + rect.localPosition.x, own.width, b.To);
@@ -178,9 +169,6 @@ internal static class WoundBars
         shownInScene = true;
     }
 
-    // Over the head the bars are sprites clipped by their material (_ClipUvRight = 1 - share). A
-    // clone of the body bar in the band colour sits behind the bar, clipped at the current health;
-    // the bar itself is clipped at the health that stays. The head bar the same way, with its own band.
     internal static void ShowHud(UnitEntityHUD hud, bool head)
     {
         var front = head ? hud._headHealthBar : hud._bodyHealthBar;
@@ -200,7 +188,6 @@ internal static class WoundBars
         var renderer = existing != null ? existing.GetComponent<SpriteRenderer>()
             : CreateHud(front, material, head ? hud._headHealthBarBackground : hud._bodyHealthBarBackground, name);
         if (renderer == null) return;
-        // Over the head the band only says that the unit bleeds: one red for every stage.
         var colour = ColorUtility.TryParseHtmlString(WoundText.HudColour, out var red) ? red : Color.red;
         renderer.color = new Color(colour.r, colour.g, colour.b, front.color.a);
         renderer.sharedMaterial.SetFloat("_ClipUvRight", 1f - b.To); // trap-ok: own copy from CreateHud
@@ -225,7 +212,6 @@ internal static class WoundBars
             return null;
         }
         renderer.sharedMaterial = new Material(material);
-        // Behind the bar, above its background: one sorting step below the bar when there is room.
         var below = background != null ? background.sortingOrder : int.MinValue;
         renderer.sortingOrder = below < front.sortingOrder - 1 ? front.sortingOrder - 1 : front.sortingOrder;
         if (!hudOrderLogged)
@@ -249,8 +235,6 @@ internal static class WoundBars
         return overlay;
     }
 
-    // The band's sprite: one pixel of the stage's red; for lethal the zigzag at the band's own size, a 4x2 tile repeated so each
-    // of its texels is half the bar's height wide and tall, as before. One per stage and width in texels.
     private static readonly Dictionary<(WoundRules.Stage, int), Sprite> sprites = new();
 
     private static Sprite SpriteOf(WoundRules.Stage stage, float width, float height)
@@ -265,7 +249,6 @@ internal static class WoundBars
         return sprite;
     }
 
-    // Light, deep and heavy: one colour. Lethal (moved from heavy): the sickness's 4x2 zigzag in red and dark red.
     private static Texture2D Texture(WoundRules.Stage stage, int width)
     {
         var lethal = stage == WoundRules.Stage.Fatal;
@@ -297,7 +280,6 @@ internal static class WoundShortcutPatch
     [HarmonyPriority(Priority.Last)]
     private static void Postfix(SubUI_UnitShortCutParts __instance, UnitEntity unitEntity)
     {
-        // A party member staying in a seed leaves once healed up (GroupAiSeedStay); nothing while none stays.
         if (GroupAiSeedStay.AnyOpen)
         {
             try { GroupAiSeedStay.OnHealth(unitEntity); }

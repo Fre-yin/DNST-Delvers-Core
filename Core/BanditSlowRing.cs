@@ -7,18 +7,11 @@ using GuardiansTauntRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_Guardians
 
 namespace DungeonSettlersDelvers.Core;
 
-// The forest bandits' guard casts Guardian's Taunt as a slowing ring (an NPC taunt
-// on players only works by forcing their units, which players hate; the game's own design note on
-// AFFECTER_Taunt says enemies never taunt). Same skill row, so the same reach (Manhattan 5), look and
-// cooldown; for a Core bandit Core takes over the skill's routine and puts the game's slow
-// (AFFECTER_Slow, movement -30 %) on the same targets instead of the taunt and its forced target.
-// Player units casting Guardian's Taunt are not touched.
 internal static class BanditSlowRing
 {
     private static double seconds = GroupAiRules.SlowSecondsDefault;
     private static int lines;
 
-    // Read at the campaign's start (GroupAiBandits.Reset).
     internal static void Reset(double slowSeconds)
     {
         seconds = slowSeconds;
@@ -54,7 +47,6 @@ internal static class BanditSlowRing
         {
             var target = targets[i];
             var unit = target?.TryCast<UnitEntity>();
-            // A fallen unit is no target of the ring (targets=4 after a wipe, nobody slowed).
             if (unit == null || unit.IsDead || GroupAiExcluded.Has(unit.Guid.ToString()) || GroupAiBandits.IsDowned(unit)) continue;
             if (CoreGame.Affecters(unit)?.Has(GroupAiRules.SlowKey) == true) renewed++;
             CoreGame.Apply(map, new AffecterApplyData(target, GroupAiRules.SlowKey, 1, (float)seconds, true, self).Cast<IApplyData>());

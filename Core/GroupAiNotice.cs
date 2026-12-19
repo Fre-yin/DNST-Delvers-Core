@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Only on the switch from off to on in the
-// menu, never on load. The game's own confirm dialog (as LoadIntegrityNotice), which stays until confirmed; without the
-// campaign's UI (title screen) the one-line help notice cannot show either, so only the log says it was skipped.
 internal static class GroupAiNotice
 {
     private static Il2CppSystem.Action close;

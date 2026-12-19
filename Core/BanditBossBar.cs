@@ -24,20 +24,6 @@ using ViewEntityData = Il2CppRefactor.View.ViewEntityData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// In game (BanditBossBarRules). The forest bandits carry the game's boss marker (CoreUnitRules.BossTrait), so the game opens
-// its boss HUD itself when the first of them enters combat (CombatStateApplier, BossCombatStart; BossHUDPresenter.Init starts the
-// boss music). Core then turns the HUD into its own view:
-// - the head bar, the body bar and the effect row of the one bound unit are hidden; one segment per bandit present stands in
-//   their place in the slayer-first order: a copy of the game's body bar and, where the game has one, of its head bar, the
-//   bandit's name above them (bandits.bossbar.names), its shield band, and two copies of the effect row under it;
-// - every frame (instead of BossHUDPresenter.RefreshOnFrame, which Core skips while its bar is open) each segment shows its
-//   bandit's health, shield (CoreShieldBand) and effects; a fallen one is empty and dark and raises SegmentFell once, also
-//   across a rebuild (a bandit already fallen starts as fallen);
-// - a further BossCombatStart for a bandit of a role the bar does not show yet rebuilds the bar, at most once per game tick (the
-//   game's start runs again, the music may restart); one of a role it shows, or of the bar, is skipped;
-//   BossCombatEnd (a bandit's death or leaving) is skipped while one of them lives; then the game's end runs and Core puts the
-//   HUD back.
-// CORE_BANDIT_BOSSBAR at=start|start-done|rebuild|skip-start|stale|other-boss|skip-end|end|segment|overflow|layout|labels|shield.
 internal static class BanditBossBar
 {
     private sealed class Segment
@@ -53,16 +39,13 @@ internal static class BanditBossBar
         internal Image HeadFrame;
         internal GameObject Label;
         internal CoreShieldBand Shield;
-        // The head bar's own band when the shield does not run over the gap (ShieldRules.ShieldGapKey 0).
         internal CoreShieldBand ShieldHead;
-        // The tiled shield's full width (the fill's), 0 for a filled one.
         internal EntitySummaryAffecterUI First;
         internal EntitySummaryAffecterUI Second;
         internal string Shown;
         internal bool Fallen;
     }
 
-    // Raised once per bandit when its segment falls: index, role, unit, reason ("dead"). For effects to come.
     internal static event Action<int, string, Guid, string> SegmentFell;
 
     private static readonly List<Segment> segments = new();
@@ -85,10 +68,6 @@ internal static class BanditBossBar
         lastRebuildTick = -1;
     }
 
-    // A boss start for a bandit while Core's bar is open and one of its bandits lives on the map: skipped, unless its role is not
-    // in the bar yet (a late bandit of the first group), then the bar is rebuilt, at most once per game tick. A bandit of a role the
-    // bar shows (a second group) stays out. A start while none of them lives (a fight
-    // that ended without the game's end): the bar starts anew. Another boss: Core's bar gives way.
     internal static bool OnPresenterInit(IViewUpdateData data)
     {
         var unit = data?.TryCast<ViewEntityData>()?.Entity?.TryCast<UnitEntity>();
@@ -112,15 +91,12 @@ internal static class BanditBossBar
         return true;
     }
 
-    // The view of Core's bar (setting bandits.bossbar.view, 0 turns it off: the game's own boss HUD stays as it is).
     internal const string ViewKey = "bandits.bossbar.view";
     private static bool ViewOn => BanditBossBarRules.ViewOn(CoreSettings.Number(ViewKey));
 
-    // The bandits' names above their segments (setting bandits.bossbar.names, 0 turns them off; BanditBossBarRules.LabelScale).
     internal const string NamesKey = "bandits.bossbar.names";
     private static bool NamesOn => BanditBossBarRules.ViewOn(CoreSettings.Number(NamesKey));
 
-    // A copy of the game's boss name text above a segment, with the bandit's own name key, a little above the bar.
     private static GameObject Label(BossHUDView hud, GameObject segmentRoot, GameObject headRoot, UnitEntity unit, int index)
     {
         var title = hud._bossNameText;
@@ -129,7 +105,6 @@ internal static class BanditBossBar
         copy.transform.localScale = title.transform.localScale * BanditBossBarRules.LabelScale;
         var rect = copy.transform.TryCast<RectTransform>();
         if (rect != null) rect.sizeDelta = new Vector2(BanditBossBarRules.LabelWidth(segmentCount, width), rect.sizeDelta.y);
-        // Above the higher of the segment's two bars.
         var top = Math.Max(TopOf(segmentRoot), headRoot != null ? TopOf(headRoot) : float.MinValue);
         var labelHeight = rect != null ? rect.rect.height * rect.lossyScale.y : 0f;
         copy.transform.position = new Vector3(segmentRoot.transform.position.x, BanditBossBarRules.LabelCenterY(top, labelHeight), segmentRoot.transform.position.z);
@@ -145,14 +120,12 @@ internal static class BanditBossBar
         return copy;
     }
 
-    // The world height of a bar's top edge.
     private static float TopOf(GameObject bar)
     {
         var rect = bar.transform.TryCast<RectTransform>();
         return rect == null ? bar.transform.position.y : bar.transform.position.y + rect.rect.yMax * rect.lossyScale.y;
     }
 
-    // Whether the bar already shows this bandit (by GUID).
     private static bool InSegments(UnitEntity unit)
     {
         var guid = unit.Guid.ToString();
@@ -160,7 +133,6 @@ internal static class BanditBossBar
         return false;
     }
 
-    // Whether the bar already has a segment for this bandit's role (alive or fallen).
     private static bool RoleShown(UnitEntity unit)
     {
         if (!CoreUnitRules.TryGet(unit.Key, out var definition)) return false;
@@ -168,7 +140,6 @@ internal static class BanditBossBar
         return false;
     }
 
-    // The bar's bandits by slot, the fallen ones included, for a rebuild.
     private static UnitEntity[] SlotsOfSegments()
     {
         var slots = new UnitEntity[BanditBossBarRules.Segments];
@@ -180,7 +151,6 @@ internal static class BanditBossBar
         return slots;
     }
 
-    // The segments' bandits alive on the shown map now.
     private static int AliveInSegments()
     {
         var alive = 0;
@@ -188,7 +158,6 @@ internal static class BanditBossBar
         return alive;
     }
 
-    // The bar's bandits alive on the map and still in their fight, or woken by Core and waiting for their delay.
     private static int FightingInSegments()
     {
         var fighting = 0;
@@ -210,7 +179,6 @@ internal static class BanditBossBar
     internal static void OnViewInit(BossHUDView hud, UnitEntity unit)
     {
         if (active || hud == null || unit == null || !CoreUnitRules.IsCoreUnit(unit.Key)) return;
-        // Bandits kept by a rebuild belong to that bar only; with the view off they would wait for the next.
         if (!ViewOn)
         {
             keptUnits = null;
@@ -235,14 +203,12 @@ internal static class BanditBossBar
         for (var i = 0; i < slots.Length; i++)
         {
             var slot = slots[i];
-            // A bandit kept fallen by a rebuild starts as fallen, so its segment line and SegmentFell do not come again.
             var segment = new Segment { Index = i, Role = BanditBossBarRules.RoleOrder[slot], Unit = units[slot] ?? unit, Fallen = units[slot]?.IsDead ?? false };
             segment.Root = UnityEngine.Object.Instantiate(body.gameObject, body.parent, false);
             segment.Root.name = "DelversBanditSegment_" + i;
             Lay(segment.Root.transform, body, i);
             segment.Frame = segment.Root.GetComponent<Image>();
             segment.Fill = segment.Root.transform.Find("Fill")?.GetComponent<Image>();
-            // A copy of the game's head bar per segment too.
             if (head != null)
             {
                 segment.HeadRoot = UnityEngine.Object.Instantiate(head.gameObject, head.parent, false);
@@ -257,7 +223,6 @@ internal static class BanditBossBar
             segment.Second = Row(effects, i, 1);
             segments.Add(segment);
         }
-        // Over every bar: the later segments' bars were made after the earlier shields.
         foreach (var segment in segments)
         {
             segment.Shield?.ToFront();
@@ -279,13 +244,9 @@ internal static class BanditBossBar
             found++;
             if (u.IsDead) fallen++;
         }
-        // No update here: this runs inside the game's start of the HUD; the first comes with the next frame (Frame).
         Log(BanditBossBarRules.Line("start", "bound=" + unit.Key + " bandits=" + found + " fallen=" + fallen + " segments=" + segmentCount + " iconsPerRow=" + BanditBossBarRules.IconsPerRow(segmentCount, width)));
     }
 
-    // Instead of BossHUDPresenter.RefreshOnFrame while Core's bar is open (the game sets its bars there, not in
-    // BossHUDView.UpdateUI; the segments stayed full). False when the bar has to close: no bandit of it lives on
-    // the map any more, though the game sent no end (a wipe, a fight left).
     internal static bool Frame()
     {
         if (!active) return true;
@@ -299,7 +260,6 @@ internal static class BanditBossBar
         return true;
     }
 
-    // The bar's place for a segment: its share of the body bar, its fill and deco moved along.
     private static void Lay(Transform segment, Transform body, int index)
     {
         var rect = segment.TryCast<RectTransform>();
@@ -317,8 +277,6 @@ internal static class BanditBossBar
         }
     }
 
-    // The shield over a segment's bars (CoreShieldBand): over the head and the body bar or one band per bar, flush with their
-    // outer edges, framed white, layered above 100 %.
     private static void Shield(Segment segment, int index)
     {
         if (segment.Root == null || segment.Unit == null) return;
@@ -334,7 +292,6 @@ internal static class BanditBossBar
         catch (Exception ex) { if (index == 0) Log(BanditBossBarRules.Line("shield", "failed=" + ex.GetType().Name)); }
     }
 
-    // The head bar's copy for a segment: the game's head bar scaled to the segment's share, at the same offset from the body bar.
     private static void LayHead(Transform copy, Transform head, Transform body, int index)
     {
         var rect = copy.TryCast<RectTransform>();
@@ -358,7 +315,6 @@ internal static class BanditBossBar
                 $"head={source.sizeDelta.x:0.#}x{source.sizeDelta.y:0.#}@{source.anchoredPosition.x:0.#},{source.anchoredPosition.y:0.#} body={bodyRect.sizeDelta.x:0.#}x{bodyRect.sizeDelta.y:0.#}@{bodyRect.anchoredPosition.x:0.#},{bodyRect.anchoredPosition.y:0.#} headSegment={headWidth:0.#} drop={drop:0.#} width={width:0.#}")));
     }
 
-    // The copy's own fill image: the child that matches the game's _headHP by name, else one called Fill.
     private static Image HeadFillOf(GameObject copy, BossHUDView hud)
     {
         var name = hud._headHP != null ? hud._headHP.name : "Fill";
@@ -366,7 +322,6 @@ internal static class BanditBossBar
         return found != null ? found.GetComponent<Image>() : null;
     }
 
-    // A copy of the game's effect row under a segment: the first row at the game's height, the second one icon lower.
     private static EntitySummaryAffecterUI Row(EntitySummaryAffecterUI source, int index, int row)
     {
         var copy = UnityEngine.Object.Instantiate(source.gameObject, source.transform.parent, false);
@@ -388,7 +343,6 @@ internal static class BanditBossBar
         hiddenOriginals.Add(original);
     }
 
-    // The party's bandits on the map, one per role in the bar's order (null where none is).
     private static UnitEntity[] PartyUnits()
     {
         var units = new UnitEntity[BanditBossBarRules.Segments];
@@ -403,7 +357,6 @@ internal static class BanditBossBar
         return units;
     }
 
-    // Instead of BossHUDPresenter.RefreshOnFrame, which Core skips while its bar is open.
     internal static void Update()
     {
         if (!active) return;
@@ -411,8 +364,6 @@ internal static class BanditBossBar
         {
             var unit = segment.Unit;
             var dead = unit == null || unit.IsDead || !OnMap(unit);
-            // As the game's boss HUD: the body bar the body's health, the head bar the head's (with no head bar copy the body bar
-            // keeps both together, as before).
             if (segment.Fill != null)
                 segment.Fill.fillAmount = dead ? 0f : segment.HeadFill != null
                     ? BanditBossBarRules.BarFill(CoreGame.Stat(unit, StatType.HealthBody), CoreGame.Stat(unit, StatType.MaxHealthBody), false)
@@ -424,7 +375,6 @@ internal static class BanditBossBar
             {
                 var share = CorePartyShield.Preview() ?? ShieldRules.ShieldShare(CoreGame.Stat(unit, StatType.Barrier),
                     CoreGame.Stat(unit, StatType.MaxHealthTotal), dead);
-                // The comfort option shield band (QolText) off shows the boss bar's band empty too.
                 if (dead || !CoreSettings.ShieldBandShown) share = 0f;
                 var alpha = BanditBossBarRules.ShieldOpacity(CoreSettings.Number(BanditBossBarRules.ShieldKey));
                 segment.Shield.Show(share, alpha);
@@ -460,8 +410,6 @@ internal static class BanditBossBar
         for (var i = 0; i < count; i++) signature += all[i]?.Key + ",";
         var firstList = new Il2CppSystem.Collections.Generic.List<AffecterHolder>();
         var secondList = new Il2CppSystem.Collections.Generic.List<AffecterHolder>();
-        // AffecterHolder is a struct: List<T>.Add under BepInEx hands over the boxed object, and the game read a garbage key
-        // from it (AccessViolationException in SetUI). DelversNativeList.AddValue passes the struct data.
         for (var i = 0; i < first; i++) if (all[i] != null) DelversNativeList.AddValue(firstList, all[i]);
         for (var i = first; i < first + second; i++) if (all[i] != null) DelversNativeList.AddValue(secondList, all[i]);
         if (signature != segment.Shown)
@@ -479,9 +427,6 @@ internal static class BanditBossBar
         segment.Second?.RefreshOnFrame(secondList);
     }
 
-    // The game's boss end while a bandit of the bar still fights on the map: skipped (counted on the map now; a
-    // bar left open from a wiped fight ended at the first death of the next one). Once none of them fights (a wipe, a retreat, the
-    // bandits gone home) the game's end closes the bar and its music.
     internal static bool OnCombatEnd()
     {
         if (!active) return true;
@@ -510,7 +455,6 @@ internal static class BanditBossBar
         {
             if (segment.Root != null) UnityEngine.Object.Destroy(segment.Root);
             if (segment.HeadRoot != null) UnityEngine.Object.Destroy(segment.HeadRoot);
-            // The shield hangs under the bars' parent, not under the segment.
             segment.Shield?.Destroy();
             segment.ShieldHead?.Destroy();
             if (segment.Label != null) UnityEngine.Object.Destroy(segment.Label);
@@ -520,7 +464,6 @@ internal static class BanditBossBar
         segments.Clear();
         drop = 0f;
         width = BanditBossBarRules.BarWidth;
-        // The bandits kept for a rebuild wait only for the start right after it.
         if (why != "rebuild") keptUnits = null;
         foreach (var original in hiddenOriginals) if (original != null) original.SetActive(true);
         hiddenOriginals.Clear();
@@ -568,7 +511,6 @@ internal static class BanditBossBarFramePatch
         if (!BanditBossBar.Active) return true;
         try
         {
-            // No bandit left on the map: the game's own end closes the HUD and its music (and Core's view with it).
             if (!BanditBossBar.Frame()) __instance.CombatEnd(viewData);
         }
         catch (Exception ex) { DelversHost.Warning("CORE_BANDIT_BOSSBAR_FAILED frame: " + ex.Message); }

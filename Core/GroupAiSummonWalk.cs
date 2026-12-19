@@ -1,22 +1,11 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The party's summons in the formation (GroupAiWaterRules), from each look of GroupAiFormation: Core steers a
-// summon while the formation wants it somewhere (SummonControl.Hold, an order for each new cell and again when it stopped short,
-// the game's own decisions for it skipped meanwhile) and lets it go otherwise (GroupAiFormationRules.SummonStep).
-//   Out of a fight every summon with a place in the formation stands on it, like the members, with the group AI or without it
-//     (the formation runs on every difficulty, so its summon places do too).
-//   In a fight a support water mage's bubblelings stand beside the most hurt member once one is below the guard share, with look
-//     ahead and buffer (LowLine.Guard); each keeps its cell while that member stays the most hurt. Otherwise they are the game's
-//     and attack the mage's target (SummonFollowTarget); a damage dealer's summons stay aggressive. Only with the full group AI;
-//     without it a summon in a fight is the game's.
-// Without a formation nothing is held (Forget).
 internal static class GroupAiSummonWalk
 {
     private static readonly Dictionary<Guid, (Guid Member, (int X, int Y) Cell)> guards = new();
 
     internal static void Reset() => guards.Clear();
 
-    // A look without a formation that applies: every summon back to the game.
     internal static void Forget()
     {
         guards.Clear();

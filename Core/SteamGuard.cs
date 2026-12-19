@@ -6,14 +6,11 @@ using UnityEngine.SceneManagement;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The Steam guard's game side (SteamGuardRules in ModLoaderRules.cs): patches only the Delvers menu's tab, registers Core's page
-// with the short line and shows the game's dialog once in the title.
 internal static class SteamGuard
 {
     private const float NoticeDelaySeconds = 1f;
     private const float NoticeWaitSeconds = 180f;
     private const string TitleScene = "1_Title";
-    // The Delvers menu's tab in the game's options, and its Escape key: nothing else of Core is patched in.
     private static readonly Type[] MenuPatchClasses =
     {
         typeof(DelversMenuOptionsTabInitPatch), typeof(DelversMenuOptionsTabRefreshPatch), typeof(DelversMenuEscapePatch)
@@ -23,7 +20,6 @@ internal static class SteamGuard
 
     internal static bool Active { get; private set; }
 
-    // True when the guard took over: Core then stays not ready.
     internal static bool Engage(Harmony harmony)
     {
         if (!SteamGuardRules.IsOff(Environment.GetEnvironmentVariable(ModLoaderRules.SteamVariable))) return false;

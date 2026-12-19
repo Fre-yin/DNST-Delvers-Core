@@ -1,6 +1,6 @@
 # Dungeon Settlers: Grafikgrößen für Aseprite
 
-Zusammenfassung früherer Messungen an lokalen Spielgrafiken und Unity-Sprites. Die extrahierte Dateiliste und Spieldateien sind nicht Teil dieses Projekts.
+Übliche Größen der Grafiken im Spiel, als Hilfe für eigene Icons und Porträts. Spieldateien sind nicht Teil dieses Projekts.
 
 | Grafiktyp | Arbeitsfläche für neue Grafik | Originale und Ausnahmen |
 | --- | ---: | --- |

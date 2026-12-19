@@ -18,14 +18,6 @@ using TargetType = Il2CppRefactor.Combat.TargetType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI of Core's bandits (CoreUnitRules units; CoreUnitCombat asks it for every decision of
-// their combat pattern). The kit comes from the unit key: blade, guard, archer, healer. They focus a
-// player healer near them, protect their own healer (pull its attacker with the chain, stun it,
-// step in between), keep a formation behind the guard at the start of a fight, and the healer kites
-// and keeps Lifebloom up. Area skills that would hit other bandits are announced and dodged like the
-// party's (GroupAiZones side "bandits"). Moves go through GroupAiBanditMoves. Each decision is
-// logged (CORE_AI_BANDIT_RULE, capped); ProtectHealer is a Toolkit switch. In a marked test campaign the
-// setting bandits.basic-only leaves them the basic attack only (GroupAiRules.BasicOnlyActive).
 internal static partial class GroupAiBandits
 {
     internal enum Kit
@@ -35,14 +27,12 @@ internal static partial class GroupAiBandits
         Guard,
         Archer,
         Healer,
-        // The weak bandits' new classes (WeakBanditRules, BanditWeakClasses).
         Spear,
         Sword,
         WaterMage,
         FireMage
     }
 
-    // The melee kits: they dodge an area by stepping out, not back, and protect the healer up close.
     internal static bool IsMelee(Kit kit) => kit is Kit.Blade or Kit.Guard or Kit.Spear or Kit.Sword;
 
     internal sealed class Choice
@@ -50,7 +40,6 @@ internal static partial class GroupAiBandits
         internal string Skill = "";
         internal IEntity Target;
         internal string Rule = "";
-        // A skill on a cell aims here instead of at the target's cell (the water mage's bubbling).
         internal Vector2Int? Cell;
     }
 
@@ -63,7 +52,6 @@ internal static partial class GroupAiBandits
         internal float Share;
         internal Vector2Int Position;
         internal int Distance;
-        // A player unit; otherwise another bandit.
         internal bool Player;
     }
 
@@ -73,7 +61,6 @@ internal static partial class GroupAiBandits
         internal SkillTableData Data;
         internal ActiveSkill_Base Skill;
         internal string State = "";
-        // Seconds until the game's cooldown of the slot ends (State "cd"), else 0 (the blade's Deadly Fear, BanditFearRules).
         internal float CooldownLeft;
 
         internal bool Free => State == "free";
@@ -91,23 +78,16 @@ internal static partial class GroupAiBandits
         internal readonly List<Figure> Hostiles = new();
         internal Figure Self;
         internal IEntity CombatTarget;
-        // A player healer within FocusRadius.
         internal IEntity Focus;
         internal bool GlobalCooldown;
-        // What is left of a running global cooldown, read only while one runs (the game gives bandits none today).
         internal float GlobalCooldownLeft;
         internal CombatState State;
         internal Figure Healer;
         internal Figure Guard;
-        // The player unit attacking the bandits' healer; the chain pulls it too.
         internal Figure HealerAttacker;
-        // The attacker was chosen by damage on the healer (GroupAiRules.TopAttacker).
         internal bool AttackerByDamage;
         internal bool Protecting;
-        // The player unit whose taunt this bandit heeds right now (TaunterOf), else null.
         internal Figure Taunter;
-        // Fallen player units among the hostiles (category Unconscious), and why they may be attacked now
-        // (GroupAiRules.FinishReason); null while they are skipped and left out of Hostiles.
         internal List<Figure> Downed;
         internal string FinishReason;
         internal string SkippedSkill;
@@ -180,11 +160,9 @@ internal static partial class GroupAiBandits
     private static int announcedCast;
     private static int announcedDropped;
 
-    // The switch "basic attack only" as read at the campaign's start, and whether its start line is written (BasicOnlyNow).
     private static bool basicOnlySetting;
     private static bool basicOnlyLogged;
 
-    // Whether the warning for a global cooldown on a bandit is written already (NoteGlobalCooldown).
     private static bool gcdSeenWritten;
 
     internal static string Status()
@@ -265,8 +243,6 @@ internal static partial class GroupAiBandits
         BanditSummons.Reset();
     }
 
-    // A bandit left its fight (BanditGroupWake.After): the start of that fight (formation window, healer's seed, the guard's
-    // offensive pull) and its wake trigger go, so a later fight of the same bandit is measured from its own start.
     internal static void FightOver(string guid)
     {
         combatSince.Remove(guid);
@@ -274,7 +250,6 @@ internal static partial class GroupAiBandits
         BanditGroupWake.Forget(guid);
     }
 
-    // The skill (empty: basic attack) and target of a bandit's next action; the rule names why.
     internal static (string Skill, IEntity Target, string Rule, Vector2Int? Cell) Decide(UnitEntity unit, IInMapDataSupplier inMap)
     {
         try
@@ -288,10 +263,6 @@ internal static partial class GroupAiBandits
                 dodges++;
                 return ("", null, "bandit-dodge", null);
             }
-            // No new decision while Core's own move order runs (a dodge may still
-            // replace it, above); CoreUnitCombat gives the game nothing.
-            // A healer whose order has not moved her yet decides again as soon as a
-            // hostile stands next to her (the order ends as "threat").
             if (GroupAiMoveWatch.Holds(unit))
             {
                 if (kit != Kit.Healer || !GroupAiRules.HealerBreaksMove(GroupAiMoveWatch.Unmoved(unit), ClosestHostileDistance(unit, inMap)))
@@ -306,9 +277,6 @@ internal static partial class GroupAiBandits
             BanditStatsProbe.Unit(kit.ToString(), unit);
             BanditStatsProbe.Attack(unit);
             BanditSerrated.ResetOldPenalty(unit);
-            // The game gives bandits no global cooldown, so the kit's rules always decide; GlobalCooldown stays as the
-            // signal in the log line (gcd=).
-            // "Im Samen bleiben" before the kit: a staying bandit walks in, attacks in reach or holds (BanditSeedStay).
             ReportCombo(s);
             var comboMoment = HoldCombo(s);
             var choice = FollowCombo(s) ?? SeedStay(s) ?? (kit switch
@@ -351,14 +319,10 @@ internal static partial class GroupAiBandits
 
     private static Choice Formation(Situation s) => Formation(s, FormationBehind);
 
-    // Before the fight and in its first FormationWindowSeconds: stand the given number of cells behind
-    // the guard, seen from the closest hostile.
     private static Choice Formation(Situation s, int behind)
     {
         if (!ProtectHealer || s.Guard == null) return null;
         var now = GameClock.Now;
-        // The start of the fight is noted before the taunt check: taunted from the first moment, the window
-        // would otherwise open only after the taunt, in the middle of the fight.
         var inCombat = s.State == CombatState.InCombat;
         var since = now;
         if (inCombat && !combatSince.TryGetValue(s.Guid, out since))
@@ -387,7 +351,6 @@ internal static partial class GroupAiBandits
         return NewChoice("", null, "formation");
     }
 
-    // The first usable skill of the kit's order; skills for allies are left to the healer's rules.
     private static Choice Damage(Situation s, string prefix, params string[] order)
     {
         var intended = s.Intended;
@@ -416,7 +379,6 @@ internal static partial class GroupAiBandits
             if (areaIgnoresDowned ? AreaLoses(s, slot, at, order) : HitsDowned(s, slot, at)) continue;
             if (GroupAiRules.CanHitAllies((int)slot.Data.AffectTarget))
             {
-                // Already checked by Redeem this decision: the hold goes on.
                 if (slot.Key == waitingOn) return Basic(s, GroupAiRules.RuleFor(prefix + "-wait", slot.Key));
                 switch (CheckArea(s, slot, at))
                 {
@@ -431,7 +393,6 @@ internal static partial class GroupAiBandits
         return Basic(s, prefix + "-basic");
     }
 
-    // "Ansage einlösen" as in GroupAiPolicy.Redeem, for the bandits' side.
     private static Choice Redeem(Situation s, string prefix, string[] order, out string waitingOn)
     {
         waitingOn = null;
@@ -445,7 +406,6 @@ internal static partial class GroupAiBandits
         }
         if (key == null) return null;
         var skill = key.Substring(start.Length);
-        // Only a skill of this call's order; another kit rule keeps it announced.
         if (Array.IndexOf(order, skill) < 0) return null;
         var slot = s.Find(skill);
         var ready = slot != null && slot.Free && slot.Data != null;
@@ -471,7 +431,6 @@ internal static partial class GroupAiBandits
                 }
             }
         }
-        // Bandits pay no energy (CoreUnitEnergyPatch).
         var blocker = GroupAiRules.RedeemBlocker(ready, true, hasTarget, inRange);
         if (blocker == null && !areaIgnoresDowned && HitsDowned(s, slot, at)) blocker = "downed";
         if (blocker == null && areaIgnoresDowned && AreaLoses(s, slot, at, order)) blocker = "value";
@@ -500,9 +459,6 @@ internal static partial class GroupAiBandits
 
     private static Choice Basic(Situation s, string rule)
     {
-        // While fallen units are skipped, never the game's "closest hostile": it could pick a fallen one.
-        // b': the current combat target stays while it is a capable hostile (GroupAiRules.BasicTargetPick).
-        // Only while fallen units are skipped (the case of SKIP_DOWNED); otherwise the game's own choice as before.
         var skipping = s.Downed != null && s.FinishReason == null;
         var current = skipping && s.CombatTarget != null ? s.Hostiles.Find(h => h.Guid == s.CombatTarget.Guid.ToString()) : null;
         var closest = skipping ? s.ClosestHostile : null;
@@ -512,9 +468,6 @@ internal static partial class GroupAiBandits
         return NewChoice("", target, rule);
     }
 
-    // Once per campaign start: the warning that a bandit's decision shows a global cooldown, which the game never gives
-    // them (GroupAiRules.GcdSeenLine). It has its own once flag and goes past the shared warning cap (Warn), so it shows
-    // even when the cap is spent; it changes no decision.
     private static void NoteGlobalCooldown(Situation s)
     {
         if (!GroupAiRules.GcdSeenDue(s.GlobalCooldown, gcdSeenWritten)) return;
@@ -522,8 +475,6 @@ internal static partial class GroupAiBandits
         DelversHost.Warning(GroupAiRules.GcdSeenLine);
     }
 
-    // Whether the switch "basic attack only" works now: its setting is on and the loaded campaign is a marked test campaign
-    // (the campaign is bound after the start, so this is asked at the decision). The first time it works, its start line is written.
     private static bool BasicOnlyNow()
     {
         if (!basicOnlySetting) return false;
@@ -537,8 +488,6 @@ internal static partial class GroupAiBandits
         return active;
     }
 
-    // Like GroupAiSituation's slot check, with the skill's natural target: the lowest bandit for an
-    // ally skill, the unit itself for a self skill, else the intended hostile.
     private static string StateOf(Situation s, SkillComponent skills, Slot slot)
     {
         try
@@ -560,7 +509,6 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // The game's own check of a skill apart from its cooldown (energy, target): "free", or why not.
     private static string UseCheck(Situation s, Slot slot)
     {
         slot.Skill = CombatDataManager.Instance?.GetActiveSkillData(slot.Key);
@@ -577,7 +525,6 @@ internal static partial class GroupAiBandits
         return result == ExecutionCheckResult.Successed ? "free" : "check:" + result.ToString().Replace("Failed_", "");
     }
 
-    // A skill in its cooldown that the game would let go once the cooldown ends (UseCheck), for the combo report.
     private static bool UsableAfterCooldown(Situation s, Slot slot)
     {
         try { return UseCheck(s, slot) == "free"; }

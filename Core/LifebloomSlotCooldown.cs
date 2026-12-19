@@ -1,18 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The Lifebloom slot's cooldown display counts down to the caster's next charge while it
-// holds 1 or 2 (LifebloomSlotCooldownRules). Core writes the display only: the fill of _imgCooldown and the game's own
-// seconds text (SkillSlotUI.SetCooldown); the game's cooldown, which alone locks the skill, is not touched.
-// Slots are looked up every RescanTicks (and after a charge change) and drawn every PaintTicks. The game refreshes the slots
-// itself in QuickSlotUI.RefreshSkillSlotUI and writes the fill there directly, the global cooldown of other skills included,
-// so the hooks on SkillSlotUI (LifebloomSlotGlobalPatch, LifebloomSlotStatePatch) do not fire
-// on that way. The slot showed the other skills' global cooldown and no countdown with charges left;
-// so Core paints the slot again right after that refresh too (LifebloomSlotRefreshPatch), and full it clears whatever the
-// game drew. Only skill slots exist for selected player units: Core's enemies have none.
-// Probe (capped): SetGlobalCooldown on other skills' slots, which image the game fills (CORE_LIFEBLOOM_CD_PROBE).
-// The slot's cooldown image runs the other way round (LifebloomSlotCooldownRules.SlotClockwise). The game never sets the fill
-// direction itself (Image.set_fillClockwise has no caller in its code), so Core turns it on the Lifebloom slot and gives the
-// game's direction back once the slot shows another skill or the slot list is reset.
 internal static class LifebloomSlotCooldown
 {
     private const int PaintTicks = 6;
@@ -23,7 +10,6 @@ internal static class LifebloomSlotCooldown
     private static int probes;
     private static int failures;
     private static readonly List<SkillSlotUI> slots = new();
-    // Slots Core drew a countdown on (by pointer), and the last line per caster.
     private static readonly HashSet<IntPtr> drawn = new();
     private static readonly Dictionary<Guid, string> logged = new();
     // Slots whose cooldown image Core turned, with the game's direction and shade to give back.
@@ -40,7 +26,6 @@ internal static class LifebloomSlotCooldown
         probes = 0;
     }
 
-    // Every game tick (GroupAiBanditTickPatch).
     internal static void OnGameTick()
     {
         if (!Lifebloom.Active) return;
@@ -54,8 +39,6 @@ internal static class LifebloomSlotCooldown
         foreach (var slot in slots) Paint(slot);
     }
 
-    // Whether the unit is the selected one: the skill bar shows its skills (Lifebloom's bloom sound). A fresh look, not the
-    // slot list: that holds only Lifebloom's slots and may be up to RescanTicks old; the question comes only with a bloom.
     internal static bool Selected(Guid unit)
     {
         try
@@ -78,15 +61,12 @@ internal static class LifebloomSlotCooldown
         Paint(bars[index]);
     }
 
-    // Right after the game refreshed the slot itself.
     internal static void AfterGameRefresh(SkillSlotUI slot)
     {
         if (!Lifebloom.Active || slot == null || slot._key != LifebloomRules.SkillKey) return;
         Paint(slot);
     }
 
-    // The probe line only. The postfix on SetGlobalCooldown calls it next to AfterGameRefresh, which draws the countdown; it asks
-    // the group OneShot first (CoreProbes) and returns at once while the group is off, so the drawing never depends on it.
     internal static void Probe(SkillSlotUI slot, float cooldown, float duration)
     {
         if (!CoreProbes.OneShot) return;
@@ -147,7 +127,6 @@ internal static class LifebloomSlotCooldown
             }
             else if (mode == "game")
             {
-                // The game's seconds and lock stay; only the circle follows the charge's time (LifebloomSlotCooldownRules.Show).
                 ShowSeconds(slot);
                 if (slot._imgCooldown != null) slot._imgCooldown.fillAmount = fill;
                 drawn.Remove(slot.Pointer);
@@ -181,16 +160,12 @@ internal static class LifebloomSlotCooldown
         image.fillClockwise = LifebloomSlotCooldownRules.SlotClockwise(game);
     }
 
-    // The seconds always, at 0, 1 and 2 charges. The game's SetCooldown writes the text and switches only
-    // its frame, never the text object itself, so a text object switched off stays off and the
-    // number was gone after the first full charge or a new selection; Core switches it on again.
     private static void ShowSeconds(SkillSlotUI slot)
     {
         var text = slot._txtCooldown?.gameObject;
         if (text != null && !text.activeSelf) text.SetActive(true);
     }
 
-    // The cooldown image's shade for the mode (LifebloomSlotCooldownRules.SlotAlpha); written only when it changes.
     private static void Shade(SkillSlotUI slot, string mode)
     {
         var image = slot._imgCooldown;

@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The party dodges enemy areas: area table, shapes, cells, probe and log lines.
 internal static class GroupAiAreasSection
 {
     internal static void Run()
@@ -9,9 +8,23 @@ internal static class GroupAiAreasSection
         DodgedAreas();
         ZoneLock();
         AreaProbe();
+        VfxIds();
     }
 
-    // The end of the zone a fresh book gives an area marked at startedAt: the way Core really ends an enemy area's zone.
+    static void VfxIds()
+    {
+        var game = GameVfxIds.All.ToDictionary(x => x.Name, x => (int?)x.Id);
+        var moved = new Dictionary<string, int?>(game) { ["StrangeSeedArea"] = 122 };
+        moved.Remove("Bleeding");
+        Check(GameVfxIds.All.Select(x => x.Id).Distinct().Count() == GameVfxIds.All.Length && GameVfxIds.All.Length == 15
+                && GameVfxIds.Mismatches(n => game.TryGetValue(n, out var v) ? v : null, GameVfxIds.Highest).Count == 0
+                && string.Join(",", GameVfxIds.Mismatches(n => moved.TryGetValue(n, out var v) ? v : null, 241))
+                    == "Bleeding=4/none,StrangeSeedArea=130/122,highest=256/241"
+                && BanditTintRules.AreaVfx == GameVfxIds.StrangeSeedArea && WoundRules.GameVfxIdMax == GameVfxIds.Highest
+                && GroupAiAreaRules.Areas.All(a => GameVfxIds.All.Any(x => x.Id == a.Vfx)),
+            "the game's effect numbers stand once with their names and a renumbering is named, not followed silently");
+    }
+
     static float ZoneEnd(GroupAiAreaRules.Area area, float startedAt, float? lastHit)
     {
         var book = new GroupAiZoneRules.Book();
@@ -21,10 +34,9 @@ internal static class GroupAiAreasSection
 
     static void DodgedAreas()
     {
-        // The party dodges enemy areas: F1, F4, F7, F9 always, F8 below 50 % health; F2, F3, F5, F6 never (no warning).
         var f = GroupAiAreaRules.Areas.GroupBy(a => a.Flag).ToDictionary(g => g.Key, g => g.First());
         Check(GroupAiAreaRules.Areas.Length == 10 && GroupAiAreaRules.Areas.Select(a => a.Vfx).Distinct().Count() == 9
-                && GroupAiAreaRules.BySource("AFFECTER_SporeExplosive") is { Flag: "F9", Vfx: 185, Radius: 1, Dodge: true } spores && spores.FirstHit == 1.5f
+                && GroupAiAreaRules.BySource("AFFECTER_SporeExplosive") is { Flag: "F9", Vfx: GameVfxIds.ExplosiveCorpseArea, Radius: 1, Dodge: true } spores && spores.FirstHit == 1.5f
                 && new[] { "F1", "F4", "F7", "F9" }.All(k => GroupAiAreaRules.Dodges(f[k], 1.0))
                 && new[] { "F2", "F3" }.All(k => !GroupAiAreaRules.Dodges(f[k], 0.1) && GroupAiAreaRules.SkipReason(f[k], 0.1, 0.1f) == "harmless")
                 && GroupAiAreaRules.SkipReason(f["F7"], 1.0, 4f) == null
@@ -34,8 +46,6 @@ internal static class GroupAiAreasSection
                 && GroupAiAreaRules.SkipReason(f["F8"], 0.8, 3f) == "hp" && GroupAiAreaRules.SkipReason(f["F1"], 1.0, 3.5f) == "over"
                 && GroupAiAreaRules.SkipReason(f["F5"], 0.1, 3f) == "harmless" && GroupAiAreaRules.SkipReason(f["F4"], 1.0, 2f) == null
                 && GroupAiAreaRules.SkipReason(null, 1.0, 2f) == "harmless"
-                // Where a unit stands when the skill asks counts: a single query is late
-                // 0.4 s before it, waves and the chain's list still reward a later step out, nothing after the last query.
                 && GroupAiAreaRules.SkipReason(f["F9"], 1.0, 1.2f) == "late" && GroupAiAreaRules.SkipReason(f["F9"], 1.0, 0.5f) == null
                 && GroupAiAreaRules.SkipReason(f["F4"], 1.0, 4f) == null && GroupAiAreaRules.SkipReason(f["F8"], 0.3, 3.5f) == null
                 && GroupAiAreaRules.SkipReason(f["F8"], 0.3, 4.1f) == "over" && GroupAiAreaRules.SkipReason(f["F1"], 1.0, 2.9f) == null
@@ -43,7 +53,6 @@ internal static class GroupAiAreasSection
                 && Math.Abs(f["F8"].HoldSeconds - 4.22f) < 0.001f && Math.Abs(f["F7"].HoldSeconds - 6.1f) < 0.001f
                 && GroupAiAreaRules.Areas.Where(a => a.Dodge).All(a => a.FirstHit > 0f && a.LastHit >= a.FirstHit),
             "areas: F1, F4, F7, F9 dodged, F8 only below 50 % health, F2, F3, F5, F6 never; late before a single query, waves keep it open");
-        // The partner of the hold seconds above on the way the zones are really ended: a zone book marked at second 0 ends at the same time.
         Check(Math.Abs(ZoneEnd(f["F8"], 0f, null) - 4.22f) < 0.001f && Math.Abs(ZoneEnd(f["F7"], 0f, null) - 6.1f) < 0.001f
                 && ZoneEnd(f["F8"], 0f, null) == GroupAiAreaRules.HoldUntil(0f, f["F8"].LastHit) && ZoneEnd(f["F7"], 0f, null) == GroupAiAreaRules.HoldUntil(0f, f["F7"].LastHit),
             "areas: a zone marked at second 0 ends at the area's last hit plus the hold margin (arrow rain 4.22 s, phantom chain 6.1 s)");
@@ -90,8 +99,6 @@ internal static class GroupAiAreasSection
                 && !GroupAiAreaRules.PickCell(0, 0, false, false, 0, 0, null, (x, y) => false, InZone, NoEnemy, 3, out _, out _)
                 && GroupAiAreaRules.BandageAllowed(false) && !GroupAiAreaRules.BandageAllowed(true),
             "dodge cell: out of the lane across it, not next to an enemy for ranged units, a melee unit stays next to its target, none when no cell is free");
-        // No way out of a 3 wide lane (every path crossed the unit's own zone), the metal charge's
-        // lane missed its target, the golem hit outside its one cell, the chain's circle 5 is wider than three rings.
         var lane = new HashSet<(int, int)>();
         for (var x = -12; x <= 12; x++) for (var y = -1; y <= 1; y++) lane.Add((x, y));
         bool LaneFree(int x, int y) => !lane.Contains((x, y));
@@ -103,7 +110,7 @@ internal static class GroupAiAreasSection
                 && GroupAiAreaRules.LaneCells(1, 1, 1, 1, 12).Count == 0
                 && GroupAiAreaRules.Footprint(10, 10, 2, 2).Count == 9 && GroupAiAreaRules.Footprint(10, 10, 1, 1).SequenceEqual(new[] { (10, 10) })
                 && GroupAiAreaRules.SearchRing(f["F7"], 3) == 7 && GroupAiAreaRules.SearchRing(f["F3"], 3) == 3 && GroupAiAreaRules.SearchRing(null, 3) == 3,
-            "dodge after EAD67420: out of a 3 wide lane in two steps, next to an enemy before staying, the lane through the target, a 2x2 unit's footprint, wider search for wide areas");
+            "dodge: out of a 3 wide lane in two steps, next to an enemy before staying, the lane through the target, a 2x2 unit's footprint, wider search for wide areas");
         Check(GroupAiAreaRules.ZoneLine("F8", "u", "SKILL_ArrowRain", "cast", 13, 12.34f, "e") == "CORE_AI_ZONE side=players area=F8 unit=u source=SKILL_ArrowRain via=cast cells=13 until=12.3 exec=e"
                 && GroupAiAreaRules.SkipLine("u", "F8", "hp", 0.734) == "CORE_AI_AUSWEICHEN_SKIP unit=u area=F8 reason=hp hp=0.73",
             "area log lines");
@@ -120,7 +127,6 @@ internal static class GroupAiAreasSection
         Check(Math.Abs(ZoneEnd(GroupAiAreaRules.BySource("SKILL_PhantomChain"), 0f, null) - 6.1f) < 0.001f,
             "areas: the phantom chain's zone, marked at second 0, holds to 6.1 s");
         {
-            // A knight's chain area around 449..450,154..156 (cells marked by the test), a melee unit at 445,150, a ranged one at 442,154.
             var zone = new HashSet<(int, int)>(GroupAiAreaRules.Cells(GroupAiAreaRules.Shape.Chain, 5, 449, 155));
             Func<int, int, bool> inZone = (x, y) => zone.Contains((x, y));
             Check(!zone.Contains((445, 150)) && GroupAiAreaRules.ApproachEntersZone(445, 150, 449, 154, 1, inZone)
@@ -140,7 +146,6 @@ internal static class GroupAiAreasSection
 
     static void AreaProbe()
     {
-        // 1a: the red areas are the VFX ids ending in "Area"; cell from a known unit, inside within half a cell.
         Check(GroupAiAreaProbeRules.IsArea("Explosion_Area") && GroupAiAreaProbeRules.IsArea("StoneStompArea") && !GroupAiAreaProbeRules.IsArea("Bleeding")
                 && !GroupAiAreaProbeRules.IsArea("AreaHit") && !GroupAiAreaProbeRules.IsArea(null)
                 && GroupAiAreaProbeRules.CellOf(12.0f, 7.0f, 450, 150, 10.0f, 9.0f) == (452, 148)

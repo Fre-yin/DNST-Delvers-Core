@@ -10,22 +10,34 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own entries into the game's VFX creation (VFXView.CreateVFX), apart from the probes: the view is noted for the wounds'
-// body blood (WoundBodyArt.SeeView), a new effect is handed to the bandits' tint (BanditTint.OnVfx), and the game's two bleeding
-// pictures are noted for the one source of blood on the body (WoundFx.NoteGameVfx). The first two stay in the order they had;
-// the tint keeps its own catch and its log text.
 [HarmonyPatch(typeof(VFXView), nameof(VFXView.CreateVFX))]
 internal static class CoreVfxPatches
 {
     private static int failures;
+    private static bool idsCompared;
 
     private static void Postfix(VFXView __instance, Il2CppSystem.Guid guid, VFXID id, Vector2 position)
     {
+        if (!idsCompared) CompareIds();
         WoundBodyArt.SeeView(__instance);
         try { BanditTint.OnVfx(__instance, guid, (int)id, position); }
         catch (Exception ex) { DelversHost.Warning("CORE_SEED_TINT_FAILED vfx: " + ex.Message); }
         try { WoundFx.NoteGameVfx(guid, (int)id); }
         catch (Exception ex) { if (++failures <= 3) DelversHost.Warning("CORE_WOUND_FX_GAME_FAILED note: " + ex.Message); }
+    }
+
+    // Once: a number of GameVfxIds that the game's enum gives another value is logged, so a renumbered game shows up in the log.
+    private static void CompareIds()
+    {
+        idsCompared = true;
+        try
+        {
+            var highest = Enum.GetValues(typeof(VFXID)).Cast<VFXID>().Max(v => (int)v);
+            var bad = GameVfxIds.Mismatches(name => Enum.TryParse<VFXID>(name, out var v) ? (int)v : null, highest);
+            if (bad.Count == 0) DelversHost.Info("CORE_VFX_IDS ok=" + GameVfxIds.All.Length);
+            else DelversHost.Warning("CORE_VFX_ID_MISMATCH " + string.Join(" ", bad));
+        }
+        catch (Exception ex) { DelversHost.Warning("CORE_VFX_ID_MISMATCH failed: " + ex.Message); }
     }
 }
 

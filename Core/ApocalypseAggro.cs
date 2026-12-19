@@ -7,20 +7,11 @@ using CombatStateApplier = Il2CppRefactor.Tick.DataApply.CombatStateApplier;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Apocalypse: enemies give no time to prepare. Noticing a hostile
-// normally puts an enemy into Awaring with AFFECTER_Surprised for SystemVar.Combat
-// .SurprisedDuration (4 s); it fights only once that runs out. On a combat Apocalypse campaign
-// the switch to Awaring becomes InCombat at once; the game then removes Unawared and Surprised,
-// adds Awared and pulls the whole room itself (DungeonBehaviorSimulator.OnCombatStart).
-// The rule also runs on other campaigns as the option "instant-combat" (ApocalypseRules); Core's
-// own enemies (CoreUnits) always skip the window, on every campaign (never surprised, so nobody grabs the
-// wagon and runs before the normal aggro would come).
 internal static class ApocalypseAggro
 {
     private static bool reported;
     private static bool unitReported;
 
-    // Enemies that skipped the window since the campaign was bound; read by the self-test.
     internal static int Sharpened { get; private set; }
 
     internal static void ResetCampaign()
@@ -32,7 +23,6 @@ internal static class ApocalypseAggro
 
     internal static void Sharpen(CombatStateApplyData data)
     {
-        // State changes are rare compared to ticks, but the cheap flag check comes first.
         var instant = ApocalypseRules.InstantCombat;
         if ((!instant && !CoreUnits.Active) || data == null) return;
         try
@@ -43,8 +33,6 @@ internal static class ApocalypseAggro
             var coreUnit = CoreUnitRules.IsCoreUnit(unit.Key);
             if (coreUnit) BanditTakeoverProbe.OnWake(unit);
             if (!instant && !coreUnit) return;
-            // The property's setter is private and shares its body with other setters, so the
-            // field is written directly (never hook either of them).
             data._State_k__BackingField = CombatState.InCombat;
             Sharpened++;
             if (coreUnit && !unitReported)

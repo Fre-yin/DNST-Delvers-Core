@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: move orders, lines on the grid, vines, kiting and the escape cell.
 internal static class GroupAiMovementSection
 {
     internal static void Run()
@@ -14,7 +13,6 @@ internal static class GroupAiMovementSection
 
     static void MoveOrders()
     {
-        // Move orders followed to their end: arrival, deadline and the lines the Toolkit reads.
         Check(GroupAiRules.MoveArrived(0, 1) && !GroupAiRules.MoveArrived(1, 1) && GroupAiRules.MoveArrived(1, 2) && !GroupAiRules.MoveArrived(2, 4)
                 && !GroupAiRules.MoveArrived(1, 4, true) && GroupAiRules.MoveArrived(0, 4, true) && GroupAiRules.MoveResult(1, 4, 10, 240, 3, false, false, true) == null
                 && GroupAiRules.MoveDeadlineTicks(0) == 60 && GroupAiRules.MoveDeadlineTicks(4) == 300 && GroupAiRules.MoveDeadlineTicks(50) == 1200
@@ -40,13 +38,12 @@ internal static class GroupAiMovementSection
 
     static void LinesOnTheGrid()
     {
-        // Lines on the grid: the game's vines line, and Frieren's real-angle line.
         Check(CoreLineRules.Snap8(1, 0) == (1, 0) && CoreLineRules.Snap8(3, 3) == (1, 1) && CoreLineRules.Snap8(0, 5) == (0, 1)
                 && CoreLineRules.Snap8(-2, 0) == (-1, 0) && CoreLineRules.Snap8(-1, -1) == (-1, -1) && CoreLineRules.Snap8(0, -4) == (0, -1)
                 && CoreLineRules.Snap8(2, -2) == (1, -1) && CoreLineRules.Snap8(-1, 2) == (-1, 1)
                 && CoreLineRules.Snap8(-1, -3) == (0, -1) && CoreLineRules.Snap8(2, 1) == (1, 1) && CoreLineRules.Snap8(3, 1) == (1, 0)
                 && CoreLineRules.Snap8(0, 0) == (1, 0),
-            "lines: the game snaps to 8 directions (atan2 in 45 degree steps), no offset to (1,0); the T3 aim -1,-3 goes straight up");
+            "lines: the game snaps to 8 directions (atan2 in 45 degree steps), no offset to (1,0); the aim -1,-3 goes straight up");
         Check(CoreLineRules.DirectionTiles(0, 0, 1, 0, 3, (x, y) => false).SequenceEqual(new[] { (0, 0), (1, 0), (2, 0), (3, 0) })
                 && CoreLineRules.DirectionTiles(0, 0, 1, 1, 7, (x, y) => x == 3).SequenceEqual(new[] { (0, 0), (1, 1), (2, 2) })
                 && CoreLineRules.DirectionTiles(5, 5, 0, -1, 7, (x, y) => false).Count == 8
@@ -71,7 +68,6 @@ internal static class GroupAiMovementSection
 
     static void VinesAsKite()
     {
-        // The vines are a kite and escape tool, never thrown blind.
         Check(GroupAiRules.VinesPick(new[] { (false, 0), (false, 2), (true, 1), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0) }) == 2
                 && GroupAiRules.VinesPick(new[] { (false, 1), (false, 2), (false, 2), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0) }) == 1
                 && GroupAiRules.VinesPick(new[] { (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0) }) == null
@@ -81,7 +77,6 @@ internal static class GroupAiMovementSection
                 && GroupAiRules.VinesLine(false, "h", "cast", 0, -1, "t", true, 2, 99) == "CORE_AI_BANDIT_VINES unit=h result=cast dir=0,-1 target=t threat=1 near=2 tick=99"
                 && GroupAiRules.VinesLine(true, "p", "none", 0, 0, "-", false, 1, 5).StartsWith("CORE_AI_PLAYER_VINES unit=p result=none", StringComparison.Ordinal),
             "vines: only a line that roots a near hostile counts, the threat first; none while provoked");
-        // A slowed healer kites shorter: one cell less while slowed, one at half speed or below.
         Check(GroupAiRules.KiteStepFor(1.0, 3) == 3 && GroupAiRules.KiteStepFor(1.2, 3) == 3 && GroupAiRules.KiteStepFor(0.7, 3) == 2
                 && GroupAiRules.KiteStepFor(0.6, 3) == 2 && GroupAiRules.KiteStepFor(0.5, 3) == 1 && GroupAiRules.KiteStepFor(0.3, 3) == 1
                 && GroupAiRules.KiteStepFor(0.7, 1) == 1 && GroupAiRules.Slowed(0.6) && !GroupAiRules.Slowed(1.0) && !GroupAiRules.Slowed(1.2),
@@ -90,22 +85,15 @@ internal static class GroupAiMovementSection
 
     static void EscapeCell()
     {
-        // No flee skill; the shared escape cell (EscapeRules) decides every step.
-        // Open field 9x9 around (0,0): walkable everywhere except the foes' cells.
         bool Open(int x, int y) => Math.Abs(x) <= 4 && Math.Abs(y) <= 4;
         var oneFoe = new[] { new EscapeRules.Foe(1, 0, false) };
         var away = EscapeRules.Choose(0, 0, oneFoe, null, 5, 3, (x, y) => Open(x, y) && (x, y) != (1, 0), 7);
-        // A neighbour foe and no safe cell next to her: still an escape cell, never standing still.
         var walled = EscapeRules.Choose(0, 0, oneFoe, null, 5, 3, (x, y) => (x, y) == (-1, 0) || (x, y) == (-2, 0), 7);
-        // A dead end (x = -1 only) against a corridor with ways out: the ways out win at the same distance.
         bool Pocket(int x, int y) => (x == -1 && y == 0) || (x == 0 && y >= 1 && y <= 4);
         var noPocket = EscapeRules.Choose(0, 0, new[] { new EscapeRules.Foe(2, 0, false) }, null, 5, 1, Pocket, 7);
-        // The leash weighs, it does not forbid: the friend far away still lets her flee.
         var leashed = EscapeRules.Choose(0, 0, oneFoe, new[] { (8, 8) }, 5, 3, (x, y) => Open(x, y) && (x, y) != (1, 0), 7);
-        // A second foe beside the way: that path is left out while another is safe.
         var twoFoes = new[] { new EscapeRules.Foe(1, 0, false), new EscapeRules.Foe(-2, 2, false) };
         var clear = EscapeRules.Choose(0, 0, twoFoes, null, 5, 3, (x, y) => Open(x, y) && (x, y) != (1, 0) && (x, y) != (-2, 2), 7);
-        // Surrounded: every way passes a second foe; the one past the stunned foe wins.
         var ring = new[] { new EscapeRules.Foe(1, 0, false), new EscapeRules.Foe(-1, 1, true), new EscapeRules.Foe(-1, -1, false) };
         bool Gaps(int x, int y) => (x, y) == (-1, 0) || (x, y) == (-2, 0) || (x, y) == (0, 1) || (x, y) == (0, 2) || (x, y) == (0, -1) || (x, y) == (0, -2);
         var surrounded = EscapeRules.Choose(0, 0, ring, null, 5, 2, Gaps, 7);

@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// First-time hints: the first time a Core rule shows up in play (a wound, no
-// pause in combat, instant combat, enemy abilities, a fallen party member while the revive scroll is
-// offered), the game's own guide window (PopUpType.Tutorial) explains it. Requests wait in a queue;
-// Tick shows at most one hint per SpacingSeconds of game time. A shown hint is remembered in Core's
-// settings (hints.shown.<hint>), so each comes only once, across all campaigns. The menu
-// switch (hints.enabled) turns them off; the Toolkit can switch them for the session only
-// (SetForTest). The texts are in FirstHintText.
 internal static class FirstHints
 {
     private const double SpacingSeconds = 10.0;
@@ -29,8 +22,6 @@ internal static class FirstHints
         DelversHost.Info("CORE_TEST_HINTS enabled=" + (on ? "true" : "false") + " scope=memory");
     }
 
-    // Lifts the Toolkit's session override; the menu switch decides again (the
-    // override hid the menu switch for the rest of the session).
     internal static void ClearTest()
     {
         testOverride = null;
@@ -55,7 +46,6 @@ internal static class FirstHints
         if (Enabled && !CoreSettings.HintShown(hint) && queued.Add(hint)) pending.Enqueue(hint);
     }
 
-    // Core's clock (ReviveCampaign): asks for the revive hint itself and shows the next waiting hint.
     internal static void Tick()
     {
         if (!Enabled) return;
@@ -98,7 +88,6 @@ internal static class FirstHints
             + " pending=" + string.Join(",", pending);
     }
 
-    // For the Toolkit: every hint counts as not shown again.
     internal static void ForgetAll()
     {
         foreach (var hint in FirstHintText.Keys) CoreSettings.ForgetHint(hint);

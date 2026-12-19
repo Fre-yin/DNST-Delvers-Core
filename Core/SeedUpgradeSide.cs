@@ -29,8 +29,6 @@ internal static class SeedUpgradeSidePatch
             var seed = context.TargetEntity;
             if (caster == null || seed == null) return;
             var casterIsCore = CoreUnitRules.IsCoreUnit(caster.Key);
-            // A seed the tint's scan confirmed as a bandit's stays one when its summoner has left the map already; a fresh seed
-            // the scan has not seen yet is told by its summoner.
             var seedIsCore = BanditTint.IsBanditBuildingSeen(seed.Guid.ToString()) || DelversSummons.IsCoreOwned(seed);
             if (SeedUpgradeRules.Allows(casterIsCore, seedIsCore)) return;
             __result = ExecutionCheckResult.Failed_UnvalidTarget;

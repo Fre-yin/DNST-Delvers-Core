@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Which unique units a campaign has had. Kept in Core's block of the save (CampaignPresenceBook), written only
-// with the game's save; the marker files of older versions are read once per old save (LegacyMarkers) and never written,
-// moved or removed. The public calls and their arguments stay as they were (the legacy name and the content are no longer used).
+// Which unique units a campaign has had. Kept in Core's block of the save (CampaignPresenceBook) and written only with the
+// game's save. The marker files of older versions are read once per old save and never written, moved or removed. The public
+// calls and their arguments stay as they were; the legacy name and the content are no longer used.
 public static class CampaignPresence
 {
     private static CampaignPresenceStore store;
@@ -41,7 +41,6 @@ public static class CampaignPresence
         }
     }
 
-    // For CoreSaveStore.LegacyPresence: the old marker files of a campaign with their write times.
     internal static IEnumerable<(string Id, DateTime WrittenUtc)> LegacyMarkers(Guid campaign)
     {
         try { return Store.LegacyMarkers(campaign); }

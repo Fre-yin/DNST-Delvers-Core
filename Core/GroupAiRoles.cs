@@ -11,9 +11,6 @@ using DamageType = Il2CppRefactor.Combat.DamageType;
 namespace DungeonSettlersDelvers.Core;
 
 
-// The role of each party member, read from its basic attack and quick slots; a role the player set in the formation window replaces
-// it (GroupAiRoleRules.Effective). Cached per unit until that loadout or the player's role changes; each new
-// role is logged once.
 internal static class GroupAiRoles
 {
     private static readonly Dictionary<string, (string Slots, GroupAiRole Role)> cache = new(StringComparer.Ordinal);
@@ -39,9 +36,9 @@ internal static class GroupAiRoles
         return role;
     }
 
-    // The player's role of a member: only with the full group AI and while a formation applies on the map (GroupAiFormation.RoleOf).
     internal static TacticalRole PlayerOf(string guid)
-        => GroupAiSettings.Enabled && Guid.TryParse(guid, out var unit) ? GroupAiFormation.RoleOf(unit) : TacticalRole.Neutral;
+        => GroupAiRoleRules.RolesRead(GroupAiSettings.Enabled, GroupAiFormation.Active) && Guid.TryParse(guid, out var unit)
+            ? GroupAiFormation.RoleOf(unit) : TacticalRole.Neutral;
 
     private static bool IsAllySkill(string key)
     {

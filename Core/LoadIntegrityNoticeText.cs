@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// In-game texts shown while the load guard blocks saving. Without them the only
-// trace of a blocked autosave is the loader log. The dialog explains; the short
-// banner fits the one-line help notice that accompanies blocked autosaves.
 internal static class LoadIntegrityNoticeText
 {
     internal const string SaveBlockedKey = "TEXTKEY_DelversCore_SaveBlocked";

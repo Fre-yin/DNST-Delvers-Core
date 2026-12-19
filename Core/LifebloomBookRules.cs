@@ -1,11 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The author's skill book for Lifebloom (WEITERGABE_Skillbuch_16x16): using it teaches the unit Lifebloom
-// (Lifebloom.Learn), and the book is used up. Blue like the revive scroll (Rarity.Rare), its own 16×16 icon. It follows
-// the bandits' option ("bandits are optional on other campaigns, so the book too"): always on Apocalypse, elsewhere only
-// with the bandits on; without them, or for a unit that knows Lifebloom already, the use is refused before the book leaves
-// the bag. In the game's part of a save it is cloth (StandIn), so a save stays loadable without Core. For now only the
-// toolkit hands it out; the bandit camp's chest and the guild merchant follow later. Rules without the game.
 internal static class LifebloomBookRules
 {
     internal const string ItemKey = CoreSaveItems.Prefix + "LifebloomBook";
@@ -16,7 +10,6 @@ internal static class LifebloomBookRules
     // Rarity.Rare (2) shows blue in the game's tooltip, as the revive scroll does.
     internal const int RarityValue = 2;
 
-    // Why the use is refused, or null when it may go on.
     internal static string RefuseReason(bool partyMember, bool banditsOn, bool skillRow, bool knows)
     {
         if (!partyMember) return "notparty";
@@ -28,11 +21,8 @@ internal static class LifebloomBookRules
 
     internal static string UsedLine(string unit, bool learned) => "CORE_LIFEBLOOM_BOOK_USED unit=" + unit + " result=" + (learned ? "learned" : "failed");
 
-    // refresh: whether the quick slots were told (Lifebloom.Learn's view updates).
     internal static string UsedLine(string unit, bool learned, bool refreshed) => UsedLine(unit, learned) + " refresh=" + (refreshed ? "sent" : "none");
 
-    // The short notice after learning, {0} the unit's name; German and English, the other
-    // languages drafts in the style of the soul stones' notice.
     internal const string LearnedNoticeKey = "TEXTKEY_HelpNotice_DelversLifebloomLearned";
 
     internal static readonly UniqueCandidateTranslations LearnedNotice = new(
@@ -44,7 +34,6 @@ internal static class LifebloomBookRules
     internal static string DescKey => "TEXTKEY_" + ItemKey + "_DESC";
     internal static string FlavorKey => "TEXTKEY_" + ItemKey + "_FLAVOR";
 
-    // German; English and the other languages are drafts for the author to approve.
     internal static readonly UniqueCandidateTranslations Name = new(
         "Skill Book: Lifebloom", "스킬북: 생명의 개화", "Livre de compétence : Floraison de vie", "Skillbuch: Lebensblüte",
         "Книга навыка: Цветение жизни", "技能书：生命绽放", "技能書：生命綻放", "スキルブック：命の開花",

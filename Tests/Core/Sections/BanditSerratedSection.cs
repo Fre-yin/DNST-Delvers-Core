@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The Serrated Blade of the bandits.
 internal static class BanditSerratedSection
 {
     internal static void Run()
@@ -12,7 +11,6 @@ internal static class BanditSerratedSection
 
     static void SerratedBlade()
     {
-        // (18./): Serrated Blade, Blade Grinding's effect plus the blade's bleeding, in Blade Grinding's place.
         Check(BanditSerratedRules.SkillKey == "SKILL_DelversCoreSerratedBlade" && BanditSerratedRules.IconFile == "SerratedBlade_32x32.png"
                 && BanditSerratedRules.BladeUnitKey == "UNIT_DelversCoreForestBanditBlade"
                 && BanditSerratedRules.Of(null, null) == (0.75, 3) && BanditSerratedRules.Of(null, 2) == (0.75, 2) && BanditSerratedRules.Of(30, null) == (0.3, 3)
@@ -35,7 +33,6 @@ internal static class BanditSerratedSection
 
     static void BladeGrindingBuff()
     {
-        // The game's Blade Grinding buff skipped only its own key; the copy is skipped too, old penalties undone.
         Check(BanditSerratedRules.BuffSkips("SKILL_DelversCoreSerratedBlade") && !BanditSerratedRules.BuffSkips("SKILL_Slay") && !BanditSerratedRules.BuffSkips(null)
                 && BanditSerratedRules.BuffLine("end", "u", "SKILL_DelversCoreSerratedBlade", true) == "CORE_BANDIT_SERRATED_BUFF at=end owner=u skill=SKILL_DelversCoreSerratedBlade skipped=1"
                 && BanditSerratedRules.OldPenalty(40, 100, -100, 0, 30, 50) == 2 && BanditSerratedRules.OldPenalty(70, 100, -50, 0, 30, 50) == 1

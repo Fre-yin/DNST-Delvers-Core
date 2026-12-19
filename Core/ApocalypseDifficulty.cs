@@ -2,18 +2,11 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The Apocalypse difficulty, one step above the game's highest level Downfall, for combat and
-// management separately. Step 1: it takes Downfall's values; harsher
-// rules follow. The campaign screen shows the step when the switch in the Delvers menu is on
-// and Downfall is unlocked. The game keeps the value Downfall, so iron mode is forced for
-// combat exactly as on Downfall; Core remembers Apocalypse per campaign GUID. With Amfi's Hell
-// (the game's own step 5) the screen goes Downfall, Apocalypse, Hell.
 internal static class ApocalypseDifficulty
 {
     private const int Downfall = ApocalypseDifficultyRules.Downfall;
     private static ApocalypseDifficultyRules.State state;
 
-    // The loaded or newly created campaign's Apocalypse parts.
     internal static bool ActiveCombat => state.ActiveCombat;
     internal static bool ActiveManagement => state.ActiveManagement;
 
@@ -30,9 +23,6 @@ internal static class ApocalypseDifficulty
 
     internal static void ResetSelection() => state = state.SelectionCleared();
 
-    // Arrow step on the campaign screen. Returns true when Core handled it; Core never changes the game's value. With Amfi's Hell
-    // the game's own steps between Downfall and Hell run (false), Core sets or drops the selection before them, and the game's text
-    // and button refresh after its step show Apocalypse on Downfall.
     internal static bool Step(CreateCampaignPresenter presenter, bool combat, bool increase)
     {
         if (presenter == null) return false;
@@ -125,8 +115,6 @@ internal static class ApocalypseDifficulty
         ApocalypseHooks.Run("ambush-sync", ApocalypseAmbush.Sync);
     }
 
-    // After the new campaign exists: Core's save data starts (CoreSaveStore), with Apocalypse
-    // when it was chosen. The first save carries it.
     internal static void FinishNewCampaign()
     {
         var guid = CurrentCampaignGuid();
@@ -155,7 +143,6 @@ internal static class ApocalypseDifficulty
     // values, which the game applies only after this.
     internal static void BindLoaded(Il2CppSystem.Guid campaign, (int Combat, int Management)? game)
     {
-        // A load is never the armed creation; a test that stopped halfway must not mark a later one.
         if (NextCampaignTest.Shared.Pending)
         {
             NextCampaignTest.Shared.Disarm();
@@ -175,7 +162,6 @@ internal static class ApocalypseDifficulty
             DelversHost.Info($"CORE_APOCALYPSE_ACTIVE campaign={guid:D} combat={mark.Combat.ToString().ToLowerInvariant()} management={mark.Management.ToString().ToLowerInvariant()}");
     }
 
-    // Only for the loaded campaign: written into its save data, active after saving and loading.
     internal static bool MarkForTest(Guid campaign, ApocalypseMark mark)
     {
         var data = CoreSaveStore.Current;
@@ -196,7 +182,6 @@ internal static class ApocalypseDifficulty
             + " sharpened=" + ApocalypseAggro.Sharpened.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    // Test cleanup: the loaded campaign's save data forgets Apocalypse.
     internal static void Forget(Guid campaign)
     {
         var data = CoreSaveStore.Current;

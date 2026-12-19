@@ -10,14 +10,8 @@ using TooltipFeedback = Il2CppRefactor.UI.Util.TooltipFeedback;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The tempo button beside the grid (TacticalFormationTempo): a check box row like the game's options, off at
-// first. A click switches it at once in Core's block of the save, like the formation's own switch; the next look of the formation
-// applies it. It stands beside the grid at its lower edge, outside the grid's layout: below the grid the window has no room left
-// (the row lay outside the visible part). Since the grid stands at the content box's right the room is at the
-// grid's left, between the list and the grid; the row is right aligned against the grid.
 internal static partial class TacticalFormationWindow
 {
-    // The room left of the grid, right of the list's scroll bar (at 132 the check mark lay over the bar on bfa691a).
     private const float TempoWidth = 112f, TempoHeight = 64f, TempoGap = 6f, TempoTextLeft = 16f;
 
     private static Image tempoMark;
@@ -104,7 +98,6 @@ internal static partial class TacticalFormationWindow
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_TEMPO_TOOLTIP_FAILED: " + ex.Message); }
     }
 
-    // The test hook's click (DelversCoreRuntime.FormationTempoForTest): only with the window open, like the row.
     internal static bool SetTempo(bool on)
     {
         var data = CoreSaveStore.Current;

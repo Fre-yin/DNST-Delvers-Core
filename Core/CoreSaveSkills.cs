@@ -3,16 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own skills in a save (Lifebloom). A skill key the game does not know
-// breaks a save loaded without the mod, so the game's part of a save never mentions one. A unit's
-// skill can stand in four places: the skill component's data (ActiveSkills, Cooldowns,
-// SkillDurations, AutoUse), the skill tree's ExtraSkills and the quick slots (QuickSlots). On writing
-// each mention is cut out (a quick slot becomes empty, "") and kept per unit in Core's own data
-// (CoreSaveData.OwnedSkills); on reading it goes back where the game left room for it. The unit of a
-// skill component is the component list ("<unit guid>": [{"Type" ...) that opens last before it.
-// The skills of the other Delvers packs (Zoltraak) take the same way, and go back only while the game
-// knows them (CoreSavePackKeys).
-// Pure, so the offline tests cover it. No lambdas (see CoreSaveItems).
 internal static class CoreSaveSkills
 {
     // Where one own skill of one unit stood. Values are kept as the game wrote them (JSON text).
@@ -28,8 +18,6 @@ internal static class CoreSaveSkills
         internal string Duration;
     }
 
-    // Lifebloom, the bandits' chain pull (BanditChainRules), which a saved guard carries, and the Serrated Blade
-    // (BanditSerratedRules).
     internal static readonly string[] Keys = { LifebloomRules.SkillKey, BanditChainRules.SkillKey, BanditSerratedRules.SkillKey };
 
     private const string GuidText = CoreSaveText.GuidText;
@@ -70,8 +58,6 @@ internal static class CoreSaveSkills
 
     private static bool Everything(string key) => true;
 
-    // Writing: the text without Core's skills; what was cut out goes into kept, one entry per unit and
-    // skill. The same instance when there is nothing to cut.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || !Mentions(json)) return json;
@@ -165,8 +151,6 @@ internal static class CoreSaveSkills
         return body.Substring(0, pairs.Index) + ObjectText(rest) + body.Substring(pairs.Index + pairs.Length);
     }
 
-    // Reading: Core's skills back into the text; restored counts the units that got something back.
-    // Nothing is put back twice, and a quick slot the player filled meanwhile stays as it is.
     internal static string FromNative(string json, IReadOnlyList<Entry> kept, out int restored)
         => FromNative(json, kept, Everything, out restored, null);
 
@@ -307,7 +291,6 @@ internal static class CoreSaveSkills
 
     private static bool IsEmptySlot(string item) => item == "null" || item == "\"\"";
 
-    // The text of a JSON string without its quotes (escapes stay); null for any other value.
     private static string Unquote(string item)
     {
         if (item.Length < 2 || item[0] != '"' || item[item.Length - 1] != '"') return null;
@@ -320,7 +303,6 @@ internal static class CoreSaveSkills
 
     private static string ObjectText(List<string> pairs) => pairs.Count == 0 ? "" : " " + string.Join(", ", pairs) + " ";
 
-    // The text with the edits applied, by start; an edit inside an earlier one is skipped.
     private static string Apply(string json, List<(int Start, int End, string Text)> edits)
     {
         edits.Sort(CompareStart);

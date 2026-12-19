@@ -1,6 +1,6 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The bandit camp as the author drew it in the room editor (format mt-raum, version 2), read by BanditCampFile and turned into map
+// The bandit camp of a room file, read by BanditCampFile and turned into map
 // cells by BanditCampLayout. Plain data without the game, shared by the camp's rules. Cells[x, y]: x = 0 the left column,
 // y = 0 the bottom row, as in the file.
 internal enum BanditCampCell { Void, Dirt, Grass, HighGrass, Water }
@@ -20,12 +20,8 @@ internal sealed class BanditCampBuilding
     internal string Key { get; }
     internal int X { get; }
     internal int Y { get; }
-    // 0, 90, 180 or 270.
     internal int Rotation { get; }
-    // As the file has it, "Ally" or "Neutral".
     internal string Faction { get; }
-    // The picture mirrored left to right (the room editor's mirror), only in the picture: the game keeps the
-    // building's own footprint (BanditCampFlip).
     internal bool FlipX { get; }
 }
 
@@ -45,7 +41,6 @@ internal sealed class BanditCampItem
     internal int Count { get; }
 }
 
-// A named spawn: the bandit's name in the file and its unit key (Kind).
 internal sealed class BanditCampSpawn
 {
     internal BanditCampSpawn(string name, string kind, int x, int y)
@@ -62,8 +57,6 @@ internal sealed class BanditCampSpawn
     internal int Y { get; }
 }
 
-// A floor tile of the room editor's floor layer (Floors) or its decoration layer (FloorDecos): one cell, laid before the
-// buildings stand on it (the plank floor in the camp's house).
 internal sealed class BanditCampFloor
 {
     internal BanditCampFloor(string key, int x, int y)
@@ -78,7 +71,6 @@ internal sealed class BanditCampFloor
     internal int Y { get; }
 }
 
-// A room part (BanditRoomFeatureRules): "waterfall" or "bridge" at its anchor cell, the left one.
 internal sealed class BanditCampFeature
 {
     internal BanditCampFeature(string kind, int x, int y)
@@ -121,7 +113,6 @@ internal sealed class BanditCampRoom
     internal IReadOnlyList<BanditCampFeature> Features { get; }
     internal IReadOnlyList<BanditCampFloor> Floors { get; }
     internal IReadOnlyList<BanditCampFloor> FloorDecos { get; }
-    // The party's start in the room editor, on the edge: the camp's exit (BanditCampLayout).
     internal int PartyStartX { get; }
     internal int PartyStartY { get; }
 }

@@ -1,11 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The keys of the other Delvers packs in a save (Frieren's traits and Zoltraak). A save loaded without the pack that owns such a
-// key breaks: the game drops the unit's whole effect list when one effect is unknown, and an unknown skill throws in every tick
-// (seen on 0.4.38, the effect list, CoreSaveEffects). So the game's part of a save never holds one: Core keeps them in its own block
-// and in its archive (CoreSavePackEffects, CoreSaveSkills) and puts each back on reading once the game knows its key again, also
-// after the campaign was saved meanwhile without the pack or without Core. Core's own keys (AFFECTER_DelversCore*,
-// SKILL_DelversCore*, Lifebloom) keep their own handling. Pure, so the offline tests cover it.
 internal static class CoreSavePackKeys
 {
     internal const string AffecterPrefix = "AFFECTER_Delvers";
@@ -19,7 +13,6 @@ internal static class CoreSavePackKeys
         => key != null && key.StartsWith(SkillPrefix, StringComparison.Ordinal) && !key.StartsWith(CoreSkillPrefix, StringComparison.Ordinal)
             && key != LifebloomRules.SkillKey;
 
-    // Whether the text names a pack skill anywhere (a quoted key); a cheap test before the regular expressions run.
     internal static bool MentionsPackSkill(string json)
     {
         if (string.IsNullOrEmpty(json)) return false;
@@ -75,7 +68,6 @@ internal static class CoreSavePackKeys
         return text;
     }
 
-    // The held entries added to Core's lists, each unit and key once; an entry already there stays as it is.
     internal static List<CoreSaveSkills.Entry> AddMissing(List<CoreSaveSkills.Entry> list, List<CoreSaveSkills.Entry> held)
     {
         var present = new HashSet<string>(StringComparer.Ordinal);

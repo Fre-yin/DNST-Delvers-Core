@@ -38,11 +38,8 @@ internal static class GroupAiSummonCast
         lastCast.Clear();
     }
 
-    // Whether a task passing the game's DirectOrder is Core's own; it is taken out (OwnTasks).
     internal static bool TakeOwnTask(IntPtr task) => own.Take(task, GameClock.Now);
 
-    // The summon on the free cell beside the mage nearest its closest foe; false when none is free, the skill is missing or the last
-    // one went out within RetrySeconds.
     internal static bool Cast(GroupAiSituation s, string skillKey)
     {
         if (s?.Owner == null || s.InMap == null) return false;
@@ -60,7 +57,6 @@ internal static class GroupAiSummonCast
         return free is { } cell && Enqueue(s.Owner, s.Guid, s.InMap, handler, skill, cell, now);
     }
 
-    // Out of a fight: the summon beside the mage, only when the game's use check lets it through and the energy keeps its reserve.
     internal static bool CastIdle(UnitEntity mage, string skillKey)
     {
         var inMap = CoreGame.InMap;
@@ -81,7 +77,6 @@ internal static class GroupAiSummonCast
         return free is { } cell && Enqueue(mage, guid, inMap, handler, skill, cell, now);
     }
 
-    // The free neighbour of the mage nearest toward (WeakBanditMageRules.BubblingCells), or null.
     private static Vector2Int? FreeCellBeside(IInMapDataSupplier inMap, (int X, int Y) self, (int X, int Y) toward)
     {
         var taken = new HashSet<(int, int)>();
@@ -95,7 +90,6 @@ internal static class GroupAiSummonCast
         return null;
     }
 
-    // A skill on a tile (Glacier Drop, Water Dive): the order on that cell, within RetrySeconds once.
     internal static bool CastAt(GroupAiSituation s, string skillKey, Vector2Int cell)
     {
         if (s?.Owner == null || s.InMap == null) return false;

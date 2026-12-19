@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Pictures that ship with Core: bandage icons, body blood frames, the Lifebloom icon.
 internal static class ShippedAssetsSection
 {
     internal static void Run()
@@ -14,7 +13,6 @@ internal static class ShippedAssetsSection
 
     static void BandageBaseIcon()
     {
-        // The bandages' base icon: the run-time probe line (size, atlas, pixels per unit).
         Check(BandageIconRules.BaseIcon == "ITEM_Bandage"
                 && BandageIconRules.ProbeLine("ITEM_Bandage", true, 16, 16, 512, 512, 16f, false, true, "Point")
                     == "CORE_BANDAGE_ICON_PROBE key=ITEM_Bandage rect=16x16 texture=512x512 atlas=1 ppu=16 readable=0 packed=1 filter=Point"
@@ -25,8 +23,6 @@ internal static class ShippedAssetsSection
 
     static void BodyBloodFrames()
     {
-        // The author's drawn body blood: frames 1-5 at 100 ms, frame 5 held 700 ms; one overlay per stage, standing only;
-        // sorted above skin and armour, below head and front hand; the 15 pictures ship with Core, 64x40 each.
         var assets = Path.Combine(FindCoreSourceDirectory(), "Assets");
         static (int W, int H) Png(byte[] b) => ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]);
         Check(WoundBodyArtRules.FrameAt(0) == 0 && WoundBodyArtRules.FrameAt(99) == 0 && WoundBodyArtRules.FrameAt(100) == 1
@@ -37,7 +33,6 @@ internal static class ShippedAssetsSection
         Check(WoundBodyArtRules.StageIndex(WoundRules.Stage.Light) == 0 && WoundBodyArtRules.StageIndex(WoundRules.Stage.Deep) == 1
                 && WoundBodyArtRules.StageIndex(WoundRules.Stage.Heavy) == 2 && WoundBodyArtRules.StageIndex(WoundRules.Stage.None) == -1
             && WoundBodyArtRules.StageIndex(WoundRules.Stage.Fatal) == 3 && WoundBodyArtRules.Drawing(WoundBodyArtRules.StageIndex(WoundRules.Stage.Fatal)) == 2
-            // The body's renderer is the first active "Body" with a sprite, else the largest active body part.
             && WoundBodyArtRules.PickSkin(new[] { ("Body/Body", false, true, 9f), ("Sprite/Body", true, true, 1f), ("Head_Front/Head", true, true, 5f) }) == 1
             && WoundBodyArtRules.PickSkin(new[] { ("Body/Body", false, true, 9f), ("Torso", true, true, 2f), ("Chest", true, true, 3f), ("Hand_Front/Hand", true, true, 8f) }) == 2
             && WoundBodyArtRules.PickSkin(new[] { ("Body/Body", false, true, 9f) }) == -1
@@ -55,7 +50,6 @@ internal static class ShippedAssetsSection
                 && WoundBodyArtRules.Sort(3, 1, 4, 9) == (3, -0.001f)
                 && WoundBodyArtRules.Line("u", "tief", "shown") == "CORE_WOUND_FX_BODYART unit=u stage=tief result=shown",
             "body blood: sorted between armour and head");
-        // Picture 19: the overlay takes the body sprite's own pivot and PPU.
         Check(Math.Abs(WoundBodyArtRules.PivotOf(32f, 2.4f, 64f, 40f, 16f).Y - 0.06f) < 1e-5f && WoundBodyArtRules.PivotOf(32f, 2.4f, 64f, 40f, 16f).X == 0.5f && WoundBodyArtRules.PivotOf(32f, 20f, 64f, 40f, 16f) == (0.5f, 0.5f, 16f)
                 && WoundBodyArtRules.PivotOf(0f, 0f, 0f, 0f, 0f) == (0.5f, 0.5f, 16f)
                 && WoundBodyArtRules.SpriteKey(1, 4, 0.5f, 0.06f, 16f) == "1_4_0.5_0.06_16"
@@ -71,7 +65,6 @@ internal static class ShippedAssetsSection
 
     static void BandageIcons()
     {
-        // The bandages' own 16x16 icons; without a file the placeholder stays, never ITEM_Bandage.
         var bandageAssets = Path.Combine(FindCoreSourceDirectory(), "Assets");
         static (int W, int H) BandagePng(byte[] b) => ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]);
         Check(BandageIconRules.OwnIconFile(BandageText.LightItemKey) == "Verband_leicht_16x16.png"
@@ -87,7 +80,6 @@ internal static class ShippedAssetsSection
 
     static void LifebloomIcon()
     {
-        // The Lifebloom skill icon shows the charges left; its files ship with Core in 32x32.
         var assetDirectory = Path.Combine(FindCoreSourceDirectory(), "Assets");
         var iconFiles = new[] { "Lifebloom_Zaubersymbol_32x32.png", "Lifebloom_Zaubersymbol_32x32_0.png", "Lifebloom_Zaubersymbol_32x32_1.png", "Lifebloom_Zaubersymbol_32x32_2.png" };
         static (int W, int H) PngSize(byte[] b) => ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]);
@@ -97,8 +89,6 @@ internal static class ShippedAssetsSection
                     == "CORE_LIFEBLOOM_ICON caster=11111111-2222-3333-4444-555555555555 charges=2 slots=1 set=1 source=charge sprite=Lifebloom_Zaubersymbol_32x32_2"
                 && iconFiles.All(f => File.Exists(Path.Combine(assetDirectory, f)) && PngSize(File.ReadAllBytes(Path.Combine(assetDirectory, f))) == (32, 32)),
             "Lifebloom icon: one picture per charge count (3, 2, 1, 0), all 32x32 next to Core");
-        // One leaf less only once a charge is really spent, one more when a charge is back; a cancelled cast spends
-        // nothing (no Spend), so the count and the picture stay.
         var full = LifebloomRules.Charges.Full;
         var spent = LifebloomRules.Spend(full, 100, 12, out _);
         Check(LifebloomRules.IconCharges(LifebloomRules.Recharge(full, 101).Count) == 3
@@ -106,7 +96,6 @@ internal static class ShippedAssetsSection
                 && LifebloomRules.IconCharges(LifebloomRules.Recharge(spent, 105).Count) == 2
                 && LifebloomRules.IconCharges(LifebloomRules.Recharge(spent, 113).Count) == 3,
             "Lifebloom icon: a cancelled cast changes no leaf, a spent charge one less, a recharged one back");
-        // Lifebloom off the global cooldown for the party AI, the game's AI and the herbalist alike.
         Check(LifebloomRules.OgcdLine("u", 2, "offgcd-ai") == "CORE_LIFEBLOOM_OGCD unit=u charges=2 source=offgcd-ai"
                 && LifebloomRules.OgcdLine("h", 1, "herbalist") == "CORE_LIFEBLOOM_OGCD unit=h charges=1 source=herbalist",
             "Lifebloom: off the global cooldown, logged when placed while it runs");

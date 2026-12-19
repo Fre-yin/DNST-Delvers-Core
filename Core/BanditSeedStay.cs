@@ -9,18 +9,10 @@ using TargetType = Il2CppRefactor.Combat.TargetType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, "Im Samen bleiben" (SeedStayRules): a bandit at or below seeds.stay.below walks once into the aura of the
-// nearest bandit seed and stays there until seeds.stay.until. Inside it attacks a foe in reach of a free skill or its basic
-// attack and otherwise holds; a dodge still comes first (Decide). The formation is not asked while it stays. When its one
-// order ends outside the aura or the seed is gone, the stay ends and the kit decides again until the bandit has risen above
-// the entry share. CORE_AI_SEED_STAY per step change. The entry asks the share with look ahead and buffer (GroupAiLow, seed line;
-// the exit stays at seeds.stay.until). Heal seeking: a bandit without a heal skill that finds no usable seed
-// walks once into the herbalist's reach instead (SeedStayRules.HealerReach) and stays there the same way; CORE_AI_HEAL_SEEK.
 internal static partial class GroupAiBandits
 {
     private sealed class Stay
     {
-        // The seed's GUID, or the herbalist's while Healer.
         internal string Seed;
         internal bool Healer;
         internal bool Ordered;
@@ -41,24 +33,16 @@ internal static partial class GroupAiBandits
         stayLines = 0;
     }
 
-    // A bandit's seed line: the setting moved a little by its courage (BanditTraitRules), never above the exit. One line per bandit
-    // for its stay and for the herbalist's burst on it (SeedBurst), so the low line's look ahead and buffer (GroupAiLow, kept per
-    // unit and line) always see the same threshold.
     private static double SeedLineOf(UnitEntity unit, string guid)
         => (double)Math.Clamp((float)stayBelow + TraitsOf(unit, guid).CourageDelta, 0f, (float)stayUntil);
 
     private static Choice SeedStay(Situation s)
     {
         var staying = stays.TryGetValue(s.Guid, out var stay);
-        // Its courage moves the entry a little; the exit stays.
         var below = SeedLineOf(s.Unit, s.Guid);
-        // The seed line with look ahead and buffer (GroupAiLow), on the same moved line as the entry and the release; the exit uses
-        // the real share.
         var low = GroupAiLow.Share(s.Self.Unit, s.Self.Share, LowLine.SeedStay, (float)below);
         if (staying && stay.Ended)
         {
-            // Over until the bandit rose above the entry share, look ahead and buffer included (freed on the
-            // real share, the look ahead sent a second and a third walk); a new drop starts a new stay.
             if (SeedStayRules.Freed(low, below)) stays.Remove(s.Guid);
             return null;
         }
@@ -130,9 +114,6 @@ internal static partial class GroupAiBandits
         NoteStay(s, stay, step, s.Self.Position);
     }
 
-    // The nearest living seed of a bandit with enough life left (SeedStayRules.SeedUsable); count: the seeds on the map, of a
-    // bandit, and of those usable. The seed heals as long as it stands, also after the herbalist's death, so a
-    // dead herbalist's seed counts (CoreFaction.IsBandit, DelversSummons.IsCoreOwned).
     private static IEntity NearestSeed(Situation s, out (int Seeds, int Bandit, int Usable) count)
     {
         count = (0, 0, 0);
@@ -158,7 +139,6 @@ internal static partial class GroupAiBandits
         return best;
     }
 
-    // The herbalist of the band to seek, standing and alive, not the bandit itself; guid: only that one (a stay under way).
     private static Figure HealerToSeek(Situation s, string guid)
     {
         var healer = s.Healer;
@@ -166,7 +146,6 @@ internal static partial class GroupAiBandits
         return guid == null || healer.Guid == guid ? healer : null;
     }
 
-    // A heal skill of its own on the bar (GroupAiRules.HealSkills): it heals itself and seeks no healer.
     private static bool HasHealSkill(Situation s)
     {
         foreach (var slot in s.Slots)
@@ -209,9 +188,6 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // A foe in reach without a step: the closest one a free skill of the bar reaches (no ally skill, no self skill, no area
-    // that may hit comrades), else the basic attack's reach; null when nothing is in reach. The herbalist first grows her seed
-    // (HealerSeedUpgrade, the Life Burst included) and gives Lifebloom to the lowest below the emergency share in exact range.
     private static Choice StayAttack(Situation s)
     {
         if (s.Kit == Kit.Healer)
@@ -239,7 +215,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // A bandit low enough to stay finds no seed: why, once per bandit and count (CORE_AI_SEED_STAY step=noseed).
     private static readonly Dictionary<string, (int, int, int)> noSeedLogged = new(StringComparer.Ordinal);
 
     private static void NoteNoSeed(Situation s, (int Seeds, int Bandit, int Usable) count)

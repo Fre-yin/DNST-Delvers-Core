@@ -16,16 +16,6 @@ using SequenceType = Il2CppRefactor.Combat.ExecutionProcess.SequenceType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// DIAGNOSTIC and the building bar (third attempt: prove before fixing). Observing only,
-// capped, nothing changed:
-// - CORE_SEED_FX_SOURCE (called from BanditTintSource's patches): at the game's CreateVFX step of the seed's area (AffecterFX_StrangeSeedAura.<OnFXCall>, state 1) and
-//   of the sprayer's spray (AffecterFX_MucusSprayer.OnVFX and its <OnVFX>, state 1): the effect's Guid and the execution's user
-//   and target, so the owner the effect belongs to is read from the game itself.
-// - CORE_BAR_PROBE: once for a seed or sprayer and once for a unit's HUD body bar: world bounds, screen point, sorting layer and
-//   order, the SortingGroup above it and the object layer.
-// - CORE_HUD_PROBE: once per Core unit kit, every SpriteRenderer of its HUD with its sprite (or "null"), to find a square
-//   drawn without a picture.
-// All three log only while the diagnostics group probes.tint (CoreProbeRules.Tint) is on, off by default.
 internal static class BanditTintProbe
 {
     private const int SourceCap = 60;
@@ -51,7 +41,6 @@ internal static class BanditTintProbe
             + " data=" + (data == null ? "-" : TypeName(data)) + " publisher=" + Publisher(data));
     }
 
-    // The execution's publisher (the seed's aura passive?) and its owner.
     private static string Publisher(IExecutionData data)
     {
         try
@@ -81,7 +70,6 @@ internal static class BanditTintProbe
         return guid + "/" + key;
     }
 
-    // The building's main sprite and its object, once.
     internal static void Building(string id, Transform top, SpriteRenderer body)
     {
         if (!CoreProbes.Tint || buildingProbed || top == null || body == null) return;
@@ -90,7 +78,6 @@ internal static class BanditTintProbe
             + " rootGroup=" + Group(top.GetComponent<SortingGroup>()));
     }
 
-    // A unit's HUD (its body bar once for all, and once per Core kit every renderer).
     internal static void Hud(UnitEntity unit, UnitEntityHUD hud)
     {
         if (!CoreProbes.Tint || unit == null || hud == null) return;
@@ -127,13 +114,6 @@ internal static class BanditTintProbe
         => group == null ? "-" : group.sortingLayerName + ":" + group.sortingOrder + "#" + group.sortingLayerID;
 }
 
-// DIAGNOSTIC (Core's Lifebloom icon over the herbalist's head drawn dark, the plant barely visible): how the
-// overhead skill display of a Core unit runs. CORE_HUD_SKILL_FLOW: SetSkill, the last progress (sequence, value) and UnsetSkill
-// with the seconds between, and the colours of icon and fill overlay at that time; once per unit kit and skill, capped.
-// The HUD probes (CORE_HUD_SKILL, CORE_HUD_SKILL_FLOW, CORE_HUD_ACTIVE: this class, BanditHudSkillProbe and the four patch classes
-// below) are the diagnostics group probes.hud (CoreProbeRules.Hud), off by default: they found the dark square (the game's own cast
-// display of the basic attack) and stay in the code for diagnosis. The patch classes are patched only while the group is on; the
-// checks of the scan read the flag first.
 internal static class BanditHudFlowProbe
 {
     private static readonly Dictionary<IntPtr, (string Skill, float At, string Progress)> running = new();
@@ -161,8 +141,6 @@ internal static class BanditHudFlowProbe
             hud._entity?.Key, r.Skill, Time.unscaledTime - r.At, r.Progress, Colour(hud._skillIconRenderer), Colour(hud._skillFillRenderer)));
     }
 
-    // Every change of the set of active renderers of a Core unit's HUD (checked by the scan), with sprite and colour: shows which
-    // renderer is on while the dark square is seen (neither the skill display nor the booked one). Capped.
     private static readonly Dictionary<IntPtr, string> lastActive = new();
     private static int activeLines;
 
@@ -183,7 +161,6 @@ internal static class BanditHudFlowProbe
         DelversHost.Info("CORE_HUD_ACTIVE unit=" + hud._entity?.Key + " t=" + Time.unscaledTime.ToString("0.0", CultureInfo.InvariantCulture) + " " + now);
     }
 
-    // A display still on after StuckSeconds (checked by the scan): logged once per unit kit and skill.
     internal const float StuckSeconds = 4f;
 
     internal static void CheckStuck(UnitEntityHUD hud)
@@ -224,9 +201,6 @@ internal static class BanditHudUnsetPatch
     }
 }
 
-// DIAGNOSTIC (a black square at the herbalist's HUD after her Lifebloom charges ran out): the skill icon the
-// unit HUD shows for a Core unit, after the game set it (UnitEntityHUD.SetSkill: _skillIconRenderer; SetSkillReserve:
-// _bookedSkill, both through ResourceLoader.LoadSkillIcon). CORE_HUD_SKILL once per unit kit, method and skill, capped.
 internal static class BanditHudSkillProbe
 {
     private static readonly HashSet<string> seen = new(StringComparer.Ordinal);
@@ -235,8 +209,6 @@ internal static class BanditHudSkillProbe
     {
         if (!CoreProbes.Hud || hud == null || seen.Count >= 80) return;
         var key = hud._entity?.Key;
-        // Core's Lifebloom icon is drawn black over a head; every unit's first icon per skill, to compare
-        // Core's sprite with the game's (any unit, the self-test's Frieren casts Lifebloom too).
         if (!seen.Add(method + "|" + skill)) return;
         DelversHost.Info("CORE_HUD_SKILL unit=" + (key ?? "-") + " method=" + method + " skill=" + (skill ?? "-")
             + " on=" + (renderer != null && renderer.gameObject.activeInHierarchy && renderer.enabled ? 1 : 0) + " " + SpriteDetails(renderer));

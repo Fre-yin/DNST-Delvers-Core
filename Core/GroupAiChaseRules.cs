@@ -2,26 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI's movement (where Core steers, the game has no say; values approved by the), only for party members with the group AI and
-// never against a player's order:
-// - The walk toward a skill's target out of reach: melee and shield walk while the target stands at most ChaseCells from the group's
-//   middle; ranged members, casters and healers walk only into their skill's reach and never for a skill of reach 1 (no walk into
-//   melee). "The healer never walks toward foes" is read as never into melee: a heal role also places its seed on the focus and casts
-//   its own spells (held for every walk, the water mage of the support role and the seed at the focus
-//   stopped). A walk toward a comrade stays as before. Only a walk is held: a target in the skill's reach needs none, and the game's
-//   move step runs for it too (the rain came the moment the target's fromMiddle fell to 6).
-// - A held cast counts as refused for CancelSeconds: the skill and the target leave the next decisions, so the choice does not come back
-//   to a move the hold cancels (GroupAiChase.MarkRefused, Blocks). The same when one choice comes back for StuckSeconds without a cast,
-//   whatever stopped it: at least StuckDecisions decisions, none StuckGapSeconds apart, on one cell. A running cast or channel makes no
-//   decisions, so the gap ends its count, and a skill without a cooldown is left out, as it can rightly repeat.
-// - A player's attack order goes first (the group stands, the player orders the advance): its target is never
-//   held, for any reason, until the target dies, the player orders anew or the fight the member fought ends. The order is the attack
-//   task the player hands a member (TaskSystem.DirectOrder: a right-click on a foe, or a skill and then the foe; Core's own tasks
-//   excluded). A forced target alone is no order: the game sets one only by a taunt (AFFECTER_Taunt with SKILL_GuardiansTaunt,
-//   SKILL_VileInsult and SKILL_ChainGrap), never by the player's input.
-// - The idle wander without a formation: the member stands, unless it is more than GatherCells from the group's middle; then its
-//   idle target is the middle.
-// Rules without the game.
 internal static class GroupAiChaseRules
 {
     internal const string ChaseKey = "groupai.chase.cells";
@@ -33,7 +13,6 @@ internal static class GroupAiChaseRules
     internal const float StuckSeconds = 2f;
     internal const float StuckGapSeconds = 1f;
     internal const string StuckReason = "stuck";
-    // The state of a refused skill's slot: the rules take only free slots.
     internal const string RefusedState = "refused";
     internal const float RefusalReportSeconds = 10f;
     internal const string OrderReason = "order";
@@ -42,30 +21,22 @@ internal static class GroupAiChaseRules
     internal static int Cells(double? setting, double fallback)
         => (int)Math.Round(setting is double value && !double.IsNaN(value) ? Math.Clamp(value, 1.0, 20.0) : fallback);
 
-    // The game's own reach, without Core's extra cell (GroupAiRules.InRange).
     internal static bool InReach(int distance, int skillRange) => distance <= Math.Max(1, skillRange);
 
-    // Why the member holds instead of walking toward the target, or null when it may walk. fromMiddle: the target's distance to the
-    // group's middle (cells); inReach: the member's skill reaches the target from where it stands.
     internal static string Hold(GroupAiRole role, bool targetIsFoe, int skillRange, int fromMiddle, int chaseCells, bool inReach)
     {
-        // A comrade as the target (a heal, a buff): the walk stays as before.
         if (!targetIsFoe || inReach) return null;
         if (role is GroupAiRole.Ranged or GroupAiRole.Caster or GroupAiRole.Heal && skillRange <= 1)
             return role == GroupAiRole.Heal ? "healer-melee" : "ranged-melee";
         return fromMiddle > chaseCells ? "far" : null;
     }
 
-    // The hold with the player's order: a target the player ordered the member at is never held.
     internal static string Hold(GroupAiRole role, bool targetIsFoe, int skillRange, int fromMiddle, int chaseCells, bool inReach, bool ordered)
         => ordered ? null : Hold(role, targetIsFoe, skillRange, fromMiddle, chaseCells, inReach);
 
-    // The target of a player's order: an attack task the player handed the member, on a foe; null for anything else.
     internal static string OrderTarget(bool directOrder, bool attackTask, bool targetIsFoe, string target)
         => directOrder && attackTask && targetIsFoe && !string.IsNullOrEmpty(target) ? target : null;
 
-    // A member's order after one step: a new order of the player replaces it (a move or other task ends it), the target's death ends
-    // it, and so does the end of a fight the member fought since the order.
     internal static PlayerOrder NextOrder(PlayerOrder current, bool newOrder, string newTarget, bool targetGone, bool inCombat, bool fightOver)
     {
         if (newOrder) return newTarget == null ? null : new PlayerOrder { Target = newTarget };
@@ -76,11 +47,9 @@ internal static class GroupAiChaseRules
 
     internal static bool Ordered(PlayerOrder order, string target) => order != null && target != null && order.Target == target;
 
-    // The idle target: null to stay on its own cell, else the middle the member walks back to.
     internal static (int X, int Y)? Gather((int X, int Y) self, (int X, int Y) middle, int gatherCells)
         => GroupAiRules.Distance(self.X, self.Y, middle.X, middle.Y) > gatherCells ? middle : null;
 
-    // The middle of the standing members: their mean cell, rounded.
     internal static (int X, int Y)? Middle(IReadOnlyCollection<(int X, int Y)> cells)
     {
         if (cells == null || cells.Count == 0) return null;
@@ -97,11 +66,9 @@ internal static class GroupAiChaseRules
 
     internal static bool SkillRefused(CastRefusal refusal, string skill, float now) => Fresh(refusal, now) && refusal.Skill == skill;
 
-    // Whether a skill may not go at this foe: it was refused, and for a held walk only while the skill still does not reach it.
     internal static bool Blocks(CastRefusal refusal, string target, bool inReach, float now)
         => Fresh(refusal, now) && refusal.Target == target && (refusal.Stuck || !inReach);
 
-    // Whether a refused skill leaves the decision: unless it reaches a foe other than the refused one.
     internal static bool SlotRefused(CastRefusal refusal, string skill, int range, IEnumerable<(string Guid, int Distance)> foes, float now)
     {
         if (!SkillRefused(refusal, skill, now)) return false;
@@ -110,7 +77,6 @@ internal static class GroupAiChaseRules
         return true;
     }
 
-    // The watch of one member after a choice of a skill with a cooldown: counted on while nothing but the time changed.
     internal static CastWatch Step(CastWatch watch, string skill, string target, (int X, int Y) cell, float now)
     {
         if (watch == null || watch.Skill != skill || watch.Target != target || watch.Cell != cell || now < watch.Last || now - watch.Last > StuckGapSeconds)
@@ -135,14 +101,12 @@ internal static class GroupAiChaseRules
             unit ?? "-", from.X, from.Y, to.X, to.Y, tick);
 }
 
-// A player's attack order on one member (GroupAiChaseRules.NextOrder): Fought once the member was in combat since.
 internal sealed class PlayerOrder
 {
     internal string Target = "";
     internal bool Fought;
 }
 
-// A cast Core called off or found stuck: Stuck blocks the target even in reach, as its cause is not the reach.
 internal sealed class CastRefusal
 {
     internal string Skill = "";
@@ -151,7 +115,6 @@ internal sealed class CastRefusal
     internal bool Stuck;
 }
 
-// One member's last choice of a skill with a cooldown, by GroupAiChaseRules.Step.
 internal sealed class CastWatch
 {
     internal string Skill = "";
@@ -183,7 +146,6 @@ internal sealed class OwnTasks
         pointers.Add((task, now));
     }
 
-    // Whether the task is Core's own; a known one is taken out, and the ones too old to pass any more go first.
     internal bool Take(IntPtr task, float now)
     {
         if (pointers.Count == 0) return false;

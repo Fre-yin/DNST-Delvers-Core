@@ -6,14 +6,8 @@ using AffectTarget = Il2CppRefactor.Combat.AffectTarget;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiPolicy, the water mage by the player's role (GroupAiWaterRules), before the priority casts (RoleFirst): the support's wave
-// that sacrifices a bubbleling for a member below the sacrifice line and its two bubblelings; the damage dealer's toad, two
-// bubblelings and its Glacier Drop and Water Dive on the focus, never the wave. A summon goes out as Core's own order on a free cell
-// beside the mage, Glacier Drop and Water Dive on the focus' tile (GroupAiSummonCast); the game keeps its choice for that decision
-// (summoned), as with a bandage.
 internal static partial class GroupAiPolicy
 {
-    // A summon of the mage went out in this decision (RoleFirst: the game keeps its choice).
     private static bool summoned;
 
     private static Choice Water(GroupAiSituation s, TacticalRole player)
@@ -60,7 +54,6 @@ internal static partial class GroupAiPolicy
         return choice;
     }
 
-    // The weakest member the wave reaches that the test lets through, the unit itself included.
     private static GroupAiSituation.Figure WaveTarget(GroupAiSituation s, GroupAiSituation.Slot wave, Func<GroupAiSituation.Figure, bool> needs)
     {
         GroupAiSituation.Figure pick = null;
@@ -69,7 +62,6 @@ internal static partial class GroupAiPolicy
         return pick;
     }
 
-    // The mage's living bubblelings and toads (DelversSummons.SummonsOf).
     internal static (int Bubblings, int Toads) OwnWaterSummons(string owner)
     {
         int bubblings = 0, toads = 0;

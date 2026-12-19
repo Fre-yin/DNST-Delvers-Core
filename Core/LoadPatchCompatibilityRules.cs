@@ -1,12 +1,10 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Known integrations are exact, reviewed patch identities. Recognition only
-// changes audit presentation; every patch remains covered by Core's finalizers. The owner rule below tells Core's ids from foreign ones.
 internal static class LoadPatchCompatibilityRules
 {
     private const string ExtendedHotbarMelonAssembly = "DungeonSettlers10Slots";
     private const string ExtendedHotbarBepInExAssembly = "DungeonSettlersHotbar.BepInEx";
-    // 1.0.2 changed only the author name, license texts and an audit-only Harmony id;
+    // 1.0.2 changed only author name, license texts and an audit-only Harmony id;
     // both load patches are identical to 1.0.1. 1.0.3 binds the patch arguments by name and adds a read-only API; both load
     // patches keep their classes, methods, phases and logic.
     private static readonly string[] ReviewedExtendedHotbarVersions = { "1.0.1.0", "1.0.2.0", "1.0.3.0", "1.0.4.0" };

@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The bandits' camp room (BanditCampRules): hand-made floors. Rooms link to corridors, corridors to their two rooms;
-// a corridor's cells give its length and width.
 internal static class BanditCampSection
 {
     const int E = BanditCampRules.EntryType, P = BanditCampRules.PortalType, C = BanditCampRules.CombatType;
@@ -38,7 +36,6 @@ internal static class BanditCampSection
     static BanditCampRules.Result EvaluateWithoutQuestRooms(List<BanditCampRules.Node> graph, int minRank, int seed)
         => BanditCampRules.Evaluate(graph, new HashSet<string>(), minRank, seed);
 
-    // E-c1-A-c2-P is the mandatory path; D and T are dead ends, S a side room.
     static List<BanditCampRules.Node> DeadEndGraph() => new()
     {
         Room("E", E, "c1"), Room("A", C, "c1", "c2", "c3", "c4"), Room("P", P, "c2"),
@@ -47,7 +44,6 @@ internal static class BanditCampSection
         Corridor("c4", "A", "S", 3, 2), Corridor("c5", "S", "T", 5, 3)
     };
 
-    // Two shortest paths E-A-P and E-B-P (both on the path), a longer loop E-X-Y-P (off it).
     static List<BanditCampRules.Node> CycleGraph() => new()
     {
         Room("E", E, "c1", "c3", "c6"), Room("A", C, "c1", "c2"), Room("B", C, "c3", "c4", "c5"), Room("P", P, "c2", "c4", "c8"),
@@ -56,20 +52,17 @@ internal static class BanditCampSection
         Corridor("c5", "B", "Cd", 4, 2), Corridor("c6", "E", "X", 3, 2), Corridor("c7", "X", "Y", 3, 2), Corridor("c8", "Y", "P", 3, 2)
     };
 
-    // The only combat room lies on the mandatory path.
     static List<BanditCampRules.Node> OnlyPathGraph() => new()
     {
         Room("E", E, "c1"), Room("A", C, "c1", "c2"), Room("P", P, "c2"), Corridor("c1", "E", "A", 3, 2), Corridor("c2", "A", "P", 3, 2)
     };
 
-    // Two dead ends of the same rank and corridor length.
     static List<BanditCampRules.Node> TieGraph() => new()
     {
         Room("E", E, "c1"), Room("H", C, "c1", "c2", "c3", "c4"), Room("P", P, "c2"), Room("D1", C, "c3"), Room("D2", C, "c4"),
         Corridor("c1", "E", "H", 3, 2), Corridor("c2", "H", "P", 3, 2), Corridor("c3", "H", "D1", 4, 2), Corridor("c4", "H", "D2", 4, 2)
     };
 
-    // The Alpha's elite room, a room one corridor away from it, a quest room, a fixed spawn list, too few monster cells.
     static List<BanditCampRules.Node> ExclusionsGraph()
     {
     var alpha = Room("Al", BanditCampRules.EliteType, "c3", "c4");
@@ -93,13 +86,11 @@ internal static class BanditCampSection
     static BanditCampRules.Result EvaluateExclusions()
         => BanditCampRules.Evaluate(ExclusionsGraph(), new HashSet<string> { "K_Q" }, 0, 1);
 
-    // The rooms without their corridors: every room has degree 0.
     static List<BanditCampRules.Node> RoomsOnlyGraph() => new()
     {
         Room("E", E, "c1"), Room("A", C, "c1", "c2", "c3"), Room("P", P, "c2"), Room("D", C, "c3")
     };
 
-    // Corridors, but the portal cannot be reached from the entry.
     static List<BanditCampRules.Node> PortalCutOffGraph() => new()
     {
         Room("E", E, "c1"), Room("A", C, "c1", "c3"), Room("P", P), Room("D", C, "c3"),
@@ -108,7 +99,6 @@ internal static class BanditCampSection
 
     static void MandatoryPath()
     {
-    // Dead ends and a side room: E-c1-A-c2-P is the mandatory path; D and T are dead ends, S a side room.
         var r1 = EvaluateWithoutQuestRooms(DeadEndGraph(), 0, 7);
         var r2 = EvaluateWithoutQuestRooms(DeadEndGraph(), 6, 7);
         var r3 = EvaluateWithoutQuestRooms(DeadEndGraph(), 10, 7);
@@ -124,7 +114,6 @@ internal static class BanditCampSection
 
     static void Cycle()
     {
-    // A cycle: two shortest paths E-A-P and E-B-P (both on the path), a longer loop E-X-Y-P (off it).
         var rc = EvaluateWithoutQuestRooms(CycleGraph(), 0, 1);
     Check(rc.PathLength == 4 && Of(rc, "A").OnPath && Of(rc, "B").OnPath && !Of(rc, "X").OnPath && !Of(rc, "Y").OnPath
             && Of(rc, "X").Rank == 3 && Of(rc, "Cd").Rank == 1 && rc.Picked?.Node.Id == "Cd",
@@ -133,12 +122,10 @@ internal static class BanditCampSection
 
     static void OnlyCombatRoomOnPath()
     {
-    // The only combat room lies on the mandatory path: no camp on this floor.
         var ro = EvaluateWithoutQuestRooms(OnlyPathGraph(), 0, 1);
     Check(ro.Candidates == 0 && ro.Picked == null && Of(ro, "A").Reason == "mainpath"
             && BanditCampRules.HeaderLine(ro, 0, 3, 4, 1, 0).Contains("picked=none rank=0 corridor=-"),
         "camp: when every combat room lies on the mandatory path there is no camp (picked=none)");
-    // The seed scan's widest measure lets a room on the mandatory path anchor the camp; entry and portal stay out by their type.
     var wide = BanditCampRules.Evaluate(OnlyPathGraph(), new HashSet<string>(), 0, 1, allowMainPath: true);
     Check(wide.Candidates == 1 && Of(wide, "A").Reason == null && Of(wide, "E").Reason == "type" && Of(wide, "P").Reason == "type",
         "camp: with anchors on the mandatory path allowed, the path's combat room is a candidate, entry and portal are not");
@@ -146,7 +133,6 @@ internal static class BanditCampSection
 
     static void Tie()
     {
-    // A tie (same rank, same corridor): the seed decides, and the same seed always picks the same room.
         var t1 = EvaluateWithoutQuestRooms(TieGraph(), 0, 42);
         var t2 = EvaluateWithoutQuestRooms(TieGraph(), 0, 42);
     var expected = BanditCampRules.TieHash(42, "D1") < BanditCampRules.TieHash(42, "D2") ? "D1" : "D2";
@@ -166,8 +152,6 @@ internal static class BanditCampSection
 
     static void UnusableGraphs()
     {
-    // An unusable graph is no result (the first probe in the game passed the rooms without
-    // their corridors, every room had degree 0): nothing is picked, the probe logs FAILED.
         var rEmpty = EvaluateWithoutQuestRooms(RoomsOnlyGraph(), 0, 1);
         var rNone = EvaluateWithoutQuestRooms(new List<BanditCampRules.Node>(), 0, 1);
         var rCut = EvaluateWithoutQuestRooms(PortalCutOffGraph(), 0, 1);
@@ -191,7 +175,6 @@ internal static class BanditCampSection
 
     static void IdsWithBlanks()
     {
-    // The game's ids carry blanks ("Combat - X_5"); the log lines do not.
     var spaced = new BanditCampRules.Room { Node = Room("Combat - X 5", C) };
     Check(BanditCampRules.LogId("Combat - DUNGEONROOM_VeilSilence_Common_Combat_NonTree4_5") == "Combat:DUNGEONROOM_VeilSilence_Common_Combat_NonTree4_5"
             && BanditCampRules.LogId("a b\tc") == "a_b_c" && BanditCampRules.LogId(null) == "-" && BanditCampRules.LogId("") == "-"
@@ -202,7 +185,6 @@ internal static class BanditCampSection
 
     static void SeedScanLines()
     {
-    // Step 1 of the camp with its own corridor: template, graph and seed scan lines.
         var r1 = EvaluateWithoutQuestRooms(DeadEndGraph(), 0, 7);
         var ro = EvaluateWithoutQuestRooms(OnlyPathGraph(), 0, 1);
     var scan = new BanditCampRules.SeedScanSummary();
@@ -235,7 +217,6 @@ internal static class BanditCampSection
         "camp: a corridor's length is the longer, its width the shorter side of its cells");
     }
 
-    // The seed scan counts whether the camp would come under the rule in use.
     static bool CampCounted()
     {
         var scan = new BanditCampRules.SeedScanSummary();

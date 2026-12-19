@@ -1,9 +1,5 @@
 using static TestKit;
 
-// The public file list of Core (Public/Core/DATEIEN.txt) against the files on disk, in both directions: every source,
-// project, image and sound under Core, the Core adapters and the Core tests stands in the list, and every Core entry of
-// the list has its file, so a gap shows before the files are published. Only the full source tree has the list; in the
-// published tree, without Delvers.Canonical.props at its root, the comparison is reported as skipped.
 internal static class PublicListSection
 {
     private static readonly string[] Roots = { "Core", "Adapters/BepInEx/Core", "Adapters/Melon/Core", "Tests/Core" };
@@ -15,7 +11,6 @@ internal static class PublicListSection
         DiskAgainstList();
     }
 
-    // Files on disk that the list lacks, and list entries without a file; both sorted, as repository paths with '/'.
     internal static (List<string> Unlisted, List<string> Orphans) Compare(IEnumerable<string> onDisk, IEnumerable<string> listed)
     {
         var disk = new SortedSet<string>(onDisk, StringComparer.Ordinal);
@@ -29,7 +24,6 @@ internal static class PublicListSection
         return (unlisted, orphans);
     }
 
-    // Whether a list entry belongs to the checked roots (the list also names the build script and other top files).
     internal static bool Covered(string path)
     {
         foreach (var root in Roots)

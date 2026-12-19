@@ -2,10 +2,6 @@ using HarmonyLib;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The difficulty tooltip on the campaign screen. While the screen shows
-// Apocalypse in place of Downfall, the tooltip names Apocalypse in its colour, takes Core's
-// description and adds the Apocalypse rules to the game's own sections. The game's value stays
-// Downfall, so the native rows are Downfall's and stay true.
 internal static class ApocalypseTooltip
 {
     private const string ResourceSectionKey = "TEXTKEY_CreateCampaign_DifficultyTooltip_ResourceSection";
@@ -21,8 +17,6 @@ internal static class ApocalypseTooltip
             tooltip._desText.text = MenuText.Pick(combat ? ApocalypseText.CombatDescription : ApocalypseText.ManagementDescription);
         if (!combat)
         {
-            // The game's resource rows (the same four ShowManagementDifficulty builds inline) plus the
-            // merchants' smaller stock (ApocalypseMerchants).
             if (tooltip._resourceSection == null) return;
             var resources = Tooltip_Difficulty.GetManagementResourceRows((ManagementDifficulty)difficulty);
             if (resources == null) return;
@@ -31,11 +25,6 @@ internal static class ApocalypseTooltip
             tooltip._resourceSection.SetUI(ResourceSectionKey, resources);
             return;
         }
-        // The Apocalypse rules join the game's own rows, in the same sections and row parts: what
-        // enemies gain under the monster modifiers, the pause key under the allies' modifiers
-        // (a section of its own came out smaller and cramped). The rows come
-        // from the game's helpers exactly as ShowCombatDifficulty builds them inline: monster values
-        // inverted, ally values not.
         var level = (CombatDifficulty)difficulty;
         if (tooltip._monsterSection != null)
         {
@@ -55,12 +44,6 @@ internal static class ApocalypseTooltip
         }
     }
 
-    // A section owns a fixed set of row objects, and SetUI never adds one: more data rows than
-    // objects end up joined with line breaks in the last object, which then shrinks its text and
-    // overlaps its neighbour (DifficultyTooltipSection.SetUI, guide lesson 20). Clones
-    // of the section's own last row fill the gap, right behind it under the same parent; the game's
-    // layout rebuild after Show sizes them (Tooltip_Base.SetTooltipAlignment). The clones stay, and
-    // SetUI switches off every row it does not need.
     private static void EnsureRows(DifficultyTooltipSection section, int needed, string name)
     {
         var rows = section?._rows;
@@ -87,8 +70,6 @@ internal static class ApocalypseTooltip
         => (string.IsNullOrEmpty(affecterKey) ? null : Tooltip_Difficulty.GetCombatAffecterRows(affecterKey, invert))
             ?? new Il2CppSystem.Collections.Generic.List<DifficultyTooltipRow>();
 
-    // The tooltip class also serves other screens; a selection left from an earlier visit of the
-    // campaign screen must not rename a Downfall campaign there.
     private static bool CampaignScreenOpen()
     {
         var panel = UnityEngine.Object.FindObjectOfType<SubUI_CampaignSetting>();

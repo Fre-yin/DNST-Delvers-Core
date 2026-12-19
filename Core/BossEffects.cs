@@ -23,20 +23,8 @@ using IExecutionPublisher = Il2CppRefactor.Combat.IExecutionPublisher;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The boss parts' effects in the game (BossEffectRules). Who wears a part is read from its equipment effect on the unit.
-// - Blood Warden: every BloodGuardTicks game ticks the bearers in combat look at their party (BossEffectRules); a shield
-//   given is followed every tick until it ends, its rest heals the member. The use comes back out of combat.
-// - Bloodletting: a landed hit of the greatsword's bearer adds bleeding on the target, beside the bandits' bleeding in the
-//   same hook (EnemyAbilityHitPatch). The stacks it added are counted per target (BossEffectRules.BloodLedger); each tick of
-//   that target's bleeding, in the same hook, heals the bearer its share as the game's heal execution.
-// - Overgrowth: the health changes the game's heal execution makes for a heal of the staff's bearer (HealSimulator.
-//   Simulate; skills and Lifebloom go this way) heal 20 % more and are marked, so the bleeding wound eases its reduction
-//   for them (WoundHealPatch, Wounds.Heal). Her own heals and those of what she summons, as the Strange Seed (yes; the
-//   summoner through the field the game keeps on the building, DelversSummons).
-//   CalculateValue is not reached for these heals (ease 19 times, no bonus line).
 internal static class BossEffects
 {
-    // Log lines per effect name, so frequent heals leave room for the rarer effects.
     private const int LineCapPerName = 60;
     private const int MarkCap = 256;
     private static readonly HashSet<IntPtr> staffMarks = new();
@@ -52,7 +40,6 @@ internal static class BossEffects
     private static readonly BossEffectRules.BloodLedger bloodLedger = new();
     private static readonly BossEffectRules.HealBudget healBudget = new();
     private static IExecutionPublisher swordPublisher;
-    // What Bloodletting healed per bearer since the last sum line (bloodletting-heal-sum, every HealSumSeconds of game time).
     private const double HealSumSeconds = 10.0;
     private static readonly Dictionary<string, (double Heal, int Ticks)> healSums = new(StringComparer.Ordinal);
     private static long healSumFrom = -1;
@@ -135,21 +122,15 @@ internal static class BossEffects
             if (raise > 0f) CoreGame.Apply(map, new StatusApplyData(member, member, StatType.MaxHealthTotalPerModifier, -raise).Cast<IApplyData>());
             shields.Add((target, bearer, map, start, start + (long)Math.Round(BossEffectRules.ShieldSeconds * WoundRules.TicksPerSecond), 0, false));
         }
-        // barrier = the target's Barrier status (10), which the game needs above 0 for a shield to take hits.
         Line("blood-warden", self, FormattableString.Invariant(
             $"target={CoreGame.GuidOf(target):D} sacrificeHead={head:0.#} sacrificeBody={body:0.#} requested={shield} barrierBefore={barrierBefore:0.#} barrierAfter={CoreGame.Stat(target, StatType.Barrier):0.#} capRaise={raise:0.#} start={start}"));
     }
 
-    // The Blood Warden's shield is used up before the others. The game takes a hit from the shields in the
-    // order of the unit's list of category Barrier (CalculateApplyDamageToUnitShield over GetAffectersBy(801), which is
-    // AffecterComponent._affecterByCategories[801]); a key added comes last, so a fresh Blood Warden went last. Once, when Core
-    // first sees it on the member, its key moves to the front; shields added later come behind it. blood-warden-first.
     private static void PutFirst(UnitEntity target, AffecterComponent affecters)
     {
         var lists = affecters._affecterByCategories;
         if (lists == null || !lists.TryGetValue(AffecterCategory.Barrier, out var keys) || keys == null) return;
         var at = keys.IndexOf(BossEffectRules.BloodGuardKey);
-        // Already in front (a second shield given to the same member): nothing to move, no line.
         if (at <= 0) return;
         keys.RemoveAt(at);
         keys.Insert(0, BossEffectRules.BloodGuardKey);
@@ -166,8 +147,6 @@ internal static class BossEffects
         return sum;
     }
 
-    // Each shield given, every tick: its own stacks while it lasts; once gone at its end, half the rest heals the member
-    // (BossEffectRules.ShieldRest).
     private static void FollowShields()
     {
         if (shields.Count == 0) return;
@@ -181,7 +160,6 @@ internal static class BossEffects
             {
                 if (!read) PutFirst(target, affecters);
                 var stacks = affecters.GetStack(BossEffectRules.BloodGuardKey);
-                // applied: the stacks the game really put on, at the first read after the shield was given.
                 Line(read ? "blood-warden-read" : "blood-warden-applied", target.Cast<IEntity>(), FormattableString.Invariant(
                     $"tick={now} stacks={stacks} barrier={CoreGame.Stat(target, StatType.Barrier):0.#}"));
                 shields[i] = (target, bearer, map, startTick, endTick, stacks, true);
@@ -198,9 +176,6 @@ internal static class BossEffects
         }
     }
 
-    // A processed execution: a landed hit of the greatsword's bearer adds its bleeding (BossEffectRules.BloodlettingStacks); a
-    // tick of the game's bleeding heals the bearers who put stacks there. The tick is told by its publisher, the bleeding's
-    // passive (key AFFECTER_Bleeding), not by a missing user: the first check in game healed nobody that way.
     internal static void OnHit(IExecutionData data)
     {
         var damage = data?.TryCast<DamageExecutionData>();
@@ -234,7 +209,6 @@ internal static class BossEffects
             $"target={CoreGame.GuidOf(target):D} skill={damage.BaseExecution?.Context?.Publisher?.Key ?? "-"} damage={log.TotalDamage:0.#} stacks={stacks} perStack={perStack:0.##} before={before}"));
     }
 
-    // One tick of a target's bleeding: each bearer still wearing the greatsword heals its share (BossEffectRules.BloodLedger).
     private static void OnBleedTick(DamageExecutionData damage)
     {
         if (bloodLedger.Count == 0) return;
@@ -263,7 +237,6 @@ internal static class BossEffects
         }
     }
 
-    // One line per bearer and window: the heal and the ticks it came from, game seconds of the window.
     private static void FlushHealSums()
     {
         if (healSumFrom < 0) return;
@@ -329,7 +302,6 @@ internal static class BossEffects
         return DelversSummons.OwnerUnitOf(user)?.Cast<IEntity>();
     }
 
-    // The bearer's heal, or her summon's: each health change 20 % more, and marked for the wound (TakeStaffHeal).
     internal static void RaiseStaffHeals(HealExecutionData data, Il2CppSystem.Collections.Generic.List<IApplyData> changes)
     {
         var fromSummon = data?.User?.TryCast<BuildingEntity>() != null;
@@ -349,7 +321,6 @@ internal static class BossEffects
         }
     }
 
-    // True once for a health change a staff bearer's heal made, or for a change with the bearer as source.
     internal static bool TakeStaffHeal(StatusApplyData data)
         => data != null && (staffMarks.Remove(data.Pointer) || Wears(data.From, BossItemRules.StaffKey));
 }

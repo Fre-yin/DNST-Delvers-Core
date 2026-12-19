@@ -18,19 +18,6 @@ using TargetType = Il2CppRefactor.Combat.TargetType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The forest bandits in combat. Their row uses the game's pattern OnlyBasicAttack; Core replaces its
-// decision with the group AI's skill and target (GroupAiBandits). Skills on a cell aim at the cell of
-// the target, or fall back to a basic attack at the target:
-// - "basic": the cell is unknown;
-// - "forced": the bandit has a forced target (provoked). The game's DecideNonPlayerCombatBehaviour
-//   then swaps the selector for the forced target, the cell is lost
-//   and the skill's routine throws (ArrowRain DamageRoutine, ClingingVines SkillRoutine read
-//   context.TargetGrid);
-// - "range": the cell lies beyond the skill's range (cells, diagonals count as one). The game's
-//   behaviour tree would then move the bandit through SetMoveIfAvailable, which reads the combat
-//   behaviour's TargetEntity without a check; a cell aim has none (see CoreUnitMovePatch).
-// Bandits pay no energy or ammunition and need no equipment for their skills (CoreUnit*Patch), and
-// the extra handling of effects that lay a unit down to be carried is skipped for them.
 internal static class CoreUnitCombat
 {
     private const int AimLogCap = 500;
@@ -46,9 +33,6 @@ internal static class CoreUnitCombat
     internal static void Decide(Pattern_OnlyBasicAttack pattern, UnitEntity unit, IInMapDataSupplier inMap, ref CombatPattern.CombatBehaviour result)
     {
         if (unit == null || !CoreUnitRules.IsCoreUnit(unit.Key)) return;
-        // A skill the test tool queued for this unit takes this decision (EnemySkillTest, its own postfix after this one): no
-        // decision and no move order of Core's, which would take the unit away from it (the herbalist's
-        // test seed went into her formation step and never grew).
         if (EnemySkillTest.Pending(unit.Guid.ToString())) return;
         if (!hookReported)
         {
@@ -57,16 +41,11 @@ internal static class CoreUnitCombat
         }
         BanditTakeoverProbe.OnDecide(unit);
         var (skill, target, rule, aimCell) = GroupAiBandits.Decide(unit, inMap);
-        // (every move order lost against this decision's basic attack): while
-        // Core's own move order of the bandit runs (GroupAiMoveWatch.Holds), also in the decision that gave
-        // it, the pattern gives nothing. CombatPattern.Decide then has no value and the game's
-        // DecideNonPlayerCombatBehaviour returns without SetTask.
         if (GroupAiMoveWatch.Holds(unit, count: true))
         {
             result = null;
             return;
         }
-        // A healer that would only walk into melee stands and decides again soon.
         if (GroupAiRules.HoldsStill(rule))
         {
             result = null;
@@ -74,11 +53,8 @@ internal static class CoreUnitCombat
         }
         var targetType = TargetTypeOf(skill);
         var self = CoreUnitRules.AimsAtSelf(targetType) || (target != null && target.Pointer == unit.Pointer);
-        // A unit excluded for tests is never the game's pick for a bandit; without
-        // another player unit the bandit holds (GroupAiBandits.ExcludedPick).
         if (!self)
         {
-            // A fallen combat target is turned away from before the attack, so the game does not keep it.
             GroupAiBandits.SkipFallenOnDecide(unit);
             var excluded = GroupAiBandits.ExcludedPick(unit, inMap, target == null, out var replacement);
             if (excluded == "drop")
@@ -93,9 +69,7 @@ internal static class CoreUnitCombat
         {
             var aimed = self ? unit.Cast<IEntity>() : target;
             var cell = "-";
-            // A cell the rule chose (a summon beside the caster) stands for the target's cell.
             var grid = aimCell is Vector2Int at ? CellAt(inMap, at, out cell) : aimed == null ? null : CellOf(inMap, aimed, out cell);
-            // The checks run only as far as the rule needs them: without a cell there is no aimed unit to measure.
             var hasCell = grid != null;
             var forced = hasCell && IsForced(unit);
             var inRange = !hasCell || forced || InRange(inMap, unit, aimed, skill);
@@ -129,7 +103,6 @@ internal static class CoreUnitCombat
         return GroupAiRules.Distance(from.x, from.y, to.x, to.y) <= range;
     }
 
-    // For CoreUnitMovePatch: a Core unit whose combat behaviour has no target entity (a cell aim).
     internal static bool LacksTargetEntity(IEntity owner)
     {
         var unit = owner?.TryCast<UnitEntity>();
@@ -149,8 +122,6 @@ internal static class CoreUnitCombat
         return inMap.GetGrid(position);
     }
 
-    // A bandit has no carry component, so it cannot be laid down for carrying; the effect's extra
-    // handling is skipped (logged once per effect).
     internal static bool SkipsAdditionalEffect(IEntity target, Affecter affecter)
     {
         var unit = target?.TryCast<UnitEntity>();

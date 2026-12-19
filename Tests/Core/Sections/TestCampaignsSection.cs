@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Test campaigns by GUID, recruitment free, forgetting, the next new campaign as test.
 internal static class TestCampaignsSection
 {
     internal static void Run()
@@ -12,7 +11,6 @@ internal static class TestCampaignsSection
 
     static void TestCampaignMarks()
     {
-        // Test campaigns by GUID, "recruitment free" and forgetting.
         var testRoot = Path.Combine(Path.GetTempPath(), "delvers-testcampaign-test-" + Guid.NewGuid().ToString("N"));
         try
         {

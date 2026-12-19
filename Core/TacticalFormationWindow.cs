@@ -6,17 +6,8 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The formation window (Core's plan): the frame, title, text and buttons of the game's options
-// window, like the Delvers menu (DelversMenuWindow.Parts), with short words only (the explanation is the
-// guide's topic "Formation"). Left the group's list with the crown on top and each member's priority casts
-// (TacticalFormationWindowList). Right
-// the 9 by 9 grid (TacticalFormationGrid): a member is dragged onto another cell, an occupied cell swaps the two, the cell under
-// the pointer is marked while dragging. Below the options window's buttons: Reset, Test formation and Close. The places are
-// saved when the window closes (TacticalFormation.Save); Test formation saves, closes and lines the group up
-// (TacticalFormationTest). Built on opening, destroyed on closing; nothing runs while it is closed, and nothing per frame.
 internal static partial class TacticalFormationWindow
 {
-    // Below the Delvers menu (29000) and the Modding Toolkit (30000).
     private const int SortingOrder = 28900;
     private const float Cell = 44f, CellGap = 2f, EntryHeight = 50f, Portrait = 40f, Crown = 16f;
     private static readonly Color CellDark = new(0.16f, 0.12f, 0.11f, 0.9f);
@@ -33,7 +24,6 @@ internal static partial class TacticalFormationWindow
     private static int dragFrom = -1;
     private static int hovered = -1;
     private static Image ghost;
-    // The options window's parts while the window is open, for the cast dropdown.
     private static DelversMenuWindow.Parts uiParts;
 
     internal static bool IsOpen => root != null;
@@ -72,7 +62,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // save: the book with the shown set active goes into Core's block first (the window's own buttons and Escape).
     internal static void Close(bool save)
     {
         DropTooltips();
@@ -113,8 +102,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // ---- the same steps without the mouse, for the tests (DelversCoreRuntime.Formation*ForTest) ----
-
     internal static bool SetCrown(Guid unit)
     {
         if (grid == null || !grid.SetCrown(unit)) return false;
@@ -122,7 +109,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // A member dropped on a cell, as the drag ends: an occupied cell swaps the two.
     internal static bool Move(Guid unit, int column, int row)
     {
         if (grid?.CellOf(unit) is not { } from || !grid.Drop(from.Column, from.Row, column, row)) return false;
@@ -132,7 +118,6 @@ internal static partial class TacticalFormationWindow
 
     internal static (int Column, int Row)? CellOf(Guid unit) => grid?.CellOf(unit);
 
-    // A member dropped on a row of the list; the top row wears the crown.
     internal static bool MoveInList(Guid unit, int index)
     {
         if (grid == null || !grid.MoveInList(unit, index)) return false;
@@ -140,7 +125,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // A skill on one of the member's priority places, "" empties it.
     internal static bool SetCast(Guid unit, int place, string skill)
     {
         if (grid == null || !grid.SetCast(unit, place, skill)) return false;
@@ -164,8 +148,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // "open=1 set=3 leader=<guid> list=<guid>|… cells=<column>,<row>:<guid>|… casts=<guid>:<skill>,,<skill>|…
-    // saved=<set>:<leader>:<places>|… active=3 test=idle" for the tests; sets count from 1, as the pager shows them.
     internal static string Status()
     {
         var text = new System.Text.StringBuilder("open=" + (grid != null ? 1 : 0));
@@ -187,7 +169,6 @@ internal static partial class TacticalFormationWindow
             text.Append(" roles=").Append(grid.AllRoles().Count == 0 ? "-" : string.Join("|", grid.AllRoles().Select(pair => pair.Key.ToString("D") + ":" + TacticalRoles.Word(pair.Value))));
             text.Append(" down=").Append(down.Count == 0 ? "-" : string.Join("|", down.Select(unit => unit.ToString("D"))));
             text.Append(" rows=").Append(rows.Count(row => row.Line != null && row.Line.gameObject.activeSelf));
-            // The list's rows top down as shown, each member with its summon places below it.
             var shownRows = ListOrder();
             text.Append(" shown=").Append(shownRows.Count == 0 ? "-" : string.Join("|", shownRows.Select(entry => entry.Unit.ToString("D"))));
             text.Append(" bar=").Append(listScroll?.verticalScrollbar != null && listScroll.verticalScrollbar.gameObject.activeSelf ? 1 : 0);
@@ -226,7 +207,6 @@ internal static partial class TacticalFormationWindow
         if (!any) text.Append('-');
         text.Append(" active=").Append(saved.Active + 1);
         text.Append(" test=").Append(TacticalFormationTest.Running ? "running" : "idle");
-        // Where the window stands, dragged or not (TacticalFormationWindowFront.WindowPlace): "place=dx=<px>,dy=<px>,inside=<0|1>".
         if (grid != null) text.Append(" place=").Append(WindowPlace().Replace(' ', ','));
         return text.ToString();
     }
@@ -238,8 +218,6 @@ internal static partial class TacticalFormationWindow
         Close(true);
         if (!TacticalFormationTest.Start(leader, slots)) DelversHost.Info("CORE_TACTICAL_TEST_SKIPPED");
     }
-
-    // ---- building ----
 
     private static bool Build()
     {
@@ -254,7 +232,6 @@ internal static partial class TacticalFormationWindow
         var canvas = root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = SortingOrder;
-        // Every part on whole screen pixels, so the places' seams and the rows' frames come out the same width (Px).
         canvas.pixelPerfect = true;
         var scaler = root.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -279,8 +256,6 @@ internal static partial class TacticalFormationWindow
         backdrop.offsetMax = Vector2.zero;
         var panel = Require(window.transform, "Panel_GameOptionUI");
         windowPanel = panel.GetComponent<RectTransform>();
-        // The game's frames read once per session; the window wider than the options window (TacticalFormationWindowFrames).
-        // Never in the way of the window: a failure leaves the drawn frames (TacticalFormationFrameRead).
         try { ReadFrames(); }
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_FRAMES_FAILED part=all: " + ex.Message); }
         try { Canvas.ForceUpdateCanvases(); }
@@ -303,24 +278,18 @@ internal static partial class TacticalFormationWindow
         for (var i = content.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(content.GetChild(i).gameObject);
         var fitter = content.GetComponent<ContentSizeFitter>() ?? content.gameObject.AddComponent<ContentSizeFitter>();
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        // The grid with its head stands at the content box's right, not in its middle: the role and cast choices
-        // open in the room between the list and the grid without covering it (TacticalFormationWindowLook.GridRightMargin).
         var page = Layout<VerticalLayoutGroup>(content, "Page", 10f, new RectOffset(16, (int)GridRightMargin, 16, 16));
         page.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperRight;
         var columns = Layout<HorizontalLayoutGroup>(page.transform, "Columns", 20f, new RectOffset(0, 0, 0, 0));
 
         var listColumn = Require(panel, "Panel_OptionCategoryButton");
-        // The new canvas laid out once before anything is measured from it (the pager's gap, the frame's listing).
         try { Canvas.ForceUpdateCanvases(); }
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_HEAD_LAYOUT_FAILED: " + ex.Message); }
         MeasurePixels();
         ListFrameParts(panel, content, listColumn);
         CoverOrnament(panel);
         BuildList(parts, listColumn, panel.Find("ScrollView_SettingData")?.GetComponent<ScrollRect>());
-        // The rows with their role reach over the content box's left margin: the list's column is drawn after the box (the box
-        // covered them).
         listColumn.SetAsLastSibling();
-        // The title bar takes a drag (TacticalFormationWindowFront).
         AddTitleDrag(windowPanel);
 
         var right = Layout<VerticalLayoutGroup>(columns.transform, "Formation", 6f, new RectOffset(0, 0, 0, 0));
@@ -339,7 +308,6 @@ internal static partial class TacticalFormationWindow
         shadow.GetComponent<RectTransform>().sizeDelta = new Vector2(Portrait, Portrait);
         shadow.SetActive(false);
         Refresh();
-        // The place it was dragged to before, and the game's tooltips in front of it while it is open (TacticalFormationWindowFront).
         RestorePlace();
         LiftTooltips();
         return true;
@@ -380,18 +348,14 @@ internal static partial class TacticalFormationWindow
             }
     }
 
-    // ---- dragging ----
-
     private static void BeginDrag(int index)
     {
         var (column, row) = CellAt(index);
         var unit = grid.At(column, row);
-        // The crown stays in the middle; it changes through the list.
         if (unit == Guid.Empty || TacticalFormationGrid.IsCenter(column, row)) return;
         dragFrom = index;
         ghost.sprite = FaceOf(unit);
         ghost.gameObject.SetActive(true);
-        // As large as the portraits in the window's cells and rows (the window's scale, ScaleLikeWindow).
         ScaleLikeWindow(ghost.rectTransform);
         ghost.transform.SetAsLastSibling();
         Refresh();
@@ -426,16 +390,12 @@ internal static partial class TacticalFormationWindow
 
     private static (int Column, int Row) CellAt(int index) => (index % TacticalFormationGrid.Size, index / TacticalFormationGrid.Size);
 
-    // ---- showing ----
-
     private static void Refresh()
     {
         for (var i = 0; i < cells.Count; i++)
         {
             var (column, row) = CellAt(i);
             var (back, picture, crown) = cells[i];
-            // A drop target is framed in gold and lightly tinted; the dragged member stays faint at its place.
-            // Only a cell the drop can take: not the dragged member's own, not the crown's middle (TacticalFormationGrid.Drop).
             var target = dragFrom >= 0 && i == hovered && i != dragFrom && !TacticalFormationGrid.IsCenter(column, row);
             var ground = (column + row) % 2 == 0 ? CellLight : CellDark;
             back.color = target ? Color.Lerp(ground, FrameLeader, TargetTint) : ground;
@@ -479,11 +439,9 @@ internal static partial class TacticalFormationWindow
             var table = DataSheetManager.Instance?._text?._textTable;
             if (table != null && key != null && table.TryGetValue(key, out var name) && !string.IsNullOrWhiteSpace(name)) return name;
         }
-        catch (Exception) { /* The key below is still a name. */ }
+        catch (Exception) {  }
         return string.IsNullOrWhiteSpace(key) ? "?" : key;
     }
-
-    // ---- helpers ----
 
     private static void AddPointer(EventTrigger trigger, EventTriggerType type, Action<PointerEventData> action)
     {
@@ -552,8 +510,6 @@ internal static partial class TacticalFormationWindow
         text.color = Beige;
         text.raycastTarget = false;
         DelversMenuWindow.SetText(text, value);
-        // The layout gave the copied label one line only (I4 012339, longer texts ran over the grid), so the height
-        // for the width is measured here; a word that wraps in another language keeps its lines.
         var height = -1f;
         try { height = Mathf.Ceil(text.GetPreferredValues(text.text, width, 0f).y); }
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_TEXT_HEIGHT_FAILED: " + ex.Message); }

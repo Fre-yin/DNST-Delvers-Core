@@ -18,20 +18,8 @@ using ActCombatBehaviourTask = Il2CppRefactor.Task.ActCombatBehaviourTask;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A bandage put on another unit (with Shift and Q other targets can be dressed). Q puts the bandage on
-// the selected unit itself as before; with Shift held the press switches into the game's own target mode for the bandage's second
-// skill (Bandages.OtherSkillOf, an entity target in reach 1 like the aid kit), the way PlayerControlEventHandler.TryUseItem does for
-// items with a target: a UseSkillModeContext with the item, ControlMode.UseSkill. A click then lands in UseSkillMode, and for these
-// skills BandageOtherTargetPatch picks the party unit with an open wound on the clicked cell (or next to it); the game walks the
-// helper into reach and puts the bandage on, and Bandages.TakeOver dresses the target's wound. Inside the Extended Hotbar's context
-// the pressed extra slot is read the same way, so Shift with its key works too. Right click or Escape leave the mode as for any item.
-// The game itself drops a quick slot key pressed with Shift, as no binding has that combination; ShiftTwin adds it at runtime.
 internal static class BandageOnOther
 {
-    // A posted Shift never reaches Input.GetKey, so a test campaign may hold Shift for the next presses
-    // (DelversCoreRuntime.SetShiftForTest) until it lifts it or Core shuts down. It stands for the held key in this handler only and
-    // never reaches the game's binding check, so it hid that a real Shift with the quick slot key never got here (ShiftTwin); the
-    // players' way is checked with a real Shift key.
     private static bool shiftTest;
 
     internal static void SetShiftTest(bool held) => shiftTest = held;
@@ -42,7 +30,6 @@ internal static class BandageOnOther
         BandageOtherWatch.ResetLifecycle();
     }
 
-    // True when Core took the press over.
     internal static bool OnQuickSlot(PlayerControlEventHandler handler)
     {
         if (!shiftTest && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift)) return false;
@@ -68,10 +55,6 @@ internal static class BandageOnOther
         return true;
     }
 
-    // The bleeding party unit the item may be put on (BandageRules.TakesOnOther: an open wound, or the game's bleeding stacks for
-    // the items that cut it) on the clicked cell, else the nearest one next to it; a fallen one too, never a
-    // dead one and never the helper itself; the aid kit no fallen one (the game's own case). Null: none. Any bleeding unit counted, and a light bandage put on
-    // the game's bleeding alone was used up for nothing.
     internal static UnitEntity TargetAt(UnitEntity helper, Vector2Int cell, BandageRules.Kind? kind)
     {
         UnitEntity best = null;
@@ -95,8 +78,6 @@ internal static class BandageOnOther
         return affecters != null && affecters.Has(Wounds.BleedingKey) ? affecters.GetStack(Wounds.BleedingKey) : 0;
     }
 
-    // The target mode for an item put on another unit (Shift with its quick slot, or the inventory's option, UseOnOther): the
-    // game's own way for items with a target. Returns null when the mode is on, else why not.
     internal static string Aim(UnitEntity unit, ItemEntity item, string skillKey)
     {
         var skill = CombatDataManager.Instance?.GetActiveSkillData(skillKey);
@@ -119,7 +100,6 @@ internal static class BandageOtherTargetPatch
 {
     private static int failures;
 
-    // Every other skill runs through unchanged.
     private static bool Prefix(UnitEntity user, ActiveSkill_Base skill, Vector2Int position, ref ICombatTargetSelector __result)
     {
         if (skill == null || !Bandages.IsOtherSkill(skill.Key)) return true;
@@ -146,7 +126,7 @@ internal static class BandageOtherTargetPatch
     }
 }
 
-// The aid kit put on a comrade is never lost (the author's rule: the kit stops everything). An entry opens only where the game uses up
+// The aid kit put on a comrade is never lost (the kit stops every bleeding). An entry opens only where the game uses up
 // this very kit: the item condition's first step for SKILL_DelversCoreAidKitOther (ItemUseCondition.OnSuccessCondition, state 0,
 // which takes the kit from the helper's hand; then the skill's routine runs). Core's dressing of that use (Bandages.TakeOver) closes
 // it; an entry still open after BandageRules.RefundAfterSeconds gives the kit back (BandageRules.KitLedger): into the helper's bag
@@ -173,7 +153,6 @@ internal static class BandageOtherWatch
     }
 
     private static readonly BandageRules.KitLedger<Spot> ledger = new();
-    // Helpers whose kit Core's skill aimed and not yet used up, with the aim's time (BandageRules.HandBack).
     private static readonly Dictionary<Guid, float> aimed = new();
 
     internal static void ResetLifecycle()
@@ -182,13 +161,11 @@ internal static class BandageOtherWatch
         aimed.Clear();
     }
 
-    // Core's aid kit aimed at a comrade (BandageOtherTargetPatch): the game takes the kit into the helper's hand for the use.
     internal static void OnAim(UnitEntity helper, string skillKey)
     {
         if (helper != null && skillKey == Bandages.AidKitOtherSkillKey) aimed[CoreGame.GuidOf(helper)] = GameClock.Now;
     }
 
-    // The game used up the kit of this use (BandageKitSpendPatch).
     internal static void OnKitUsedUp(SkillExecutionContext context)
     {
         if (context?.Publisher?.TryCast<ActiveSkill_Base>()?.Key != Bandages.AidKitOtherSkillKey) return;
@@ -200,7 +177,6 @@ internal static class BandageOtherWatch
         ledger.UsedUp(CoreGame.GuidOf(helper), spot, GameClock.Now);
     }
 
-    // Core dressed with the kit of this helper's latest use: that entry closes, no other.
     internal static void OnDressed(UnitEntity helper)
     {
         if (helper != null && ledger.Count > 0) ledger.Dressed(CoreGame.GuidOf(helper));
@@ -217,7 +193,6 @@ internal static class BandageOtherWatch
         }
     }
 
-    // A use that broke off before the kit was used up leaves it in the helper's hand: back into the bag (BandageRules.HandBack).
     private static void LookHands()
     {
         var now = GameClock.Now;
@@ -229,36 +204,37 @@ internal static class BandageOtherWatch
                 aimed.Remove(helperGuid);
                 continue;
             }
-            var step = BandageRules.HandBack(false, UsesItem(helper), CarriesKit(helper), now - aimed[helperGuid]);
+            var inUse = UsesItem(helper);
+            var carries = CarriesKit(helper);
+            var step = BandageRules.HandBack(false, inUse, carries, now - aimed[helperGuid]);
             if (step == BandageRules.HandStep.Wait) continue;
             aimed.Remove(helperGuid);
+            if (step == BandageRules.HandStep.Done && !inUse && !carries)
+                DelversHost.Info($"CORE_BANDAGE_BACK unit={helperGuid:D} item=aidkit by=game kits={Kits(helper)}");
             if (step != BandageRules.HandStep.Back) continue;
             try { HandBack(helper, helperGuid); }
             catch (Exception ex) { Failed("hand", helperGuid, ex); }
         }
     }
 
-    // The game's way: EndCarry takes the kit out of the hand, TryAddToInventory puts it into the bag, what does not fit goes onto
-    // the ground before the helper (DropToMapWithResult). CORE_BANDAGE_BACK names where it went.
     private static void HandBack(UnitEntity helper, Guid helperGuid)
     {
         var processor = CoreGame.Flow?._eventProcessor?.ItemControlProcessor;
         if (processor == null || !CoreGame.TryMapOfUnit(helper, out var map)) return;
         var before = Kits(helper);
-        // The amount in the hand, never null: under Il2Cpp the game's Nullable<int> is an object, and null throws before the game is
-        // reached (every hand back failed so on core-e663f6e).
         var hand = CoreGame.Component<InventoryComponent>(helper.Cast<IEntity>())?.GetTempSlot();
         var inHand = hand != null && !hand.IsEmpty() ? hand.Amount : 0;
         if (inHand <= 0) return;
         var held = processor.EndCarry(map, helper.Cast<IEntity>(), new Il2CppSystem.Nullable<int>(inHand));
         if (held.IsEmpty() || held.Amount <= 0) return;
         var amount = held.Amount;
-        processor.TryAddToInventory(map, helper.Cast<IEntity>(), held.Key, held.Tags, ref amount, held.Durability, held.AutoFix, true, false);
+        // Never null: under Il2Cpp the game's Nullable<int> is an object, and null throws before the game is reached.
+        processor.TryAddToInventory(map, helper.Cast<IEntity>(), held.Key, held.Tags, ref amount, held.Durability, held.AutoFix, true, false, held.SourceGuid);
         var after = Kits(helper);
         var left = Math.Max(0, held.Amount - Math.Max(0, after - before));
         var to = left == 0 ? "bag" : "lost";
         var cell = CoreGame.Position(helper);
-        if (left > 0 && processor.DropToMapWithResult(map, cell, held.Key, held.Tags, left, held.Durability, held.AutoFix)?.IsFullyDropped() == true)
+        if (left > 0 && processor.DropToMapWithResult(map, cell, held.Key, held.Tags, left, held.Durability, held.AutoFix, held.SourceGuid)?.IsFullyDropped() == true)
             to = after > before ? "bag+ground" : "ground";
         var line = $"CORE_BANDAGE_BACK unit={helperGuid:D} item=aidkit to={to} kits={before}->{after} cell={cell.x},{cell.y}";
         if (to == "lost") DelversHost.Warning(line);
@@ -276,7 +252,6 @@ internal static class BandageOtherWatch
         return BandageRules.StillUsing(skill, task.GetIl2CppType().Name);
     }
 
-    // One failing kit never stops the others: a warning per kind, at most WarnCap in all.
     private const int WarnCap = 5;
     private static int warnings;
 
@@ -285,7 +260,6 @@ internal static class BandageOtherWatch
         if (warnings++ < WarnCap) DelversHost.Warning($"CORE_BANDAGE_WATCH_FAILED step={what} unit={helper:D}: {ex.GetType().Name}: {ex.Message}");
     }
 
-    // An aid kit in the helper's hand (the bag's carry slot).
     private static bool CarriesKit(UnitEntity unit)
     {
         var hand = CoreGame.Component<InventoryComponent>(unit.Cast<IEntity>())?.GetTempSlot();
@@ -322,7 +296,6 @@ internal static class BandageOtherWatch
         else DelversHost.Info(line);
     }
 
-    // The aid kits in the helper's bag.
     private static int Kits(UnitEntity unit)
     {
         var slots = CoreGame.Component<InventoryComponent>(unit.Cast<IEntity>())?.GetAllItems();

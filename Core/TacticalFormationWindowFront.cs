@@ -11,19 +11,12 @@ using TooltipUI = Il2CppRefactor.UI.TooltipUI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The window among the game's other layers (the author's hand test of 0.5.2):
-//   P07 the game's tooltips in front of the window. The window's canvas sorts above the game's whole interface (SortingOrder),
-//        the tooltips too, so the tooltip of "In Formation bewegen" lay behind it. While the window is open, the game's tooltip
-//        layer (TooltipUI) gets a sorting of its own just above the window; closing gives it back exactly as it was.
-//   Drag the window at its title bar, like the Modding Toolkit's window; it always stays wholly on the screen and keeps its place
-//   for the next opening while the game runs (RestorePlace).
 internal static partial class TacticalFormationWindow
 {
     private const int TooltipAbove = 20;
     private static readonly TacticalFormationTooltipLift<Canvas> liftedTooltips = new();
     private static bool tooltipsLogged;
 
-    // Called when the window is built: every TooltipUI in a scene sorts above the window.
     private static void LiftTooltips()
     {
         DropTooltips();
@@ -49,8 +42,6 @@ internal static partial class TacticalFormationWindow
         DelversHost.Info("CORE_TACTICAL_TOOLTIP_FRONT layers=" + (named.Count == 0 ? "-" : string.Join(",", named)) + " order=" + (SortingOrder + TooltipAbove));
     }
 
-    // Called when the window closes: each lifted layer as it was, a canvas the window added taken away at once
-    // (TacticalFormationTooltipLift.Drop: Destroy waits for the frame's end, and a new opening in the same frame lifted it again).
     private static void DropTooltips()
         => liftedTooltips.Drop(canvas =>
         {
@@ -62,9 +53,6 @@ internal static partial class TacticalFormationWindow
             canvas.sortingOrder = order;
         }, TacticalFormationButton.ReportOnce);
 
-    // ---- dragging ----
-    // The title bar is the band from the panel's top down to the content box; an invisible handle over it takes the drag, the
-    // close button stays above it. The open choices close when a drag starts, they would stay behind.
     private const float TitleBandFallback = 90f;
 
     private static void AddTitleDrag(RectTransform panel)
@@ -112,8 +100,6 @@ internal static partial class TacticalFormationWindow
         panel.Find("Btn_Exit")?.SetAsLastSibling();
     }
 
-    // A new opening in the same scene at the same size takes it again, kept on the
-    // screen; another size, another scene (back to the main menu and a load) or a new start of the game opens it in the middle.
     private static Vector3 placeShift, builtMiddle;
     private static int placeWidth, placeHeight, placeScene;
     private static bool placeKept;
@@ -143,7 +129,6 @@ internal static partial class TacticalFormationWindow
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_PLACE_FAILED: " + ex.Message); }
     }
 
-    // Called when the window is built.
     private static void RestorePlace()
     {
         try
@@ -163,7 +148,6 @@ internal static partial class TacticalFormationWindow
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_PLACE_FAILED: " + ex.Message); }
     }
 
-    // By a screen delta; the window's panel is in screen pixels on the overlay canvas.
     internal static bool MoveWindow(Vector2 delta)
     {
         if (windowPanel == null) return false;
@@ -172,7 +156,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // The whole panel on the screen: pushed back by what sticks out, its left and top edge first when it is larger.
     private static void KeepOnScreen()
     {
         if (windowPanel == null) return;
@@ -184,7 +167,6 @@ internal static partial class TacticalFormationWindow
         if (shift != Vector3.zero) windowPanel.position += shift;
     }
 
-    // "dx=<px> dy=<px> inside=1": the panel's middle from the screen's middle, for the log and the tests.
     internal static string WindowPlace()
     {
         if (windowPanel == null) return "open=0";

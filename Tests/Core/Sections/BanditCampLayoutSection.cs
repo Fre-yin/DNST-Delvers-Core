@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The bandit camp's terrain, frame, exit, corridor, place on a map and mirror (BanditCampLayout, BanditCampPlacement,
-// BanditCampMirror): rooms are built in code, a small stand in for the real camp has its brook, its bridge and its exit.
 internal static class BanditCampLayoutSection
 {
     const int W = 44, H = 20, Side = BanditCampLayout.GridSide, Roof = BanditCampLayout.GridRoof, Void = BanditCampLayout.GridVoid;
@@ -27,10 +25,6 @@ internal static class BanditCampLayoutSection
         PlacementAsksOnlyWrittenCells();
     }
 
-    // ---- fixtures ----
-
-    // The camp as the room editor draws it: grass, a brook from the top at x 36..38, a bridge place at x 31..34 in row 10, a
-    // tunnel in row 11 from x 40 to the edge at x 43 (the exit, the party's start), a few buildings, four spawns and the two parts.
     static BanditCampRoom Camp()
     {
         var cells = new BanditCampCell[W, H];
@@ -63,7 +57,6 @@ internal static class BanditCampLayoutSection
         return new BanditCampRoom("test camp", cells, buildings, items, spawns, features, 43, 11);
     }
 
-    // Footprints relative to the anchor: BED two cells, TENT three, lying at 0 and 180, standing at 90 and 270; others unknown.
     static IReadOnlyList<(int X, int Y)> Footprints(string key, int rotation)
     {
         var length = key switch { "BED" => 2, "TENT" => 3, _ => 0 };
@@ -120,7 +113,6 @@ internal static class BanditCampLayoutSection
                 map[x, y] = false;
     }
 
-    // An anchor room with floor x 80..100, y 20..40 and its walls (two roof columns and rows, two face rows above) in a 120 x 60 map.
     static (bool[,] Map, BanditCampAnchor Anchor) EastAnchorMap()
     {
         var map = VoidMap(120, 60);
@@ -128,7 +120,6 @@ internal static class BanditCampLayoutSection
         return (map, new BanditCampAnchor(80, 20, 100, 40));
     }
 
-    // The same room with floor x 20..40, y 20..40: the camp can only lie east of it.
     static (bool[,] Map, BanditCampAnchor Anchor) WestAnchorMap()
     {
         var map = VoidMap(120, 60);
@@ -142,8 +133,6 @@ internal static class BanditCampLayoutSection
             if (write.X == x && write.Y == y) return write;
         return null;
     }
-
-    // ---- terrain and frame ----
 
     static void TerrainTable()
     {
@@ -223,8 +212,6 @@ internal static class BanditCampLayoutSection
             "bandit camp: no exit inside the room, on the top or bottom edge, on a void cell or outside; the left edge is the left exit");
     }
 
-    // ---- mirror ----
-
     static void MirrorTwice()
     {
         var room = Camp();
@@ -266,8 +253,6 @@ internal static class BanditCampLayoutSection
                 && BanditCampMirror.MirrorRotation(180) == 180, "bandit camp: the rotation rule alone");
     }
 
-    // The Modding Toolkit's probe of its room editor's mirror (Tests/Test-RoomMirror.ps1) with its numbers, so both rules give the
-    // same: a 6 x 3 room with a wall, a tent lying and standing, an L without an anchor, an unknown key, a waterfall and a bridge.
     static IReadOnlyList<(int X, int Y)> ProbeFootprints(string key, int rotation) => key switch
     {
         "WALL" => new[] { (0, 0) },
@@ -310,7 +295,7 @@ internal static class BanditCampLayoutSection
         var row2 = Enumerable.Range(0, 6).Select(x => mirrored.Cells[x, 2]);
         Check(row0.SequenceEqual(new[] { BanditCampCell.Water, BanditCampCell.Grass, BanditCampCell.Grass, BanditCampCell.Dirt, BanditCampCell.Grass, BanditCampCell.Grass })
                 && row2.SequenceEqual(new[] { BanditCampCell.Grass, BanditCampCell.Grass, BanditCampCell.Grass, BanditCampCell.Grass, BanditCampCell.Grass, BanditCampCell.HighGrass }),
-            "mirror probe: the cells as the toolkit's probe has them");
+            "mirror probe: the cells match the expected layout");
         Check(mirrored.Spawns[0].X == 5 && mirrored.Spawns[0].Y == 0 && mirrored.PartyStartX == 0 && mirrored.PartyStartY == 1
                 && mirrored.Items[0].X == 4 && mirrored.Items[0].Y == 1 && mirrored.Items[0].Count == 3
                 && mirrored.Features[0].X == 2 && mirrored.Features[0].Y == 2 && mirrored.Features[1].X == 0 && mirrored.Features[1].Y == 0,
@@ -352,8 +337,6 @@ internal static class BanditCampLayoutSection
             "bandit camp: the exit cell is open at the edge, the cells beside it are wall");
     }
 
-    // ---- placement ----
-
     static void RowOrder()
     {
         Check(BanditCampPlacement.RowsFromMiddle(new BanditCampAnchor(0, 0, 9, 5)).SequenceEqual(new[] { 2, 1, 3, 0, 4 })
@@ -362,8 +345,6 @@ internal static class BanditCampLayoutSection
             "bandit camp: the corridor rows are tried from the anchor's middle outwards, two rows must fit in the floor box");
     }
 
-    // No place beside either anchor under the first rule. A cell taken in an empty corner of the framed
-    // rectangle, far from the camp's open cells, blocks only the whole rectangle, not the cells that are written.
     static void PlacementAsksOnlyWrittenCells()
     {
         var (map, anchor) = EastAnchorMap();
@@ -482,7 +463,6 @@ internal static class BanditCampLayoutSection
     {
         var (map, anchor) = EastAnchorMap();
         Occupy(map, 50, 41, 50, 41);
-        // Corridors up to 20 columns, so the middle rows cannot reach past the blocked cell.
         var plan = BanditCampPlacement.Place(Camp(), anchor, map, maxLength: 20);
         Check(plan.IsPlaced && plan.ExitY == 28 && plan.Corridor.All(c => c.Y == 28 || c.Y == 29) && plan.Length == BanditCampPlacement.MinLength,
             "bandit camp: when the middle rows are blocked the next row that fits is taken");

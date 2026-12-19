@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Unique candidates: founder recognition, guild price cap, reroll locks and the reroll button.
 internal static class UniqueCandidatesSection
 {
     const UniqueCandidateLockPolicy FounderLocks = UniqueCandidateLockPolicy.PrimaryTraits;
@@ -129,8 +128,8 @@ internal static class UniqueCandidatesSection
             && button.Reconcile(FounderLocks, false, false) == UniqueCandidateRerollAction.RestoreNativeState
             && button.Interactable && button.Text == NativeRefreshEnglish,
             "closing both locks applies the custom reroll lock");
-        button.NativeStateChange(); // Prefix before SetRestrictions restores the previous native state.
-        button.Interactable = false; // The native restriction setter decides this state.
+        button.NativeStateChange();
+        button.Interactable = false;
         button.Text = NativeRefreshEnglish;
         Check(button.Reconcile(FounderLocks, true, false) == UniqueCandidateRerollAction.ApplyLockConflictText
             && !button.Interactable,
@@ -170,7 +169,7 @@ internal static class UniqueCandidatesSection
         button.Text = NativeRefreshEnglish;
         Check(button.Reconcile(FounderLocks, true, true) == UniqueCandidateRerollAction.ApplyCustomLock,
             "custom lock is active before a native generation-failed transition");
-        button.NativeStateChange(); // SetGenerationFailed Prefix restores before native error text is set.
+        button.NativeStateChange();
         button.Text = NativeFailureText;
         Check(button.Reconcile(FounderLocks, true, true, generationFailed: true)
                 == UniqueCandidateRerollAction.KeepNative
@@ -193,7 +192,7 @@ internal static class UniqueCandidatesSection
         button.Interactable = true;
         button.Text = NativeFailureText;
         button.Reconcile(FounderLocks, false, true, generationFailed: true);
-        button.Text = NativeRefreshEnglish; // Native clears the failure text on the next successful roll.
+        button.Text = NativeRefreshEnglish;
         Check(button.Reconcile(FounderLocks, false, false) == UniqueCandidateRerollAction.KeepNative
             && button.Interactable && button.Text == NativeRefreshEnglish && !button.Rule.FailureDisableApplied,
             "a cleared generation failure restores the unique candidate's active reroll button");
@@ -207,7 +206,7 @@ internal static class UniqueCandidatesSection
             && button.Interactable && button.Text == NativeFailureText,
             "normal candidates keep the native active button after a generation failure");
         button.Text = NativeRefreshEnglish;
-        button.NativeStateChange(); // SetUnitData Prefix restores before the pooled panel is reused.
+        button.NativeStateChange();
         button.Interactable = true;
         button.Text = NativeRefreshEnglish;
         Check(button.Reconcile(NoUniqueLocks, true, true) == UniqueCandidateRerollAction.KeepNative
@@ -277,8 +276,6 @@ internal static class UniqueCandidatesSection
             "native founders replace only ordinary candidates, never a pack unique or another founder");
     }
 
-    // Stands in for the game's recruitment panel and its reroll button. Only the button state lives here;
-    // every decision comes from the real UniqueCandidateRerollState, which the panel patches drive.
     sealed class FakeRerollPanel : IUniqueRerollPanel, IUniqueRerollSurface
     {
         string conflictText = string.Empty;
@@ -306,12 +303,8 @@ internal static class UniqueCandidatesSection
 
         public void Warn(string message) { }
 
-        // The prefix that runs before every native state change of the panel.
         internal void NativeStateChange() => Rule?.BeforeNativeStateChange();
 
-        // The postfix after SetUnitData, SetRestrictions, SetGenerationFailed or RefreshLanguage: the panel
-        // reports the native lock and failure flags, then the rule reconciles. A different policy is a
-        // different candidate in the pooled panel.
         internal UniqueCandidateRerollAction Reconcile(UniqueCandidateLockPolicy policy, bool profileLocked,
             bool primaryTraitsLocked, bool generationFailed = false, string conflictText = "")
         {

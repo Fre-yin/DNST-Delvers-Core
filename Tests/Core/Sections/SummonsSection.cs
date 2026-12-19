@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The summons' owners (DelversSummons, SummonOwnerRules): one way from a summon to its owner and back, for the players and the
-// bandits alike; and the side a Core owner's summon takes (SummonSideRules).
 internal static class SummonsSection
 {
     internal static void Run()
@@ -15,7 +13,6 @@ internal static class SummonsSection
         Tint();
     }
 
-    // DelversSummons.SummonsOf's order and owner match (SummonOwnerRules), the one way for players and bandits.
     static void Owners()
     {
         var order = new SummonOwnerRules();
@@ -36,7 +33,6 @@ internal static class SummonsSection
         Check(order.Count == 0 && order.Sort(new[] { "z", "y" })[0] == "z", "summon owners: the order starts afresh with the campaign");
     }
 
-    // A Core owner's summon takes its side (SummonSideRules), and the probe's entry for the tests.
     static void Side()
     {
         Check(SummonSideRules.Applies(true, "UNIT_Bubbleling") && !SummonSideRules.Applies(false, "UNIT_Bubbleling")
@@ -52,7 +48,6 @@ internal static class SummonsSection
             "summon side: the log line and the probe's entry");
     }
 
-    // The seed upgrades keep to their side (SeedUpgradeRules): no party member grows a bandit's seed, no bandit a party seed.
     static void SeedUpgrade()
     {
         Check(SeedUpgradeRules.Allows(true, true) && SeedUpgradeRules.Allows(false, false)
@@ -65,7 +60,6 @@ internal static class SummonsSection
             "seed upgrade: the log line of a refusal");
     }
 
-    // The map's summon cap per side (SummonLimit): a bandit's bubbleling and the party's do not count together.
     static void Limit()
     {
         Check(SummonSideRules.CountsTogether(true, true) && SummonSideRules.CountsTogether(false, false)
@@ -77,7 +71,6 @@ internal static class SummonsSection
             "summon limit: the log line");
     }
 
-    // A water mage's bubblelings attack the mage's target (SummonFollowRules): a bandit's always, a party mage's with the option.
     static void Follow()
     {
         Check(SummonFollowRules.Follows(true, false, false, true) && SummonFollowRules.Follows(false, true, true, true)
@@ -97,7 +90,6 @@ internal static class SummonsSection
             "summon follow: a forced target of the player's is never overwritten nor cleared");
     }
 
-    // A bandit's bubbleling in the bandits' orange (BanditTintRules.SummonPixel): its blue turns, grey, white, green and clear stay.
     static void Tint()
     {
         var hue = BanditTintRules.DefaultHue;

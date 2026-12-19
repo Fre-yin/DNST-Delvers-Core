@@ -5,23 +5,12 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The fixed selection of the formation window. Each of the book's sets shows its own rows, whoever is selected
-// or on the map: the add button opens the choice of every living character with where it is and of the summon kinds of the set's
-// summoners, a right click on a row takes it out, a summoner with its summon places. A member who is not on the shown map stays in the list and the grid, faded, its
-// place kept; the group AI passes over it, and while the leader is away the top member there is the middle (TacticalFormationBook.
-// Apply). A member who died falls out of the shown set, as the book drops it on saving. Each summon place (summoner, kind, number;
-// TacticalFormationSummons) is a row of its own with the summon's sprite from the game as a still picture and its number; a place
-// whose summon is not alive now is faded. A member down at near-death stays faded on its place, reserved, and takes it again once
-// rescued; a member who died falls out. A set without rows starts with the group the window opened for.
 internal static partial class TacticalFormationWindow
 {
-    // The choice of what to add shows tiles, two in a line, the picture above the name.
     private const float TileWidth = 132f, TileHeight = 88f, TileGap = 6f, TileIcon = 36f;
     private const int MaxTileLines = 3;
-    // The add choice's width while it is built: AddWidth, wider by the bar when the tiles scroll.
     private static float addWidth = AddWidth;
     private const float AddWidth = 2f * TileWidth + 3f * TileGap, AddHeight = 34f, AddIcon = 28f;
-    // A member away or a summon place without its summon: the picture faded.
     private static readonly Color AwayTint = new(1f, 1f, 1f, 0.4f);
     private static readonly Color AwayText = new(0.8f, 0.75f, 0.72f, 0.55f);
 
@@ -29,15 +18,12 @@ internal static partial class TacticalFormationWindow
     private static readonly Dictionary<Guid, UnitEntity> liveSummons = new();
     private static readonly Dictionary<Guid, MapType> awayAt = new();
     private static readonly HashSet<Guid> down = new();
-    // The casts of every member seen while the window is open, so a set's page keeps those edited on another.
     private static readonly Dictionary<Guid, string[]> castsSeen = new();
-    // A kind's picture and name for the session, from a living summon; a place without one shows them.
     private static readonly Dictionary<string, Sprite> kindFaces = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> kindNames = new(StringComparer.Ordinal);
     private static readonly List<TMP_Text> cellNumbers = new();
     private static GameObject adder;
 
-    // Summoning skills the catalogue lacks, each named once per session (TacticalFormationSummonCatalog).
     private static readonly HashSet<string> unknownSummonSkills = new(StringComparer.Ordinal);
 
     private static void ClearSelection()
@@ -58,9 +44,6 @@ internal static partial class TacticalFormationWindow
         unknownSummonSkills.Clear();
     }
 
-    // ---- the grid of a set ----
-
-    // The grid of a set: its rows where it has some, the members who died left out; else the group the window opened for.
     private static TacticalFormationGrid GridFor(int index)
     {
         summonPlaces.Clear();
@@ -84,8 +67,6 @@ internal static partial class TacticalFormationWindow
         var ids = new List<Guid>();
         foreach (var summon in set.Summons)
         {
-            // A place whose summoner is no member of the set (left from before a summoner took its places along, RemoveRow) is not taken,
-            // and so leaves the saved set with the next close of the window (StorePage).
             if (!members.Contains(summon.Summoner)) continue;
             summonPlaces[summon.Id] = summon;
             saved.Add(new TacticalFormationRules.Slot(summon.Id, summon.X, summon.Y));
@@ -94,8 +75,6 @@ internal static partial class TacticalFormationWindow
         return TacticalFormationGrid.Create(members, set.Leader, saved, Casts(members), ids, set.Roles);
     }
 
-    // The set without the members who died (a dead leader hands the crown to the next member, TacticalFormationBook.Drop); null
-    // when nobody is left. A member no loaded map holds counts as living, away.
     private static TacticalFormationBook.Set Living(TacticalFormationBook.Set set)
     {
         if (set == null) return null;
@@ -105,7 +84,6 @@ internal static partial class TacticalFormationWindow
         return copy.Sets[0];
     }
 
-    // A member's unit for its picture and name, wherever it is; away when not on the shown map.
     private static void Note(Guid member)
     {
         var (unit, map, here, _) = TacticalFormation.Locate(member);
@@ -123,7 +101,6 @@ internal static partial class TacticalFormationWindow
         return result;
     }
 
-    // The shown grid's casts kept before it is left.
     private static void KeepCasts()
     {
         if (grid == null) return;
@@ -131,7 +108,6 @@ internal static partial class TacticalFormationWindow
         foreach (var unit in grid.Members) castsSeen[unit] = casts.TryGetValue(unit, out var keys) ? keys : new string[TacticalFormationGrid.CastSlots];
     }
 
-    // The grid's summon places with their cells, for the book.
     private static List<TacticalFormationSummons.Place> SummonPlacesOf(TacticalFormationGrid shown)
     {
         var result = new List<TacticalFormationSummons.Place>();
@@ -140,8 +116,6 @@ internal static partial class TacticalFormationWindow
                 result.Add(new TacticalFormationSummons.Place(place.Summoner, place.Kind, place.Number, slot.X, slot.Y));
         return result;
     }
-
-    // ---- what a row or cell shows ----
 
     private static bool IsAway(Guid unit) => summonPlaces.ContainsKey(unit) ? !liveSummons.ContainsKey(unit) : awayAt.ContainsKey(unit) || down.Contains(unit);
 
@@ -153,7 +127,6 @@ internal static partial class TacticalFormationWindow
     private static string RowName(Guid unit)
         => summonPlaces.TryGetValue(unit, out var place) ? KindName(place.Kind) + " " + place.Number : NameOf(unit);
 
-    // The line below a row's name: where an absent member is, who summoned a summon.
     private static string RowNote(Guid unit)
     {
         if (summonPlaces.TryGetValue(unit, out var place))
@@ -163,8 +136,6 @@ internal static partial class TacticalFormationWindow
         return MenuText.Pick(TacticalFormationText.Away) + ": " + MenuText.Pick(map == MapType.Dungeon ? TacticalFormationText.InDungeon : TacticalFormationText.InVillage);
     }
 
-    // A kind's still picture: the sprite the game draws a living summon of it with (the summon's sprite, no
-    // portrait of its own), seen this session; else the summoning skill's icon, else none (the row keeps its name).
     private static Sprite KindFace(string kind)
     {
         if (kindFaces.TryGetValue(kind, out var face) && face != null) return face;
@@ -172,8 +143,6 @@ internal static partial class TacticalFormationWindow
         return skill != null ? SkillIcon(skill) : null;
     }
 
-    // A kind's name: a living summon's, seen this session; before that the game's text for the unit key, when it has one under
-    // the usual keys; else the key without its "UNIT_".
     private static string KindName(string kind)
     {
         if (kindNames.TryGetValue(kind, out var name)) return name;
@@ -184,14 +153,10 @@ internal static partial class TacticalFormationWindow
                 foreach (var key in new[] { "TEXTKEY_" + kind + "_NAME", "TEXTKEY_" + kind })
                     if (table.TryGetValue(key, out var text) && !string.IsNullOrWhiteSpace(text)) return text;
         }
-        catch (Exception) { /* The key below is still a name. */ }
+        catch (Exception) {  }
         return kind.StartsWith("UNIT_", StringComparison.Ordinal) ? kind.Substring(5) : kind;
     }
 
-    // A living summon's sprite and name for its kind: the sprite of its graphic's own renderer (the body), else the largest sprite its
-    // object draws. The largest one was a small blue mark; CORE_TACTICAL_SUMMON_FACE names the
-    // renderers once per kind, so the choice can be checked. A frame of the summoning (Unit_Bubbleling_Summon_*, right after the
-    // cast, the creature barely visible) is never kept; the skill's icon stands in until the creature is seen (KindFace).
     private static readonly HashSet<string> faceLogged = new(StringComparer.Ordinal);
 
     private static bool IsSummoningFrame(Sprite sprite) => sprite != null && sprite.name.IndexOf("_Summon", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -223,8 +188,6 @@ internal static partial class TacticalFormationWindow
             }
             if (faceLogged.Add(kind + (IsSummoningFrame(best) ? "" : "|kept")))
                 DelversHost.Info($"CORE_TACTICAL_SUMMON_FACE kind={kind} own={(own != null ? own.name + ":" + (own.sprite != null ? own.sprite.name : "-") : "-")} picked={(best != null ? best.name : "-")} renderers={string.Join(",", seen)}");
-            // A frame of the summoning is never kept: cut, the first one is a few pixels of light (Unit_Bubbleling_Summon_0, 2x2,
-            // P08e run on f23e488). The kind keeps its skill's icon until a later look sees the creature itself.
             if (best != null && !IsSummoningFrame(best)) kindFaces[kind] = Cropped(best);
         }
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_SUMMON_FACE_FAILED: " + ex.Message); }
@@ -280,7 +243,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // The small number at a summon's picture in a grid cell.
     private static TMP_Text NumberBadge(Transform parent)
     {
         var clone = DelversMenuWindow.Clone(uiParts.BodyText, parent, "Number");
@@ -306,10 +268,6 @@ internal static partial class TacticalFormationWindow
 
     private static string NumberText(Guid unit) => summonPlaces.TryGetValue(unit, out var place) ? place.Number.ToString() : "";
 
-    // ---- adding and taking out ----
-
-    // A character added to the shown set: a member wherever it is (away when not on the shown map), with its saved casts
-    // (a member taken out and added again had lost them).
     internal static bool AddMember(Guid member)
     {
         if (grid == null || !grid.Add(member)) return false;
@@ -322,7 +280,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // A summon place added for a summoner of the set and a kind, with the lowest number the set's places of both leave free.
     internal static bool AddSummon(Guid summoner, string kind)
     {
         if (grid == null || string.IsNullOrEmpty(kind) || !grid.Members.Contains(summoner)) return false;
@@ -339,7 +296,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // A row taken out (a right click); the crown passes to the next member.
     internal static bool RemoveRow(Guid unit)
     {
         if (grid != null && grid.Members.Contains(unit))
@@ -348,8 +304,6 @@ internal static partial class TacticalFormationWindow
         if (grid == null || !grid.Remove(unit)) return false;
         summonPlaces.Remove(unit);
         liveSummons.Remove(unit);
-        // A summoner taken out takes its summon places along; they would stay as rows no summon ever fills, and their numbers
-        // would count for the next places (NextNumber).
         if (member)
             foreach (var place in TacticalFormationSummons.GoWith(new List<TacticalFormationSummons.Place>(summonPlaces.Values), unit, grid.Members.Count > 0))
             {
@@ -363,9 +317,6 @@ internal static partial class TacticalFormationWindow
         return true;
     }
 
-    // What the add button offers: the living characters not in the set with where they are, then the summon kinds of the set's summoners
-    // (from their living summons, the set's places and their summoning skills), each as "kind|summoner", while the summoner may
-    // have another place of that kind.
     internal static List<(string Key, Sprite Face, string Name, string Note)> Candidates()
     {
         var result = new List<(string, Sprite, string, string)>();
@@ -386,8 +337,6 @@ internal static partial class TacticalFormationWindow
         }
         foreach (var place in summonPlaces.Values)
             if (grid.Members.Contains(place.Summoner) && !kinds.Contains((place.Summoner, place.Kind))) kinds.Add((place.Summoner, place.Kind));
-        // The kinds a member can summon by its learned skills, also before one lives (P08e of the 0.5.2 hand test): a place
-        // planned so stays faded until its summon comes and takes it by number (TacticalFormation.SummonsOf).
         foreach (var member in grid.Members)
             foreach (var kind in SummonKindsOf(member))
                 if (!kinds.Contains((member, kind))) kinds.Add((member, kind));
@@ -401,7 +350,6 @@ internal static partial class TacticalFormationWindow
         return result;
     }
 
-    // The summon kinds of a member's learned skills; a summoning skill the catalogue lacks is named once.
     private static List<string> SummonKindsOf(Guid member)
     {
         try
@@ -419,7 +367,6 @@ internal static partial class TacticalFormationWindow
         }
     }
 
-    // A candidate's key from Candidates added.
     internal static bool AddCandidate(string key)
     {
         if (string.IsNullOrEmpty(key)) return false;
@@ -428,8 +375,6 @@ internal static partial class TacticalFormationWindow
         return Guid.TryParse(key.Substring(bar + 1), out var summoner) && AddSummon(summoner, key.Substring(0, bar));
     }
 
-    // The choice behind the add button, tiles below the free row like the casts' choice below its place, above it when it would run
-    // past the content box (KeepInside).
     private static void OpenAdder(RectTransform rowRect)
     {
         ClosePicker();
@@ -456,15 +401,10 @@ internal static partial class TacticalFormationWindow
         var rect = adder.GetComponent<RectTransform>();
         rect.pivot = new Vector2(0f, 1f);
         rect.position = rowRect.position;
-        // Right below the free row with the add button, its left edge on the list's left edge, as the game's dropdowns hang below
-        // what opens them (the author's hand test, it hung at the row's right over the grid); never into the grid (KeepInside).
         rect.anchoredPosition += new Vector2(-RowWidth * 0.5f, -EntryHeight * 0.5f) * ScaleLikeWindow(rect);
 
         var lines = (candidates.Count + 1) / 2;
         var tilesHeight = lines * TileHeight + Math.Max(0, lines - 1) * TileGap + 2f * TileGap;
-        // More tiles than MaxTileLines lines scroll inside the choice, so it stays within the content box (KeepInside): half a line more
-        // shows that more follow, and a copy of the options window's scroll bar stands at the right; the title, the hint and the end
-        // line are then as wide as the tiles with the bar.
         var shownHeight = Math.Min(tilesHeight, (MaxTileLines + 0.5f) * (TileHeight + TileGap) + TileGap);
         var barWidth = 0f;
         if (tilesHeight > shownHeight && listBar != null)
@@ -491,7 +431,6 @@ internal static partial class TacticalFormationWindow
             tilesScroll.viewport = view.GetComponent<RectTransform>();
             tilesParent = view.transform;
         }
-        // Without anyone to add only the title and the hint show, no empty dark band between them.
         var tiles = new GameObject("Tiles", Il2CppType.Of<RectTransform>());
         tiles.transform.SetParent(tilesParent, false);
         if (tilesScroll == null) AddChoiceGround(tiles);
@@ -503,7 +442,6 @@ internal static partial class TacticalFormationWindow
         tileGrid.padding = new RectOffset((int)TileGap, (int)TileGap, (int)TileGap, (int)TileGap);
         tileGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         tileGrid.constraintCount = 2;
-        // A single tile in the middle, not docked at the left with empty room beside it (the author's hand test).
         tileGrid.childAlignment = TextAnchor.UpperCenter;
         if (tilesScroll == null) Fixed(tiles, AddWidth, tilesHeight);
         else
@@ -531,20 +469,15 @@ internal static partial class TacticalFormationWindow
         foreach (var (key, face, name, note) in candidates) AddTile(tiles.transform, face, name, note, () => AddCandidate(key));
         AddLine(null, "<size=80%><i>" + MenuText.Pick(TacticalFormationText.RemoveHint) + "</i></size>", AwayText, null);
         AddChoiceEnd(adder.transform, addWidth);
-        // A solid ground behind the whole choice, inside the lines' margins: opened above its row it lies over the list, and the
-        // rows shone through its title line (P08e run on f23e488).
         AddChoiceGround(adder);
         var ground = adder.transform.Find("Ground");
         ground.GetComponent<Image>().color = new Color(TilesGround.r, TilesGround.g, TilesGround.b, 1f);
-        // It ends above the end piece, which draws the choice's bottom edge itself.
         if (uiParts?.DropdownEnd != null) ground.GetComponent<RectTransform>().offsetMin = new Vector2(ChoiceSide, 4f);
         adder.transform.SetAsLastSibling();
         KeepInside(adder.GetComponent<RectTransform>(), rowRect, true);
         DelversHost.Info($"CORE_TACTICAL_ADD_OFFERED candidates={candidates.Count} rows={grid.Count}");
     }
 
-    // One tile of the choice: the options window's list row as its ground, the picture at its top, the name below and where the
-    // character is or who summons it smaller under that.
     private static void AddTile(Transform parent, Sprite face, string name, string note, Action pick)
     {
         GameObject tile;
@@ -583,8 +516,6 @@ internal static partial class TacticalFormationWindow
         tile.SetActive(true);
     }
 
-    // One line of the choice: the options window's list row with a picture at its left and the text beside it; a line without an
-    // action is a title or a hint.
     private static void AddLine(Sprite face, string text, Color color, Action pick)
     {
         GameObject line;
@@ -630,8 +561,6 @@ internal static partial class TacticalFormationWindow
         adder = pickerBlocker = null;
     }
 
-    // A click on a list row: the left button on the free row (beside its add button) opens the choice, the right button on a filled
-    // row takes it out.
     private static void ClickRow(int index, PointerEventData pointer, RectTransform rowRect)
     {
         if (grid == null || pointer == null) return;
@@ -643,7 +572,6 @@ internal static partial class TacticalFormationWindow
         if (pointer.button == PointerEventData.InputButton.Left && index >= grid.Count) OpenAdder(rowRect);
     }
 
-    // The unit or summon place of a list row: each member with its summon places below it (TacticalFormationListOrder).
     private static Guid? RowUnit(int index)
     {
         var shownRows = ListOrder();
@@ -659,7 +587,7 @@ internal static partial class TacticalFormationWindow
             var table = DataSheetManager.Instance?._text?._textTable;
             if (table != null && key != null && table.TryGetValue(key, out var name) && !string.IsNullOrWhiteSpace(name)) return name;
         }
-        catch (Exception) { /* The key below is still a name. */ }
+        catch (Exception) {  }
         return string.IsNullOrWhiteSpace(key) ? "?" : key;
     }
 }

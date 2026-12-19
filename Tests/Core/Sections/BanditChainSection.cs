@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The guard's chain pull and offensive pull.
 internal static class BanditChainSection
 {
     internal static void Run()
@@ -12,8 +11,6 @@ internal static class BanditChainSection
 
     static void ChainPull()
     {
-        // The guard's chain pull is a copy under its own key with its own icon; a
-        // saved guard with the game's key gets the copy after loading, the boss never; the key never reaches the game's save.
         Check(BanditChainRules.GameKey == "SKILL_ChainGrap" && BanditChainRules.SkillKey == "SKILL_DelversCoreBanditChainGrap"
                 && BanditChainRules.IconFile == "Banditen_Kettenzug_32x32.png"
                 && BanditChainRules.NameKey(BanditChainRules.SkillKey) == "TEXTKEY_SKILL_DelversCoreBanditChainGrap_NAME"
@@ -37,8 +34,6 @@ internal static class BanditChainSection
 
     static void OffensivePull()
     {
-        // The guard's offensive pull on a water, nature or fire mage or a bow user, the most damage first,
-        // when the herbalist is left alone for 6 s; then wait for the root, stun, Hammering; the archer focuses 4 s.
         Check(BanditOffensiveRules.ClassOf(107) == "bow" && BanditOffensiveRules.ClassOf(108) == "fire" && BanditOffensiveRules.ClassOf(109) == "water"
                 && BanditOffensiveRules.ClassOf(110) == "nature" && BanditOffensiveRules.ClassOf(106) == "spear" && BanditOffensiveRules.ClassOf(101) == "sword"
                 && BanditOffensiveRules.ClassOf(102) == "greatsword" && BanditOffensiveRules.ClassOf(103) == null && BanditOffensiveRules.ClassOf(104) == null

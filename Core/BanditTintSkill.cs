@@ -15,23 +15,11 @@ using IFXRequest = Il2CppRefactor.FX.IFXRequest;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bandits' skill effects in orange, one way for every skill. Many effects hang under VFXPoolRoot without an owner (Arrow
-// Rain 84/85, Cling Vines Area 131: SetVFXOwner never
-// comes), so neither owner nor hierarchy says whose they are. Every effect of a skill or an affecter is made from an
-// FXRequestData of its FX class with the execution's context (FXRequestData.ToRequest(inMapData, ExecutionContext)) or the
-// affecter's apply data (ToRequest(inMapData, IApplyData)); a CreateVFX request carries the effect's Guid. So the caster is
-// read there, once for all skills: a Core unit, a summon of one (BanditTint.IsBanditSummon) or a bandit building that casts
-// itself, as the blooms do (BanditTint.IsBanditBuildingSeen), marks the Guid, and BanditTint
-// recolours the effect when the game creates it (VFXView.CreateVFX, BanditTint.OnVfx), the way BanditTintSource does for the
-// seeds. A player's effects are never marked, nor an affecter's look on a unit of the players' side (a bandit's bleeding on a
-// party member keeps the game's colours; it had once been drawn orange). No list of the map is read here.
 internal static class BanditTintSkill
 {
     private const int Cap = 512;
     private static readonly Dictionary<string, string> effects = new(StringComparer.Ordinal);
-    // One line per caster and effect id (a line per effect used the cap up before the later skills).
     private static readonly HashSet<string> logged = new(StringComparer.Ordinal);
-    // How many effects each caster had marked, for the toolkit (SkillTintCountForTest).
     private static readonly Dictionary<string, int> counts = new(StringComparer.OrdinalIgnoreCase);
 
     internal static void Reset()
@@ -43,7 +31,6 @@ internal static class BanditTintSkill
 
     internal static int CountOf(string caster) => caster != null && counts.TryGetValue(caster, out var n) ? n : 0;
 
-    // A request the game made from an FX step; marked when it creates an effect and the caster is a bandit's.
     internal static void OnRequest(IFXRequest request, IEntity caster)
     {
         if (request == null || caster == null || !IsBandit(caster)) return;
@@ -58,7 +45,6 @@ internal static class BanditTintSkill
             DelversHost.Info(BanditTintRules.SkillLine((int)create.VFX, fx, caster.Guid.ToString(), SafeKey(caster)));
     }
 
-    // The bandit whose skill made this effect, taken once (BanditTint.OnVfx), or null.
     internal static string Take(string fx)
     {
         if (fx == null || effects.Count == 0 || !effects.TryGetValue(fx, out var caster)) return null;

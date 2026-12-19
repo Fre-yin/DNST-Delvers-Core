@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Furnishing the camp after the arrival, the pure part (BanditCampFurnishRules): the file's origin on the map, the wagon and
-// its loot, the log lines.
 internal static class BanditCampFurnishSection
 {
     internal static void Run()
@@ -23,7 +21,7 @@ internal static class BanditCampFurnishSection
         Check(loot.Length == 6 && loot.Select(entry => entry.Key).Distinct().Count() == 6 && loot.All(entry => entry.Amount >= 1)
                 && loot.Any(entry => entry.Key == LifebloomBookRules.ItemKey && entry.Amount == 1)
                 && loot.All(entry => entry.Key != "ITEM_CogWheel" && entry.Key != "ITEM_TechBook"),
-            "camp furnish: the wagon drops Fre-yin's loot, one Lifebloom book, no cogwheel and none of the wagon's own loot");
+            "camp furnish: the wagon drops the camp's own loot, one Lifebloom book, no cogwheel and none of the wagon's own loot");
         Check(loot.Sum(entry => entry.Amount) == 20, "camp furnish: the wagon's loot is 6 cloth, 3 heavy cloth, 4 leather, 3 crystal, 3 coins and the book");
         Check(BanditCampFurnishRules.IsWagon("BUILDING_SupportWagonHard") && !BanditCampFurnishRules.IsWagon("BUILDING_WagonScraps1")
                 && !BanditCampFurnishRules.IsWagon(null),

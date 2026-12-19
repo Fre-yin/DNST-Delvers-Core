@@ -4,13 +4,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Apocalypse takes the pause away. On a combat Apocalypse campaign the
-// player's pause (Space, the HUD button, '[' down from normal speed) is refused and toggles a
-// slow motion instead: half speed, fed by up to 5 seconds that refill at 1 second per 4 seconds
-// while the game runs. Values are a first step, to be tuned later. System pauses (loading, map
-// changes, event windows, popups) stay: they use AbsolutePause or their own pause reasons.
-// The Delvers menu can switch the rule off, and outside Apocalypse switch it on as an option of its own
-// (ApocalypseRules).
 internal static class ApocalypseTime
 {
     internal const float MaxCharge = 5f;
@@ -47,12 +40,10 @@ internal static class ApocalypseTime
             if (!Applies) return false;
             // Locked (loading, a time-locked popup): the game refuses on its own.
             if (instance._gameSpeedLockCount > 0) return false;
-            // The player's pause is already set: this request lifts it, which stays allowed.
             var reasons = instance._pauseReasons;
             if (reasons != null && reasons.ContainsKey(GamePauseReason.User)) return false;
             setting = instance;
             Toggle();
-            // The first refused pause explains itself once (FirstHints).
             FirstHints.Request(FirstHintText.NoPause);
             return true;
         }
@@ -98,9 +89,6 @@ internal static class ApocalypseTime
         }
     }
 
-    // For tests (DelversCoreRuntime.ApocalypseSlowForTest), only while the rule applies: "press" sends the
-    // game's own pause request (the player's way: refused and turned into slow motion or a denial),
-    // "charge=<seconds>" sets the charge (it refills from there), "status" only reads.
     internal static string TestCommand(string command)
     {
         if (!Applies) return "error=rule-off";
@@ -125,7 +113,6 @@ internal static class ApocalypseTime
             Slow ? "true" : "false", Charge, ApocalypseSlowDisplay.ModeText);
     }
 
-    // Animators, effects and tilemaps read the multiplier again on this view message.
     private static void RefreshViews()
     {
         var flow = UnityEngine.Object.FindObjectOfType<MainFlow>();
@@ -134,7 +121,6 @@ internal static class ApocalypseTime
             new ViewIntData(UpdateType.OnGameSpeedChange, (int)current).Cast<IViewUpdateData>());
     }
 
-    // Runs only while slowing or refilling; at full charge it ends, so normal play costs nothing.
     private static IEnumerator Run()
     {
         try

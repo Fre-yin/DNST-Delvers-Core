@@ -1,7 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The notice when Core stays off because the game was started without Steam (SteamGuard; the author's wording): the
-// game's dialog once in the title, and the short line on Core's page of the Delvers menu.
 internal static class SteamGuardText
 {
     internal const string NoticeKey = "TEXTKEY_DelversCore_SteamOffNotice";
@@ -30,7 +28,6 @@ internal static class SteamGuardText
         "Delvers está desactivado: el juego se inició sin Steam.",
         "O Delvers está desativado: o jogo foi iniciado sem a Steam.");
 
-    // The menu line for the check of the languages (CoreTextRows.Sources); the notice is a registered row.
     internal static IEnumerable<(string Key, UniqueCandidateTranslations Text)> All => new[]
     {
         (nameof(SteamGuardText) + "." + nameof(MenuLine), MenuLine),

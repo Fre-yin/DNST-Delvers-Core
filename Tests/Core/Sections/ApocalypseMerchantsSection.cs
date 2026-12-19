@@ -1,14 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Merchants in Apocalypse management.
 internal static class ApocalypseMerchantsSection
 {
     internal static void Run()
     {
-        // Merchants in Apocalypse management: about 40 % fewer goods, 60 % rounded
-        // down, never below one; taken from the last new slot first, and a slot may empty, so every item
-        // ends at exactly Reduced(total).
         Check(ApocalypseMerchantRules.Reduced(45) == 27 && ApocalypseMerchantRules.Reduced(120) == 72
                 && ApocalypseMerchantRules.Reduced(10) == 6 && ApocalypseMerchantRules.Reduced(4) == 2
                 && ApocalypseMerchantRules.Reduced(3) == 1 && ApocalypseMerchantRules.Reduced(2) == 1

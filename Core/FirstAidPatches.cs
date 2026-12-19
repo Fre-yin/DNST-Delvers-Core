@@ -5,7 +5,7 @@ namespace DungeonSettlersDelvers.Core;
 
 // The game's hooks of First Aid (FirstAid). Arguments bound by name.
 
-// The research First Aid shows the game's icon of basic alchemy, chosen on purpose.
+// The research First Aid shows the game's icon of basic alchemy.
 [HarmonyPatch(typeof(ResourceLoader), nameof(ResourceLoader.LoadResearchIcon))]
 internal static class FirstAidIconPatch
 {

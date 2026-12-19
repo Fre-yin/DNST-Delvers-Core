@@ -2,14 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The Shift twin of the item quick slot key (Shift twin of the quick slot key at runtime). The game's key
-// dispatcher gives a key pressed down the modifier held with it (KeyInputDispatcher.AddKeyInputToInputStream) and the key setting
-// looks up exactly that combination (KeySetting.GetInputTypes over _inputsByKeyInput); the quick slot is bound without a
-// modifier (Q by default), so Shift with it found nothing and Core's bandage on another unit (BandageOnOther) never got the press.
-// After every rebuild of that runtime index Core adds, for each key bound to an item quick slot without a modifier, the same key
-// with Shift for those item slots only; the player's own binding is followed, a combination the player has bound stays theirs,
-// and the saved settings are never touched. The slots: the game's UseItemQuickSlot_1 and the Extended Hotbar's two extra item
-// slots (its KeyInputType 12100 + slot, Extended Hotbar 1.0.2). No game types here; ShiftTwin applies it.
 internal static class ShiftTwinRules
 {
     internal const int NoModifier = 0;
@@ -19,7 +11,6 @@ internal static class ShiftTwinRules
     internal static readonly int[] HotbarExtraItemSlots = { 12101, 12102 };
     internal const int LogCap = 20;
 
-    // One entry of the runtime index: a key, pressed down or held, its modifier and the input types bound to it.
     internal readonly struct Entry
     {
         internal Entry(int key, bool down, int modifier, int[] types)
@@ -36,8 +27,6 @@ internal static class ShiftTwinRules
         internal int[] Types { get; }
     }
 
-    // The twins to add: for each key without a modifier bound to item slots, the same key with each Shift key, bound to those
-    // item slots only, unless that combination stands in the index already (the player's own) or the key is a Shift key itself.
     internal static List<Entry> Plan(IReadOnlyList<Entry> index, ICollection<int> itemSlots)
     {
         var twins = new List<Entry>();

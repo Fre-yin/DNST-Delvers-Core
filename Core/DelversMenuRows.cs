@@ -41,8 +41,6 @@ public static class DelversMenuRows
         => Row("button", ("label", label), ("caption", caption), ("click", click), ("enabled", enabled),
             ("danger", danger), ("visible", visible));
 
-    // Toggles side by side in one row, for short labels such as names (the founders, to spare scrolling).
-    // Core's own for now, not part of the API: each item is a Toggle row, two to DelversMenuRow.MostToggles of them.
     internal static IReadOnlyDictionary<string, object> Toggles(IReadOnlyList<IReadOnlyDictionary<string, object>> toggles,
         Func<bool> visible = null)
         => Row("toggles", ("items", toggles), ("visible", visible));
@@ -56,8 +54,6 @@ public static class DelversMenuRows
     }
 }
 
-// A row as the menu draws it. Parse reads the dictionary once when the page is opened and
-// names what is missing, so a faulty row of one mod is skipped and reported, not drawn wrong.
 internal sealed class DelversMenuRow
 {
     internal string Kind;
@@ -135,7 +131,6 @@ internal sealed class DelversMenuRow
         return error == null ? row : null;
     }
 
-    // The items of a toggles row: two to MostToggles, each a valid toggle.
     private static IReadOnlyList<DelversMenuRow> TogglesOf(IReadOnlyDictionary<string, object> values, out string error)
     {
         error = null;

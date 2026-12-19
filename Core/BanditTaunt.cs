@@ -2,20 +2,14 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, taunts and the per-tick watch: bandits known from their decisions are looked at every game tick
-// (OnGameTick); the taunt starts and ends on time, the healer's share is sampled for breaking free.
 internal static partial class GroupAiBandits
 {
-    // Taunt (GroupAiRules.LookAtTaunt): per bandit its taunt, the healer's recent health shares (game
-    // seconds), the settings read at the campaign's start, and how many taunts the bandits heeded.
-    // Bandits known from their decisions are looked at every game tick (OnGameTick).
     private sealed class Watch
     {
         internal UnitEntity Unit;
         internal Kit Kit;
         internal UnitEntity Healer;
         internal string HealerGuid;
-        // The bandit's focus at its last decision, taunter included (Build); the per-tick net turns there first.
         internal string FocusGuid;
     }
 
@@ -33,8 +27,6 @@ internal static partial class GroupAiBandits
     private static double tauntBreakBelow = GroupAiRules.TauntBreakBelowDefault;
     private static int taunted;
 
-    // The healer's health share over the last game seconds, for the hard drop
-    // (GroupAiRules.HealerDropReason); at most one sample per game tick.
     private static void NoteHealerShare(string healer, float share, double now)
     {
         if (!healerShares.TryGetValue(healer, out var shares)) healerShares[healer] = shares = new List<(float At, float Share)>();
@@ -44,20 +36,15 @@ internal static partial class GroupAiBandits
         else shares.Add((at, share));
     }
 
-    // below, loss or null (GroupAiRules.HealerDropReason).
-    // breakDrop: the taunted bandit's own loss threshold (a weak bandit's, WeakBanditRules), else the setting.
     private static string HealerDrop(string healer, float share, double now, double? breakDrop = null)
     {
         if (healer == null || !healerShares.TryGetValue(healer, out var shares)) return null;
         return GroupAiRules.HealerDropReason(shares, (float)now, GroupAiRules.TauntBreakWindowSeconds, breakDrop ?? tauntBreakDrop, tauntBreakBelow, share);
     }
 
-    // How long and how firmly a bandit heeds a player's taunt: a weak bandit's own values (WeakBanditRules), else the settings.
     private static (double Factor, double? BreakDrop) TauntOf(UnitEntity unit)
         => unit != null && CoreUnitRules.TryGet(unit.Key, out var d) && d.TauntFactor is double f ? (f, d.TauntBreakDrop) : (tauntFactor, null);
 
-    // (two of three counter taunts ended in their first tick): whether a taunt on this bandit
-    // would end at once because its healer fell hard (healer_drop); the bandits' rule itself stays.
     internal static bool TauntWouldBreak(UnitEntity bandit)
     {
         if (bandit == null || !watched.TryGetValue(bandit.Guid.ToString(), out var w) || w.Kit == Kit.Healer) return false;
@@ -65,10 +52,6 @@ internal static partial class GroupAiBandits
         return HealerDrop(w.HealerGuid, GroupAiSituation.ShareOf(w.Healer), Tick() / WoundRules.TicksPerSecond, TauntOf(bandit).BreakDrop) != null;
     }
 
-    // (under Darius' taunt the guard pulled Pamela 0.85 s later; the pull was decided before
-    // the taunt and its cast was already running): when a foreign taunt starts, a running action aimed at anyone but the
-    // taunter is dropped, so a taunted bandit casts nothing at another unit (as archer-ankle and the cone checks).
-    // The chain's own-pull note goes with it. CORE_AI_BANDIT_TAUNT_CANCEL.
     private static void CancelForeignAction(string guid, UnitEntity unit, CombatInfoComponent info, string taunter)
     {
         var aim = info?.GetCombatBehaviour()?.TargetEntity?.Guid.ToString();
@@ -96,7 +79,6 @@ internal static partial class GroupAiBandits
     // and the healer's share is sampled. Nothing runs before a bandit has decided once.
     internal static void OnGameTick()
     {
-        // Wakes queued by a first hit or a taunt run here, outside the game's applier.
         BanditGroupWake.Flush();
         if (watched.Count == 0) return;
         var tick = Tick();
@@ -145,8 +127,6 @@ internal static partial class GroupAiBandits
             foreach (var key in gone) watched.Remove(key);
     }
 
-    // One look at a bandit's taunt (GroupAiRules.LookAtTaunt): logs its start and end and takes the
-    // game's taunt off as soon as Core's time is up. The track the bandit heeds now, else null.
     private static GroupAiRules.TauntTrack LookAtTaunt(string guid, UnitEntity unit, Kit kit, CombatInfoComponent info, string healerGuid, float healerShare, double now)
     {
         var forced = info?.GetForceAttackTarget();
@@ -157,12 +137,9 @@ internal static partial class GroupAiBandits
         var drop = kit == Kit.Healer || by == null ? null : HealerDrop(healerGuid, healerShare, now, heed.BreakDrop);
         var ownPull = ownPulls.TryGetValue(guid, out var pull) && GroupAiRules.IsOwnPull(by, pull.Target, pull.Until, now);
         var look = GroupAiRules.LookAtTaunt(track, by, now, () => NativeTauntSeconds(unit), heed.Factor, kit == Kit.Healer, drop, ownPull, forcedDowned);
-        // The end of the taunt another forced target replaced comes first.
         if (look.Replaced != null) Log(GroupAiRules.TauntEndLine(guid, look.Replaced, "replaced", null, Tick()));
         if (look.Track == null) taunts.Remove(guid);
         else taunts[guid] = look.Track;
-        // A taunt the same look ends (the healer's drop, a fallen taunter, factor 0) is never followed: it costs no running action
-        // and is not counted as heeded.
         if (look.Started && !look.Release)
         {
             taunted++;

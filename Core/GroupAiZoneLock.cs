@@ -9,18 +9,11 @@ using SetSkillMoveTarget = Il2CppRefactor.Task.SetSkillMoveTarget;
 
 namespace DungeonSettlersDelvers.Core;
 
-// ("AI lock + net"; after the dodge Core's next choice, a melee skill or Zoltraak on the knight,
-// made the game walk the party back into the phantom chain before its final blast). At the target of a party unit's skill
-// (DecideTarget): while an enemy area holds and the unit stands outside it, a target it would have to walk into the area for is
-// swapped for one in reach from its own cell, of the same side. Without one the choice stays and the line says so (SKIP
-// reason=zone); a unit that walks in after all goes out again (GroupAiZones.WatchReturns). Self skills, targets in reach and
-// units inside an area (the dodge handles them) stay as they are. The game's paths are not touched.
 internal static class GroupAiZoneLock
 {
     private const int LogCap = 400;
     private static int lines;
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
-    // Per unit: its last target choice that found nothing in reach (skill, target, end of the zone its way crosses).
     private static readonly Dictionary<string, (string Skill, string Target, float Until)> skipped = new(StringComparer.Ordinal);
     private static readonly HashSet<string> holdLogged = new(StringComparer.Ordinal);
 
@@ -35,7 +28,6 @@ internal static class GroupAiZoneLock
     internal static IEntity Retarget(IEntity owner, ActiveSkill_Base skill, IEntity target, IInMapDataSupplier inMap)
     {
         if (owner == null) return null;
-        // Every new target choice replaces the last one: only the one that found nothing stays held (ShouldHold).
         skipped.Remove(owner.Guid.ToString());
         if (GroupAiZones.AreaZones == 0 || skill == null || target == null || inMap == null) return null;
         if (target.Guid == owner.Guid) return null;
@@ -97,7 +89,6 @@ internal static class GroupAiZoneLock
         return true;
     }
 
-    // Once per unit and line: the same choice comes back at every decision.
     private static void Log(string unit, string line)
     {
         if (lastLogged.TryGetValue(unit, out var last) && last == line) return;

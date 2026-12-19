@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The Core host binding: one owner, a second host is refused.
 internal static class HostBindingSection
 {
     internal static void Run()

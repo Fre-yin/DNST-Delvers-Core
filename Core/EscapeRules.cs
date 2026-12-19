@@ -1,15 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The escape cell of Core's AI, shared by the bandits' herbalist and later
-// Frieren's pendulum. No game types, so it can be tested on its own. From the start cell every cell reachable in
-// up to maxStep steps (eight directions, walkable cells only) is weighed:
-// - distance to the nearest foe first;
-// - ways out: walkable cells one and two steps further that keep at least that distance; a dead end without any
-//   only as a last choice;
-// - the leash as a weight, not a limit: every cell beyond reach from the nearest friend costs;
-// - a path that passes within one cell of a second foe (not the nearest one at the start) is left out.
-// Surrounded (every path passes a second foe) the unsafe way out wins that passes only weak or stunned foes, never
-// standing still. On a true tie a seed per fight chooses, so the escape stays unexpected but tests repeat.
 internal static class EscapeRules
 {
     internal readonly struct Foe
@@ -46,10 +36,6 @@ internal static class EscapeRules
 
     internal static int Chebyshev(int ax, int ay, int bx, int by) => Math.Max(Math.Abs(ax - bx), Math.Abs(ay - by));
 
-    // Null only when no cell around is walkable at all.
-    // healTargets: comrades below 90 %; every one within reach of a cell adds HealTargetWeight, and the leash then
-    // runs to the lowest of them (the first) instead of the nearest friend (leash=0 while she fled into a
-    // corner, because a healthy comrade nearby set the leash to 0).
     internal const int HealTargetWeight = 150;
 
     internal static Pick Choose(int fromX, int fromY, IReadOnlyList<Foe> foes, IReadOnlyList<(int X, int Y)> friends, int reach,
@@ -70,7 +56,6 @@ internal static class EscapeRules
                 primary = i;
             }
         }
-        // Breadth first over walkable cells, with the cell each one was reached from.
         var start = (fromX, fromY);
         var depth = new Dictionary<(int, int), int> { [start] = 0 };
         var parent = new Dictionary<(int, int), (int, int)>();
@@ -120,12 +105,6 @@ internal static class EscapeRules
         return null;
     }
 
-    // A cell within reach of a target (the heal path and moving up): reachable in up to maxSteps over walkable
-    // cells, its path passing at most passFoes foes within one cell, the cell itself at least minFoeDistance from every
-    // foe. The fewest steps win, then the larger distance to the foes, then the fight's seed. Null when there is none.
-    // closer: with no such cell within maxSteps, the reachable cell nearest the target instead (same path and foe limits),
-    // when it is nearer than the start; the heal path and moving up then cover a far fight in several moves (the band
-    // fought 20 to 30 cells from the herbalist, beyond 8 steps plus her reach, and she held).
     internal static Pick Approach(int fromX, int fromY, int targetX, int targetY, int reach, IReadOnlyList<Foe> foes, int maxSteps,
         int passFoes, int minFoeDistance, Func<int, int, bool> walkable, int seed, bool closer = false)
     {
@@ -167,8 +146,6 @@ internal static class EscapeRules
         return closer ? Closer(depth, fromX, fromY, targetX, targetY, foes, minFoeDistance, seed) : null;
     }
 
-    // The reachable cell nearest the target, at least minFoeDistance from every foe and nearer than the start; the nearest
-    // wins, then the fewer steps, then the larger distance to the foes, then the fight's seed.
     private static Pick Closer(Dictionary<(int, int), int> depth, int fromX, int fromY, int targetX, int targetY, IReadOnlyList<Foe> foes,
         int minFoeDistance, int seed)
     {
@@ -203,7 +180,6 @@ internal static class EscapeRules
         }
     }
 
-    // A true tie: the fight's seed chooses (stable order first, so the same seed always picks the same cell).
     private static Pick Tie(List<Pick> ties, int seed, string mode)
     {
         ties.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
@@ -213,7 +189,6 @@ internal static class EscapeRules
         return pick;
     }
 
-    // A small integer hash, the same on every machine (unlike string.GetHashCode).
     internal static int Mix(int value)
     {
         unchecked
@@ -228,7 +203,6 @@ internal static class EscapeRules
         }
     }
 
-    // A seed from a text (the bandit's id) and a number (the fight's start), stable across runs.
     internal static int SeedOf(string text, long number)
     {
         unchecked
@@ -261,7 +235,6 @@ internal static class EscapeRules
         return nearest;
     }
 
-    // Walkable cells one and two steps beyond (x, y) that keep at least its distance to the foes.
     private static int Exits(int x, int y, int away, IReadOnlyList<Foe> foes, Func<int, int, bool> walkable)
     {
         var seen = new HashSet<(int, int)> { (x, y) };
@@ -284,8 +257,6 @@ internal static class EscapeRules
         return count;
     }
 
-    // Whether the path to the cell passes within one cell of a foe other than the nearest one at the start; onlyWeak
-    // when every foe it passes is weak or stunned.
     private static bool PassesSecond((int X, int Y) cell, (int X, int Y) start, Dictionary<(int, int), (int, int)> parent,
         IReadOnlyList<Foe> foes, int primary, out bool onlyWeak)
     {

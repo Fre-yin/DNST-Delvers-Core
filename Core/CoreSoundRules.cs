@@ -2,9 +2,6 @@ using System.Text;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own sounds (Lifebloom's cast, bloom and charge; CoreSound plays them): plain PCM WAV files in
-// the package's Core\Sounds folder, 16 or 24 bit, read into interleaved floats from -1 to 1. The same reading as Frieren's
-// Zoltraak sounds (ZoltraakWavRules), kept here so Core needs no pack.
 internal static class CoreSoundRules
 {
     internal const string Folder = "Sounds";
@@ -19,8 +16,6 @@ internal static class CoreSoundRules
     // The campaign's speed multiplier; at 0 (pause) every sound holds and goes on with the game.
     internal static bool Paused(float speed) => speed <= 0f;
 
-    // The one sound loop notes a heartbeat each frame. A loop stopped from outside (a scene change) never reaches its end, so a
-    // known loop without a heartbeat for StaleSeconds counts as gone and a new one starts (as ZoltraakLoopRules).
     internal const float StaleSeconds = 2f;
 
     internal static bool RunnerStale(bool known, float now, float beat) => known && now - beat > StaleSeconds;

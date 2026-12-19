@@ -26,7 +26,6 @@ internal static class GroupAiBandageSlots
         return Kinds(quick, s.Guid);
     }
 
-    // Outside the combat decision (GroupAiAftercare): Q from the campaign's quick slots, as AidKitStanding reads it.
     internal static string[] Kinds(UnitEntity unit, string guid)
     {
         string quick = null;

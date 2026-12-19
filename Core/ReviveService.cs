@@ -4,19 +4,10 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Brings a dead party member back (taken over from the toolkit's
-// UnitRevive, tested there, research artifacts\recherche-wiederbeleben-20261005).
-// The game has no revive of its own; Core uses its map-transfer path on the corpse:
-// ExtractUnitFrom, SetDead(false), InsertUnitTo. That rebuilds what the death removed (occupancy,
-// party lists, combat, vision, tick registration, passives). Health, the permanent traits (from
-// ReviveSnapshots) and the view come back from Core. It runs over a few frames:
-// health on the corpse, the corpse's view removed, the unit inserted again, everything read back.
-// A failure puts the corpse back as it was. Revives per character follow the combat difficulty.
 internal static class ReviveService
 {
     internal const string AfterViewRemoved = "after-view-removed";
 
-    // Reason codes, agreed with the Modding Toolkit.
     internal const string NoCampaign = "no-campaign";
     internal const string Busy = "busy";
     internal const string NotFound = "not-found";
@@ -39,7 +30,6 @@ internal static class ReviveService
     private static Guid reviveGuid;
     private static MapType reviveMap;
     private static Vector2Int reviveCell;
-    // Where the body lay; a failed reinsertion puts the corpse back here, not on a neighbour cell.
     private static Vector2Int corpseCell;
     private static ReviveRules.ReviveCellKind reviveCellKind;
     private static int expectedPlayers;
@@ -48,7 +38,6 @@ internal static class ReviveService
     private static List<TraitStack> restoreStay = new();
     private static float beforeHead, beforeBody;
     private static bool viewDisposed;
-    // The unit went back into the map alive (Reinsert); from then on a failure of the rest leaves it standing.
     private static bool inserted;
     private static string injectedFailure;
     private static readonly Dictionary<Guid, int> testRevivesLeft = new();
@@ -56,7 +45,6 @@ internal static class ReviveService
     internal static bool Running => phase != Phase.Idle;
     internal static string LastResult { get; private set; } = "";
 
-    // Hook for the revival sickness; called once the unit stands again.
     internal static Action<UnitEntity> AfterRevive { get; set; }
 
     internal static void ResetLifecycle()
@@ -74,7 +62,6 @@ internal static class ReviveService
         testRevivesLeft.Clear();
     }
 
-    // -1 means unlimited.
     internal static int RevivesLeft(Guid guid)
     {
         if (testRevivesLeft.TryGetValue(guid, out var forced)) return forced;
@@ -86,7 +73,6 @@ internal static class ReviveService
 
     internal static void InjectFailureForTest(string where) => injectedFailure = where;
 
-    // Null when the corpse may be revived, otherwise a reason code.
     internal static string Blocker(Guid guid)
     {
         if (Running) return Busy;
@@ -103,8 +89,6 @@ internal static class ReviveService
         catch (Exception) { return Error; }
         if (CoreGame.Component<CarryComponent>(unit.Cast<IEntity>())?.IsCarried() == true) return Carried;
         if (!DeathProcessed(unit)) return DeathPending;
-        // A living unit on the body's cell (usually the caster, who walks onto it to cast) only
-        // blocks when no neighbour cell is free either (ReviveCellFor).
         try { if (ReviveCellFor(unit, out _) == null) return CellOccupied; }
         catch (Exception) { return Error; }
         if (CoreGame.CurrentMap == MapType.Dungeon && !SomeoneAwake(guid)) return NobodyAwake;
@@ -113,7 +97,6 @@ internal static class ReviveService
         return null;
     }
 
-    // Null when the revive has started; it finishes over the next frames (LastResult).
     internal static string Start(Guid guid)
     {
         var blocker = Blocker(guid);
@@ -136,10 +119,9 @@ internal static class ReviveService
             + " beforeHead=" + beforeHead.ToString("0.00", CultureInfo.InvariantCulture)
             + " beforeBody=" + beforeBody.ToString("0.00", CultureInfo.InvariantCulture));
 
-        // Paused during the change, the player resumes; not in Apocalypse, which has no pause.
         if (!ApocalypseTime.Applies) CoreGame.Enqueue(new SetGameSpeedRequested(GameSpeed.Pause).Cast<IEventData>());
         try { CoreGame.Flow._eventProcessor.SelectProcessor.Clear(); }
-        catch (Exception) { /* Nothing selected: nothing to clear. */ }
+        catch (Exception) {  }
 
         // Health on the still dead corpse; the game's death only fires on a change to <= 0.
         var entity = unit.Cast<IEntity>();
@@ -151,7 +133,6 @@ internal static class ReviveService
         return null;
     }
 
-    // 10 % of the full maximum, not of one Core lowered for a down before the death.
     private static void SetHealth(UnitEntity unit, IEntity entity, StatType stat, StatType max)
     {
         var target = Math.Max(1f, ReviveSickness.FullMaxHealth(unit, max) * (float)ReviveRules.StartHealthShare);
@@ -237,7 +218,6 @@ internal static class ReviveService
         }
         catch (Exception)
         {
-            // Back into the map as a corpse, where it lay: InsertUnitTo's dead branch.
             try
             {
                 component.SetDead(true);
@@ -258,7 +238,6 @@ internal static class ReviveService
             AnimationType.IsDead, AnimationParamType.Bool_False, 0).Cast<IViewUpdateData>());
         View(UpdateType.EntityStatusChanged, entity);
 
-        // The traits the death removed, and in the dungeon the stay level a comrade has.
         foreach (var trait in restoreTraits)
             CoreGame.Apply(reviveMap, new AffecterApplyData(entity, trait.Key, trait.Stacks, 0f, false, null).Cast<IApplyData>());
         foreach (var stay in restoreStay)
@@ -288,8 +267,6 @@ internal static class ReviveService
         return null;
     }
 
-    // Never throws and always ends the run (phase Idle): it is also called from the run's catch, and a throw here left the run busy
-    // and could count a revive twice.
     private static void Finish(bool ok, string code, Exception error = null)
     {
         try { Settle(ok, code, error); }
@@ -300,8 +277,6 @@ internal static class ReviveService
     private static void Settle(bool ok, string code, Exception error)
     {
         var guid = reviveGuid;
-        // Inserted alive, then the read back or the rest of Reinsert failed: the unit stands, and the rollback cannot lay a living
-        // unit down again (RestoreCorpse). It is a revive and counts as one; the failed part goes to the log.
         if (!ok && inserted && CoreGame.FindUnit(reviveMap, guid) is { IsDead: false })
         {
             DelversHost.Warning($"CORE_REVIVE_STANDS unit={guid:D} phase={phase} reason={code}{(error != null ? " " + error.Message : "")}");
@@ -313,7 +288,6 @@ internal static class ReviveService
             if (data != null) data.SetRevivesUsed(guid, data.RevivesUsed(guid) + 1);
             if (testRevivesLeft.TryGetValue(guid, out var left) && left > 0) testRevivesLeft[guid] = left - 1;
             LastResult = "ok:" + guid.ToString("D");
-            // Counted above: what follows may fail on its own without turning the revive into a failure.
             try
             {
                 Wounds.ClearAll(CoreGame.FindUnit(reviveMap, guid), "scroll");
@@ -332,10 +306,6 @@ internal static class ReviveService
         }
     }
 
-    // A failed revive leaves the corpse as it was: health back and the body visible again. The health is set on the status
-    // itself (StatusComponent.SetValue), not through the game's status apply: there a player unit's head falling from above 0 to
-    // 0 is a head hit, whether dead or not, and gives near-death (SevereDamage, Deadly, the head refilled to DeadlyRecovery,
-    // 80 %), as showed on the rolled back corpse.
     private static void RestoreCorpse()
     {
         var unit = CoreGame.FindUnit(reviveGuid);
@@ -372,9 +342,6 @@ internal static class ReviveService
         catch (Exception) { return null; }
     }
 
-    // The cell the revived character gets (ReviveRules.ChooseReviveCell): the body's cell when no
-    // living unit stands on it, otherwise the first free neighbour. Free means movable, not blocked
-    // and no living unit. Null when no cell is free.
     internal static Vector2Int? ReviveCellFor(UnitEntity body, out ReviveRules.ReviveCellKind kind)
     {
         var cell = CoreGame.Position(body);
@@ -383,7 +350,6 @@ internal static class ReviveService
         return kind == ReviveRules.ReviveCellKind.None ? null : new Vector2Int(x, y);
     }
 
-    // For the scroll's log line before the revive starts: where the character would stand.
     internal static string DescribeReviveCell(Guid guid)
     {
         try
@@ -428,8 +394,6 @@ internal static class ReviveService
         private static long Key(int x, int y) => ((long)x << 32) | (uint)y;
     }
 
-    // The death is processed when no queued game event of this unit is left; otherwise a late
-    // death event would unregister the revived unit or remove its restored traits.
     private static bool DeathProcessed(UnitEntity unit)
     {
         var handler = CoreGame.TickHandler(CoreGame.CurrentMap);
@@ -445,8 +409,6 @@ internal static class ReviveService
         return list.Cast<Il2CppSystem.Collections.Generic.IReadOnlyCollection<IEntity>>();
     }
 
-    // Details for the log line of a refused scroll click (diagnosis on DS_B.0.4.29):
-    // who stands on the body's cell, or which game queue still holds an event of the body.
     internal static string DescribeBlocker(string blocker, Guid guid, UnitEntity caster)
     {
         try
@@ -457,7 +419,6 @@ internal static class ReviveService
             {
                 var cell = CoreGame.Position(unit);
                 var casterGuid = CoreGame.GuidOf(caster);
-                // cell-occupied now means: someone stands on the body and no neighbour is free.
                 foreach (var other in CoreGame.MapUnits())
                     if (!other.IsDead && SafePosition(other) == cell)
                     {
@@ -480,7 +441,6 @@ internal static class ReviveService
         return string.Empty;
     }
 
-    // The dungeon stay level comes only on entering; the revived unit takes it from a comrade.
     private static List<TraitStack> StayEffects(Guid guid)
     {
         foreach (var member in CoreGame.PlayerUnits(false))

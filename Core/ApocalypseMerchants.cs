@@ -7,16 +7,6 @@ using ItemControlProcessor = Il2CppRefactor.Main.Processor.ItemControlProcessor;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Merchants in Apocalypse management offer about 40 % fewer goods. Quantities only, prices stay. Rule:
-// ApocalypseMerchantRules.
-// Where: the game fills a merchant's stock in OnEvent(TradePoolInitializeRequested)
-// and OnEvent(TradePoolSetRequested). Each clears the stock, then adds item by item with TryAddToInventory and right after
-// calls ApplyDiscountForNewlyAddedIndices with the slots filled before that item. That call is the one place both share, so
-// the reduction runs there, on the item's new slots only. A third way, ApplyTradePool → PopulateTradeInventoryFromPool, has
-// no caller in this build (same line), so Core does not patch it (the patch never ran). It takes the
-// excess through the game's own PickUpFromInventory, which keeps weight and records right. That
-// method needs the map, which the shared call lacks; the ways hand it over (context hooks).
-// The stock is saved as it is, so a load never reduces twice; the next refresh reduces again.
 internal static class ApocalypseMerchants
 {
     private static bool inStock;
@@ -71,7 +61,7 @@ internal static class ApocalypseMerchants
             amounts.Add(holder.Amount);
             key ??= holder.Key;
         }
-        if (slots.Count == 0) return;   // nothing new (inventory full, or added onto an old stack)
+        if (slots.Count == 0) return;
 
         // A removal of the whole amount empties the slot the game's own way (PickUpFromItemContainer:
         // DisposeItem, RemoveItem, weight change).

@@ -8,11 +8,6 @@ using UIInputStream = Il2CppRefactor.Main.InputModule.UIInputStream;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The research screen's content has the size its prefab gives, just below the game's last row, so the Delvers tree beneath it
-// could not be scrolled to (First Aid on row 21 wholly below the view at the lowest scroll). Once the game
-// has set up its nodes (SubUI_ResearchPanel.InitResearchNodes, each time the screen is built), the content's bottom edge goes to
-// the lowest node plus half a node (DelversResearchTree.ContentGrowth); the nodes keep their places. A second build finds nothing
-// to add. CORE_RESEARCH_CONTENT when it grows.
 internal static class DelversResearchTreeView
 {
     private static int lines;

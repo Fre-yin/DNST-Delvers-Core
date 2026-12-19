@@ -10,14 +10,6 @@ using TooltipFeedback = Il2CppRefactor.UI.Util.TooltipFeedback;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The formation button in the option row under a selected party member (Core's plan), after Auto Skill, Hold
-// Position and Prioritize Sleep. The row (EntitySummaryOptionUI) holds one ToggleButton per BehaviourOption of the game, a bit
-// field that goes into the save; the formation is no such bit. Core copies the row's first button once per row, takes the
-// game's toggle off the copy and keeps its frame, its tooltip and its place in the row's layout. Like the game's options a left
-// click switches the formation of the selected members on or off and the button shows it; a right click opens the formation
-// window. The switch goes into Core's block (TacticalFormation.Switch), nothing into the game's part.
-// The row is filled anew for every selection (InitToggles, for units, items and buildings alike): the button hides there and
-// shows again only for a party member (InitPlayerUnitUI) or a selection with party members (InitMultipleEntityUI).
 internal static class TacticalFormationButton
 {
     private const string ObjectName = "Btn_DelversFormation";
@@ -25,7 +17,8 @@ internal static class TacticalFormationButton
     private static readonly Dictionary<IntPtr, GameObject> buttons = new();
     private static readonly Dictionary<IntPtr, Image> icons = new();
     private static readonly Dictionary<IntPtr, TooltipFeedback> tooltips = new();
-    // The state the tooltip's title shows, written again after a change of language (TacticalFormationTitleStatePatch).
+    private static readonly Dictionary<IntPtr, GameObject> keyBoxes = new();
+    private static readonly Dictionary<IntPtr, EntitySummaryOptionUI> rows = new();
     private static bool? titleState;
     private static readonly List<UnitEntity> selection = new();
     private static readonly HashSet<string> reported = new(StringComparer.Ordinal);
@@ -35,6 +28,8 @@ internal static class TacticalFormationButton
         buttons.Clear();
         icons.Clear();
         tooltips.Clear();
+        keyBoxes.Clear();
+        rows.Clear();
         selection.Clear();
         titleState = null;
     }
@@ -47,7 +42,6 @@ internal static class TacticalFormationButton
 
     internal static void Show(EntitySummaryOptionUI row, IEnumerable<UnitEntity> units)
     {
-        // The comfort option tactical formation (QolText) off: no button, until the next selection after switching it on.
         if (!CoreSettings.TacticalEnabled)
         {
             Hide(row);
@@ -64,11 +58,9 @@ internal static class TacticalFormationButton
         ShowState(row);
     }
 
-    // The on or off picture for the selection.
     private static void ShowState(EntitySummaryOptionUI row)
     {
         if (icons.TryGetValue(row.Pointer, out var icon)) ShowState(icon);
-        // A row without its picture still names the state in the tooltip's title.
         else ShowStateInTitle(TacticalFormation.AllOn(selection));
     }
 
@@ -81,9 +73,6 @@ internal static class TacticalFormationButton
         ShowStateInTitle(on);
     }
 
-    // The tooltip's title names the state beside the word: the game's tooltip reads it from the text table
-    // under NameKey when it opens, so the row holds the state of the selection last shown. A change of language writes the plain
-    // word back (UniqueCandidateLocalization); TacticalFormationTitleStatePatch puts the state back right after it.
     private static void ShowStateInTitle(bool on)
     {
         titleState = on;
@@ -98,14 +87,11 @@ internal static class TacticalFormationButton
         catch (Exception ex) { ReportOnce("CORE_TACTICAL_TITLE_STATE_FAILED: " + ex.Message); }
     }
 
-    // A change of language writes the plain title back (UniqueCandidateLocalization.Register); the state follows right after it.
     internal static void TitleStateAgain()
     {
         if (titleState is { } on) ShowStateInTitle(on);
     }
 
-    // The formation switched without the button (Prioritize Sleep, TacticalFormationSleep): every row shows it anew, the tooltip's
-    // title too when no row has its picture, and a tooltip open on a button reads the title again.
     internal static void RefreshAll()
     {
         foreach (var icon in icons.Values) ShowState(icon);
@@ -114,24 +100,26 @@ internal static class TacticalFormationButton
             if (tooltip != null) tooltip.SetTooltipKeyAndRefresh(TacticalFormationText.TooltipKey);
     }
 
-    // The row's own copy, made on first use; null when the row has no button to copy.
     private static GameObject Find(EntitySummaryOptionUI row, bool create)
     {
         if (row == null) return null;
         if (buttons.TryGetValue(row.Pointer, out var known) && known != null) return known;
         if (!create) return null;
-        var made = Make(row, out var icon);
+        var made = Make(row, out var icon, out var keyBox);
         if (made == null) return null;
         buttons[row.Pointer] = made;
+        rows[row.Pointer] = row;
         if (icon != null) icons[row.Pointer] = icon;
+        if (keyBox != null) keyBoxes[row.Pointer] = keyBox;
         var tooltip = made.GetComponentInChildren<TooltipFeedback>(true);
         if (tooltip != null) tooltips[row.Pointer] = tooltip;
         return made;
     }
 
-    private static GameObject Make(EntitySummaryOptionUI row, out Image icon)
+    private static GameObject Make(EntitySummaryOptionUI row, out Image icon, out GameObject keyBoxShown)
     {
         icon = null;
+        keyBoxShown = null;
         var source = row._btns != null && row._btns.Length > 0 ? row._btns[0] : null;
         if (source == null)
         {
@@ -139,9 +127,8 @@ internal static class TacticalFormationButton
             return null;
         }
         var iconPath = PathBelow(source.transform, source._targetImage != null ? source._targetImage.transform : null);
-        // The small box with the option's key at the top right (I4, the copy showed the word squeezed into it); the
-        // formation has no key.
         var keyPath = PathBelow(source.transform, source._txtCase != null ? source._txtCase.transform : null);
+        var labelPath = PathBelow(source.transform, source._txt != null ? source._txt.transform : null);
         var copy = UnityEngine.Object.Instantiate(source.gameObject, source.transform.parent, false);
         copy.name = ObjectName;
         // The game's toggle would switch the copy on and off and change its sprites on hover.
@@ -165,10 +152,51 @@ internal static class TacticalFormationButton
         if (tooltip != null) tooltip.SetTooltipKey(TacticalFormationText.TooltipKey);
         else ReportOnce("CORE_TACTICAL_BUTTON_NO_TOOLTIP");
         var keyBox = string.IsNullOrEmpty(keyPath) ? null : copy.transform.Find(keyPath);
-        if (keyBox != null) keyBox.gameObject.SetActive(false);
-        foreach (var label in copy.GetComponentsInChildren<TMP_Text>(true)) label.gameObject.SetActive(false);
-        DelversHost.Info($"CORE_TACTICAL_BUTTON_MADE icon={(shown != null && CoreAssets.FormationButtonOn != null ? "own" : "missing")} tooltip={(tooltip != null ? 1 : 0)} key={(keyBox != null ? "hidden" : "-")}");
+        var keyLabel = labelPath == null ? null : (labelPath.Length == 0 ? copy.transform : copy.transform.Find(labelPath))?.GetComponent<TMP_Text>();
+        foreach (var label in copy.GetComponentsInChildren<TMP_Text>(true))
+            if (label != keyLabel) label.gameObject.SetActive(false);
+        if (keyLabel != null) keyLabel.text = TacticalFormationKeyRules.Label;
+        if (keyBox != null && keyLabel == null) keyBox.gameObject.SetActive(false);
+        else if (keyBox != null) keyBoxShown = keyBox.gameObject;
+        ShowKey(keyBoxShown);
+        DelversHost.Info($"CORE_TACTICAL_BUTTON_MADE icon={(shown != null && CoreAssets.FormationButtonOn != null ? "own" : "missing")} tooltip={(tooltip != null ? 1 : 0)} key={(keyBoxShown != null ? TacticalFormationKeyRules.Label : keyBox != null ? "hidden" : "-")}");
         return copy;
+    }
+
+    // The key box shows J while no binding of the game takes it.
+    private static void ShowKey(GameObject keyBox)
+    {
+        if (keyBox != null && keyBox.activeSelf != TacticalFormationKey.KeyFree) keyBox.SetActive(TacticalFormationKey.KeyFree);
+    }
+
+    internal static void ShowKeyAll()
+    {
+        foreach (var keyBox in keyBoxes.Values) ShowKey(keyBox);
+    }
+
+    private static EntitySummaryOptionUI ShownRow()
+    {
+        if (selection.Count == 0) return null;
+        foreach (var pair in buttons)
+            if (pair.Value != null && pair.Value.activeInHierarchy && rows.TryGetValue(pair.Key, out var row)) return row;
+        return null;
+    }
+
+    internal static bool Shown => ShownRow() != null;
+
+    internal static int SwitchByKey()
+    {
+        var row = ShownRow();
+        if (row == null) return 0;
+        OnSwitch(row);
+        return selection.Count;
+    }
+
+    internal static int OpenByKey()
+    {
+        if (ShownRow() == null) return 0;
+        OnOpen();
+        return TacticalFormationWindow.IsOpen ? TacticalFormation.Group(selection).Count : 0;
     }
 
     internal static void AddTrigger(EventTrigger trigger, EventTriggerType type, Action action)
@@ -189,20 +217,17 @@ internal static class TacticalFormationButton
         {
             if (!TacticalFormation.Switch(selection, !TacticalFormation.AllOn(selection))) return;
             ShowState(row);
-            // The pointer is on the button: a tooltip open there reads the title with the new state again.
             if (row != null && tooltips.TryGetValue(row.Pointer, out var tooltip) && tooltip != null) tooltip.SetTooltipKeyAndRefresh(TacticalFormationText.TooltipKey);
         }
         catch (Exception ex) { ReportOnce("CORE_TACTICAL_SWITCH_FAILED: " + ex.Message); }
     }
 
-    // Right click: the formation window for the selection's group.
     private static void OnOpen()
     {
         try { TacticalFormationWindow.Open(TacticalFormation.Group(selection)); }
         catch (Exception ex) { ReportOnce("CORE_TACTICAL_OPEN_FAILED: " + ex.Message); }
     }
 
-    // The path of a child below a root, "" for the root itself, null when it is not below.
     private static string PathBelow(Transform root, Transform child)
     {
         if (child == null) return null;

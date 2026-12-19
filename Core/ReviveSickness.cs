@@ -2,19 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// What a revive and a down leave behind; after the toolkit's RevivalSickness,
-// tested there (artifacts\recherche-krankheit-20261005).
-// - Revive (full death): Core's effect "Wiederbelebungskrankheit" carries the duration
-//   (ReviveRules.SicknessWeeks). Health and energy are capped at the cap, 10 % rising evenly to
-//   100 %. In the dungeon the unit panics (Core's "Dungeonpanik", mood -25), removed on the base.
-// - Down (rescued from near-death): the game's own after-effect (AFFECTER_DeadlyAfterEffect, mood
-//   -5, the next down is deadly) carries it; health and energy start at 65 % and rise to full while
-//   it runs. No panic, and a down does not count against the revive limit.
-// The cap uses the game's own percent modifiers (stats 80 and 88, the channel the trait Prodigy
-// uses); the game then caps every heal, regeneration and load itself. Core mirrors its share in
-// stats 122 and 129, which the game reads at no fixed place (reads with a variable stat are not checked). A save does not keep the share; it is rebuilt after
-// loading. The sickness's remaining length lives in Core's data (CoreSaveData), so it comes back
-// after a load, also after the campaign was played without Core for a while.
 internal static class ReviveSickness
 {
     internal const string DownCarrierKey = "AFFECTER_DeadlyAfterEffect";
@@ -30,7 +17,6 @@ internal static class ReviveSickness
     private static readonly HashSet<Guid> sickLastTick = new();
     private static int errors;
     private static float notBefore;
-    // The cap goes to the log when its tenth changes or Cores own share moves by this much.
     private const float ReportOwnStep = 10f;
     private static readonly Dictionary<Guid, (int Step, float Own)> capSteps = new();
 
@@ -43,20 +29,17 @@ internal static class ReviveSickness
         capSteps.Clear();
         errors = 0;
         AnyCapped = false;
-        // The wait after a load belongs to that campaign's clock; a new campaign's clock starts lower and would wait for it.
         notBefore = 0f;
     }
 
     internal static double DurationOf(double days) => days * ReviveRules.DurationUnitsPerDay;
 
-    // ReviveService.AfterRevive: the unit stands again. Only the carrier is given here; the shares
-    // follow in the next tick, when the restored traits count in the percent values.
     internal static void Begin(UnitEntity unit)
     {
         var guid = CoreGame.GuidOf(unit);
         var data = CoreSaveStore.Current;
         if (data == null || guid == Guid.Empty) return;
-        var revive = data.RevivesUsed(guid) + 1;   // counted once the revive has been read back
+        var revive = data.RevivesUsed(guid) + 1;
         var days = ReviveRules.SicknessDays(CoreGame.CombatLevel(), revive);
         var duration = (float)DurationOf(days);
         ReviveEffects.Ensure();
@@ -96,7 +79,6 @@ internal static class ReviveSickness
         if (restored > 0) DelversHost.Info("CORE_SICKNESS_RESTORED units=" + restored);
     }
 
-    // Before every save: the remaining length of each running sickness into Core's data.
     internal static void SyncToSave()
     {
         var data = CoreSaveStore.Current;
@@ -118,7 +100,6 @@ internal static class ReviveSickness
         }
     }
 
-    // The cap for a living unit: 1 when neither sick nor after a down.
     internal static float Cap(UnitEntity unit) => Cap(CoreGame.GuidOf(unit), CoreGame.Affecters(unit));
 
     private static float Cap(Guid guid, AffecterComponent affecters)
@@ -151,7 +132,6 @@ internal static class ReviveSickness
         => CoreSaveStore.Current != null && CoreSaveStore.Current.TryGetSickness(guid, out _, out var total)
             ? total / ReviveRules.DurationUnitsPerDay : 0.0;
 
-    // Test hook: the sickness now lasts this many more days (0 ends it); the total stays.
     internal static bool SetDaysForTest(Guid guid, double days)
     {
         var unit = CoreGame.FindUnit(guid);
@@ -161,7 +141,6 @@ internal static class ReviveSickness
         var entity = unit.Cast<IEntity>();
         var affecters = CoreGame.Affecters(unit);
         var total = data.TryGetSickness(guid, out _, out var stored) ? stored : DurationOf(Math.Max(days, 0.0));
-        // Re-applying only lengthens a running effect, so it is removed first.
         if (affecters != null && affecters.Has(ReviveEffects.SicknessKey))
             CoreGame.Apply(map, new AffecterApplyData(entity, ReviveEffects.SicknessKey, -1, 0f, false, null).Cast<IApplyData>());
         if (days <= 0)
@@ -175,7 +154,6 @@ internal static class ReviveSickness
         return true;
     }
 
-    // Once a second while a campaign runs.
     internal static void Tick()
     {
         if (GameClock.Now < notBefore) return;
@@ -199,10 +177,8 @@ internal static class ReviveSickness
         AnyCapped = capped;
     }
 
-    // Someone's health or energy is capped by Core; the bars (ReviveSicknessBars) only work then.
     internal static bool AnyCapped { get; private set; }
 
-    // True while the unit stays capped.
     private static bool Process(UnitEntity unit, MapType map)
     {
         var guid = CoreGame.GuidOf(unit);
@@ -214,11 +190,9 @@ internal static class ReviveSickness
         if (sick) sickLastTick.Add(guid);
         else if (sickLastTick.Remove(guid))
         {
-            // The sickness ran out: Core forgets it, the revive count stays.
             CoreSaveStore.Current?.ClearSickness(guid);
             DelversHost.Info("CORE_SICKNESS_END unit=" + guid.ToString("D"));
         }
-        // Healthy, never capped by Core this session and no panic left: nothing to read.
         if (!sick && !known.Contains(guid) && !affecters.Has(DownCarrierKey) && !affecters.Has(ReviveEffects.PanicKey)) return false;
 
         var ownHealth = CoreGame.Stat(unit, StatType.MaxHealthTotalFinalMultiflier);
@@ -229,7 +203,6 @@ internal static class ReviveSickness
         {
             if (ReviveShareRules.HasShare(ownHealth) || ReviveShareRules.HasShare(ownEnergy))
             {
-                // Over: the full maximum comes back, and the health rises with it.
                 var share = ShareCap(unit, StatType.MaxHealthTotalPerModifier, ownHealth);
                 if (share < 1f) RaiseHealth(unit, map, 1f - share);
                 SetShare(unit, map, StatType.MaxHealthTotalPerModifier, StatType.MaxHealthTotalFinalMultiflier, -ownHealth);
@@ -267,7 +240,6 @@ internal static class ReviveSickness
 
         if (fresh.Remove(guid))
         {
-            // Just revived: energy starts full at the cap.
             Add(unit, map, StatType.Energy, c * NormalMax(unit, StatType.MaxEnergy, StatType.MaxEnergyPerModifier, StatType.EnergyRegenerationFinalMultiflier)
                 - CoreGame.Stat(unit, StatType.Energy));
         }
@@ -281,13 +253,10 @@ internal static class ReviveSickness
         }
         ReportCap(unit, guid, c, ownHealth, foreignHealth);
         known.Add(guid);
-        // Panic only after a full death, and only in the dungeon.
         Panic(unit, map, affecters, sick && map == MapType.Dungeon);
         return true;
     }
 
-    // One log line per step of the cap, with the maxima the player sees and the full ones, so a
-    // report of a wrong cap can be read from the log.
     private static void ReportCap(UnitEntity unit, Guid guid, float cap, float ownHealth, float foreignHealth)
     {
         var step = (int)Math.Floor(cap * 10f);
@@ -313,19 +282,15 @@ internal static class ReviveSickness
             CoreGame.Apply(map, new AffecterApplyData(entity, ReviveEffects.PanicKey, 0, PanicDuration, false, null).Cast<IApplyData>());
     }
 
-    // A unit's full health maximum without Core's share; a corpse can still carry the share of a
-    // down (revive started at 6.5 % instead of 10 %).
     internal static float FullMaxHealth(UnitEntity unit, StatType max)
         => NormalMax(unit, max, StatType.MaxHealthTotalPerModifier, StatType.MaxHealthTotalFinalMultiflier);
 
     internal static float FullMaxEnergy(UnitEntity unit)
         => NormalMax(unit, StatType.MaxEnergy, StatType.MaxEnergyPerModifier, StatType.EnergyRegenerationFinalMultiflier);
 
-    // Full maximum without Core's share (ReviveShareRules.FullMax).
     private static float NormalMax(UnitEntity unit, StatType max, StatType percent, StatType marker)
         => ReviveShareRules.FullMax(CoreGame.Stat(unit, max), CoreGame.Stat(unit, marker), CoreGame.Stat(unit, percent));
 
-    // The cap the current share stands for (ReviveShareRules.CapOfShare).
     private static float ShareCap(UnitEntity unit, StatType percent, float own)
         => ReviveShareRules.CapOfShare(own, ReviveShareRules.Foreign(CoreGame.Stat(unit, percent), own));
 

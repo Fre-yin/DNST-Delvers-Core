@@ -13,17 +13,6 @@ using RunCheck = Il2CppRefactor.Control.RunCheck;
 
 namespace DungeonSettlersDelvers.Core;
 
-// CorpseRules.BurialWarns in the game. A burial order reaches the game two ways, and both end in DirectTaskHelper.OrderPersonal
-// or OrderSharedTask: an interaction through ActionOrder.Execute (right click), and the event DirectTaskRequested
-// (EntityEventHandler.OnEvent; the action menu, since the ClearDeadUnit entry is a DirectTask input).
-// For ClearDeadUnit / ClearDeadBody while the user carries a dead party member that still wears equipment, Core holds the
-// order and asks with the game's yes/no dialog (CommonNotice_ShowYesNo: CommonNoticePresenter.ShowNotice_YesNo opens
-// CommonNoticeView.Show_Select with both callbacks and yesNo true; CommonNotice_ShowConfirm opens Show_Confirm, which has one
-// button and drops the cancel callback): yes runs the same order again when it still holds
-// (CorpseRules.BurialStillValid), no drops it. A held order reports true to the game's runner, which otherwise falls back to
-// another entry (at the base portal: "Portal"); an error in this check holds the order the same way. Only one question at a
-// time: a second order while one is open is dropped (result=busy). Every line names its way (execute or task). With the setting off, or
-// without the campaign's UI, the order runs as before.
 internal static class CorpseBurialWarning
 {
     private static bool replaying;
@@ -38,8 +27,6 @@ internal static class CorpseBurialWarning
 
     internal static bool Replaying => replaying;
 
-    // Every new or loaded campaign (CorpseKeep.ResetCampaign from the campaign rules): a question left open by a title trip or a
-    // load has no answer coming (burials stayed blocked for 124 s after title and load, 11x busy), so it is dropped.
     internal static void ResetCampaign()
     {
         if (questionOpen) DelversHost.Info(CorpseRules.BurialLine("dropped", "-", 0, questionWay ?? "-") + " reason=campaign");
@@ -47,24 +34,20 @@ internal static class CorpseBurialWarning
         questionAt = 0;
     }
 
-    // The unit the user carries now, or null.
     private static UnitEntity Carried(UnitEntity user)
     {
         var carry = CoreGame.Component<CarryComponent>(user.Cast<IEntity>());
         return carry != null && Guid.TryParse(carry.GetCarriedGuid().ToString(), out var guid) && guid != Guid.Empty ? CoreGame.FindUnit(guid) : null;
     }
 
-    // True when the order may run now; false when Core holds it for the dialog. Right click: ActionOrder.Execute.
     internal static bool Allow(ActionOrder order, Interaction data, UnitEntity user, RunCheck check)
     {
         if (replaying || order == null || user == null) return true;
-        // The cheap tests first: the switch and the interaction, only then the search for the carried unit.
         if (!CoreSettings.BurialWarning || (int)data.InteractionType != CorpseRules.ClearDeadUnitType) return true;
         var target = data.TargetEntity;
         return Ask(user, () => OnMap(target), () => order.Execute(data, user, check), "execute");
     }
 
-    // The same for the action menu: EntityEventHandler.OnEvent(DirectTaskRequested) with TaskType.ClearDeadBody.
     internal static bool AllowTask(EntityEventHandler handler, DirectTaskRequested msg)
     {
         if (replaying || handler == null || msg == null) return true;
@@ -81,7 +64,6 @@ internal static class CorpseBurialWarning
         return CoreGame.InMapOf(map)?.GetEntity(guid) != null;
     }
 
-    // The question for a dressed party corpse the user carries; runAgain gives the same order to the game again on yes.
     private static bool Ask(UnitEntity user, Func<bool> targetThere, Action runAgain, string way)
     {
         var carried = Carried(user);
@@ -111,8 +93,6 @@ internal static class CorpseBurialWarning
         }));
         void Confirmed()
         {
-            // The answer may come later: the order runs only while the same user still carries the same dressed
-            // corpse; otherwise it is dropped and the player gives it again.
             var now = user.IsDead ? null : Carried(user);
             var still = CorpseRules.BurialStillValid(campaign != null && CampaignOf() == campaign, targetThere(),
                 now != null && now.Guid == corpseGuid, now != null && now.IsDead, now != null ? CorpseKeep.EquippedKeys(now.Cast<IEntity>()).Count : 0);
@@ -151,15 +131,12 @@ internal static class CorpseBurialWarningPatch
         try
         {
             if (CorpseBurialWarning.Allow(__instance, data, unit, check)) return true;
-            // Held for the question: the order counts as taken, so the runner does not fall back to another entry.
             __result = true;
             return false;
         }
         catch (Exception ex)
         {
             ApocalypseHooks.Report("burial-warning", ex);
-            // Never a burial without the question: an error holds a ClearDeadUnit (the player gives it again), and the runner
-            // hears true as for a held order, so it does not fall back to another entry.
             var clear = false;
             try { clear = !CorpseBurialWarning.Replaying && CoreSettings.BurialWarning && (int)data.InteractionType == CorpseRules.ClearDeadUnitType; } catch { }
             if (!clear) return true;
@@ -170,8 +147,8 @@ internal static class CorpseBurialWarningPatch
     }
 }
 
-// The action menu's way: the ClearDeadBody task as an event (the entry's input is DirectTask, which does not
-// pass ActionOrder.Execute).
+// The action menu's way: the ClearDeadBody task as an event. The entry's input is DirectTask, which does not pass
+// ActionOrder.Execute.
 [HarmonyPatch(typeof(EntityEventHandler), nameof(EntityEventHandler.OnEvent), new[] { typeof(DirectTaskRequested) })]
 internal static class CorpseBurialWarningTaskPatch
 {

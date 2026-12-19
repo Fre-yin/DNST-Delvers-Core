@@ -2,13 +2,6 @@ using HarmonyLib;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Keeps the game's ToLowestByDeadly comparison (TargetSortRules) from throwing. A prefix on the game's compiler made lambda
-// (EntityTargetSelector+<>c, <ToLowestByDeadly>b__15_1, interop name _ToLowestByDeadly_b__15_1) sees before the game
-// whether a candidate has no affecter component left, the one case where the game throws; then the gone candidate sorts
-// after the whole one (TargetSortRules.GoneOrder) and the game's comparison does not run. Nothing is caught: every other exception passes as before. Each such NRE ended
-// MainFlow.Update for its frame, so the game's ticks and views stopped (run log, 53 in one fight's end).
-// Put on by hand (LatePatchGate, hooks as FalconCritInstall): the lambda's name may change with a game update, and a missing
-// target must never turn Core off.
 internal static class TargetSortGuard
 {
     private const string Name = "target-sort";
@@ -74,7 +67,6 @@ internal static class TargetSortGuard
         Count++;
         if (Count <= LineCap)
         {
-            // The line never decides the result: a failure here is only reported.
             try { Note(firstHas ? "b" : "a", firstHas ? second : first); }
             catch (Exception ex) { ApocalypseHooks.Report(Name, ex); }
         }
@@ -92,7 +84,6 @@ internal static class TargetSortGuard
     }
 }
 
-// No [HarmonyPatch]: TargetSortGuard puts it on by hand. The lambda's parameters are a and b (catalog).
 internal static class TargetSortGuardPatch
 {
     private static bool Prefix(IEntity a, IEntity b, ref int __result)

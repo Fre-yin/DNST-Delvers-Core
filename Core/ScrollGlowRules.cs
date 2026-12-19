@@ -1,9 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The revive scroll's look (variant 4 of the preview): the return scroll's paper gold-yellow, its red ribbon
-// silver in three greys, and one faint, half transparent ring around it. Pure, so the offline tests cover it; ScrollGlow applies
-// it to the game's sprite at runtime. A tone counts when every channel lies within Tolerance of the game's colour, so a slightly
-// different import of the icon still turns; every other pixel (outline, transparent) stays.
 internal static class ScrollGlowRules
 {
     internal const int Tolerance = 6;
@@ -19,7 +15,6 @@ internal static class ScrollGlowRules
         ((0xCA, 0x33, 0x2D), (0xA6, 0xAD, 0xB7)),
     };
 
-    // The ring on the transparent pixels touching the scroll; none further out.
     internal static readonly (byte R, byte G, byte B, byte A) Ring = (255, 236, 140, 90);
 
     // The nearest of the game's tones within the tolerance turns: two of them lie closer than it (the ribbon's light and middle), so

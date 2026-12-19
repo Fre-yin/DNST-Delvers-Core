@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: fallen units, excluded targets and the party focus order.
 internal static class GroupAiTargetsSection
 {
     internal static void Run()
@@ -12,29 +11,24 @@ internal static class GroupAiTargetsSection
 
     static void FallenAndExcluded()
     {
-        // Fallen last before protection: a fallen one is no protect target while it is skipped.
         Check(GroupAiRules.ProtectCandidate(true, false, false) && !GroupAiRules.ProtectCandidate(true, true, false)
                 && GroupAiRules.ProtectCandidate(true, true, true) && !GroupAiRules.ProtectCandidate(false, false, false)
                 && GroupAiRules.KeepProtect("A", 11.0, 10.5, true) && !GroupAiRules.KeepProtect("A", 11.0, 10.5, false),
             "bandits: a fallen unit is no protect target while fallen units are skipped; a held one that stopped threatening goes");
-        // Fallen last between decisions too: turn away while a capable one stands within reach.
         Check(GroupAiRules.SkipsFallenNow(true, false, 1, 1) && !GroupAiRules.SkipsFallenNow(true, false, 1, 0)
                 && !GroupAiRules.SkipsFallenNow(true, false, 0, 0) && !GroupAiRules.SkipsFallenNow(true, true, 2, 2)
                 && !GroupAiRules.SkipsFallenNow(false, false, 2, 2),
             "bandits: a fallen combat target is dropped between decisions while a capable unit stands within reach");
-        // A combat target excluded for tests is dropped like a fallen one; the ring counts no fallen unit.
         Check(GroupAiRules.CombatTargetAction(false, false, false) == "keep" && GroupAiRules.CombatTargetAction(false, true, false) == "skip-downed"
                 && GroupAiRules.CombatTargetAction(false, true, true) == "finish" && GroupAiRules.CombatTargetAction(true, false, false) == "skip-excluded"
                 && GroupAiRules.CombatTargetAction(true, true, true) == "skip-excluded"
                 && GroupAiRules.SlowRingCounts(true, false, 5) && !GroupAiRules.SlowRingCounts(true, true, 1)
                 && !GroupAiRules.SlowRingCounts(true, false, 6) && !GroupAiRules.SlowRingCounts(false, false, 1),
-            "bandits: the Toolkit's dummy as combat target is turned away from, a fallen one too unless it may be finished; the ring counts only capable players in reach");
+            "bandits: a test dummy as combat target is turned away from, a fallen one too unless it may be finished; the ring counts only capable players in reach");
     }
 
     static void PartyFocusOrder()
     {
-        // The party focuses healer, ranged, melee, guard last for physical attackers
-        // (the guard counts as melee against magic); in reach first, then share, distance and the fight's seed.
         var c = (Func<string, int, float, int, bool, GroupAiRules.FocusCandidate>)((g, r, sh, d, re) =>
             new GroupAiRules.FocusCandidate { Guid = g, Rank = r, Share = sh, Distance = d, Reachable = re });
         var tieA = GroupAiRules.FocusPick(new[] { c("a", 2, 0.5f, 3, true), c("b", 2, 0.5f, 3, true) }, 42);

@@ -1,17 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words of the boss bandits' parts (BossItemRules): name, effect and flavour, read by key like the bandages' (BandageText.NameKey,
-// DescKey, FlavorKey; rows in CoreTextRows). German names and flavours from the author's draft; drafts until the author approves them. No
-// hyphens in any language. Effects laid out like the author asked (no wall of text): the effect's
-// name on a line of its own, then short lines; the game's tooltip text is TextMeshPro and breaks at "\n". The
-// Legendary word of the subtitle reads Special for these parts (BossItemLook.TooltipShown).
-// The effects are equipment effects (BossItemRules.EffectKey): name and text are the effect's
-// (TEXTKEY_<effect>_NAME and _DESC), the tooltip shows them in the game's own block; the item keeps name and flavour.
-// Gold as in the game's own descriptions: the tooltip runs the text through
-// Tooltip_Base.ApplyTooltipFormatText and StringTools.FormatText, so #l...# turns the effect's name into the game's
-// yellow #E1B638 and [AFFECTER_Bleeding] into its yellow linked term, as in the game's
-// skills; numbers stay plain, as the game's {n} values do. The names in Apocalypse violet (the rarity stays Legendary, the
-// name shows them as Apocalypse items).
 internal static class BossItemText
 {
     internal static readonly UniqueCandidateTranslations GreatSwordName = new(
@@ -105,16 +93,16 @@ internal static class BossItemText
         "Olhos de Falcão");
 
     internal static readonly UniqueCandidateTranslations BowDescription = new(
-        "Sight range +3, attack range +2.\nEach tile of distance to the target beyond 4 raises critical chance by 3%.",
-        "시야 +3, 공격 사거리 +2.\n대상과의 거리가 4칸을 넘는 칸마다 치명타 확률이 3% 증가합니다.",
-        "Vision +3, portée d'attaque +2.\nChaque case de distance au delà de 4 augmente les chances de coup critique de 3 %.",
-        "Sichtweite +3, Angriffsreichweite +2.\nJedes Feld Abstand zum Ziel über 4 erhöht die kritische Trefferchance um 3 %.",
-        "Обзор +3, дальность атаки +2.\nКаждая клетка расстояния до цели сверх 4 повышает шанс крита на 3%.",
-        "视野+3，攻击距离+2。\n与目标的距离超过4格后，每多1格暴击几率提高3%。",
-        "視野+3，攻擊距離+2。\n與目標的距離超過4格後，每多1格暴擊機率提高3%。",
-        "視界+3、攻撃射程+2。\n対象との距離が4マスを超えると、1マスごとにクリティカル率が3%上がる。",
-        "Visión +3, alcance de ataque +2.\nCada casilla de distancia al objetivo más allá de 4 aumenta la probabilidad de crítico un 3 %.",
-        "Visão +3, alcance de ataque +2.\nCada casa de distância do alvo além de 4 aumenta a chance de crítico em 3%.");
+        "Sight range +3.\nAttack range +2: Basic Bow Attack, Rapid Fire, Arrow Rain, Ankle Break, Sniping Shot.\nEach tile of distance to the target beyond 4 raises critical chance by 3%.",
+        "시야 +3.\n공격 사거리 +2: 공격 : 활, 레피드 파이어, 애로우 레인, 앵클 브레이크, 스나이핑 샷.\n대상과의 거리가 4칸을 넘는 칸마다 치명타 확률이 3% 증가합니다.",
+        "Vision +3.\nPortée d'attaque +2 : Attaque de base à l'arc, Tir rapide, Pluie de flèches, Fracture de la cheville, Tir de sniper.\nChaque case de distance au delà de 4 augmente les chances de coup critique de 3 %.",
+        "Sichtweite +3.\nAngriffsreichweite +2: Grundlegender Bogenangriff, Schnellfeuer, Pfeilregen, Knöchelbrecher, Scharfschuss.\nJedes Feld Abstand zum Ziel über 4 erhöht die kritische Trefferchance um 3 %.",
+        "Обзор +3.\nДальность атаки +2: Базовая атака луком, Быстрая стрельба, Дождь стрел, Сломать лодыжку, Снайперский выстрел.\nКаждая клетка расстояния до цели сверх 4 повышает шанс крита на 3%.",
+        "视野+3。\n攻击距离+2：基础弓攻击、快速射击、箭雨、断筋、狙击。\n与目标的距离超过4格后，每多1格暴击几率提高3%。",
+        "視野+3。\n攻擊距離+2：基礎弓攻擊、速射、箭雨、腳踝折斷、狙擊射擊。\n與目標的距離超過4格後，每多1格暴擊機率提高3%。",
+        "視界+3。\n攻撃射程+2：基本弓攻撃、連射、矢の雨、アンクルブレイク、狙撃。\n対象との距離が4マスを超えると、1マスごとにクリティカル率が3%上がる。",
+        "Visión +3.\nAlcance de ataque +2: Ataque básico con arco, Disparo rápido, Lluvia de flechas, Quiebre de tobillo, Disparo certero.\nCada casilla de distancia al objetivo más allá de 4 aumenta la probabilidad de crítico un 3 %.",
+        "Visão +3.\nAlcance de ataque +2: Ataque Básico com Arco, Disparo Rápido, Chuva de Flechas, Quebra de Tornozelo, Tiro de Precisão.\nCada casa de distância do alvo além de 4 aumenta a chance de crítico em 3%.");
 
     internal static readonly UniqueCandidateTranslations BowFlavor = new(
         "If you can see him, you are already too close. If you can't, even more so.",
@@ -161,8 +149,6 @@ internal static class BossItemText
         "Она лечит что захочет. А хочет она многого.", "她想治愈什么，就治愈什么。而她想要的很多。", "她想治癒什麼，就治癒什麼。而她想要的很多。",
         "彼女は癒したいものを癒す。そして、癒したいものは多い。", "Cura lo que quiere. Y quiere mucho.", "Ela cura o que quer. E quer muito.");
 
-    // The word in place of Legendary in the tooltip's subtitle (special primary or secondary gear), drafts
-    // in the game's way of naming a rarity before the slot.
     internal static readonly UniqueCandidateTranslations Special = new(
         "Special", "특수", "Spécial", "Spezielle", "Особое", "特殊", "特殊", "スペシャル", "Especial", "Especial");
 }

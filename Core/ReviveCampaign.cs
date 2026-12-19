@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Ties the revive parts to the campaign's life: reset when a campaign is bound, snapshots after
-// every load and before every save, and a once-a-second clock while a campaign runs (near-death
-// snapshots). The clock waits for the campaign to start and ends with it; nothing runs on the
-// title screen.
 internal static class ReviveCampaign
 {
     private const float StartTimeoutSeconds = 300f;
@@ -25,10 +21,8 @@ internal static class ReviveCampaign
         reported = false;
     }
 
-    // A load or a new campaign binds Core's save data.
     internal static void OnCampaignBound()
     {
-        // The old campaign's open equipment departures are settled and summed before anything starts over.
         EquipmentMarker.OnCampaignBound();
         BanditRoomFeatureView.ResetCampaign();
         KitDrops.ResetCampaign();
@@ -86,9 +80,6 @@ internal static class ReviveCampaign
         }
     }
 
-    // Checks once a second. A map change has short moments without a running campaign (MainFlow
-    // missing or IsCampaignStarted false); the clock outlasts them and ends only after a minute
-    // without a campaign (it ended at the first trip into the dungeon).
     private static IEnumerator Clock()
     {
         var idleSince = Time.unscaledTime;

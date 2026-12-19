@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The plain list of Core's texts, the registered rows and the check of their ten languages.
 internal static class CoreTextRowsSection
 {
     internal static void Run()
@@ -19,7 +18,6 @@ internal static class CoreTextRowsSection
         ComfortOptions();
     }
 
-    // The comfort options of the Delvers menu: three player settings, their own keys, every text in ten languages.
     static void ComfortOptions()
     {
         var texts = QolText.All.ToList();
@@ -31,8 +29,6 @@ internal static class CoreTextRowsSection
             "comfort options: shield band, tactical formation and summons following the mage's target as player settings with their own keys, four texts in ten languages");
     }
 
-    // The Delvers topics of the game's guide: numbers far past the game's own GuideTypes, the keys the guide
-    // builds from them, both rows registered right after the hints, a picture of the game's guide each, no "##" (the guide drops it).
     static void GuideTopics()
     {
         var topics = GuideTopicText.Topics;
@@ -59,7 +55,6 @@ internal static class CoreTextRowsSection
             "guide topics: a topic may bring its own picture Guide_<number>.png at 796 x 284, else it keeps the game's picture");
     }
 
-    // The rows the game's text table gets: distinct keys, in the registration order.
     static void RegisteredRows()
     {
         var keys = CoreTextRows.Registered.Select(row => row.Key).ToList();
@@ -72,8 +67,6 @@ internal static class CoreTextRowsSection
             "text rows: the registration order starts with the lock conflict and the load notices and ends with the formation tooltips");
     }
 
-    // The rows of the enemy abilities and of the first hints are made from their own lists: the same keys and texts in the
-    // order of the lists, the abilities first and the hints right behind them.
     static void ListedRows()
     {
         var registered = CoreTextRows.Registered.ToList();
@@ -94,8 +87,6 @@ internal static class CoreTextRowsSection
         return true;
     }
 
-    // A new entry that stands only in the list of the abilities or of the hints is registered, right behind the last
-    // entry of its list, and the other rows keep their order.
     static void ProbedEntries()
     {
         var probe = EnemyAbilityText.SilenceName;
@@ -111,7 +102,6 @@ internal static class CoreTextRowsSection
             "text rows: a new entry only in the list of the enemy abilities or of the hints is registered, the other rows keep their order");
     }
 
-    // The check reads the registered rows and the words every text source holds, the menu words included.
     static void CheckedSources()
     {
         var checkedTexts = CoreTextRows.Checked.Select(row => row.Text).ToList();
@@ -125,22 +115,17 @@ internal static class CoreTextRowsSection
         };
         Check(sourceTexts.All(checkedTexts.Contains) && CoreTextRows.Registered.All(row => checkedTexts.Contains(row.Text)),
             "text rows: the check covers every registered row, the formerly unchecked sources and the menu words");
-        // The language check of the game (ValidateAllLanguages) reads this list: a hint text of FirstHintText.All is in it, so a dash or a
-        // missing language in a new hint is thrown there, not found by a player.
         var hints = FirstHintText.All.Select(entry => entry.Text).ToList();
         Check(hints.Count > 0 && hints.All(checkedTexts.Contains) && CoreTextRows.Checked.Select(row => row.Key).Contains(FirstHintText.DescKey(FirstHintText.Wounds)),
             "text rows: the language check of the game reads every text of the first hints");
     }
 
-    // Every checked row has ten non-empty languages and no dash; a broken row would be named by its key.
     static void LanguagesAndDashes()
     {
         var problems = CoreTextRules.Problems(CoreTextRows.Checked).ToList();
         Check(problems.Count == 0, "text rows: ten non-empty languages and no dash in every row" + Named(problems));
     }
 
-    // No row carries the English text in another language of the game, except names the game writes the same (the group AI's menu
-    // section stood in English in Korean).
     static void EveryLanguageTranslated()
     {
         var problems = CoreTextRules.UntranslatedProblems(CoreTextRows.Checked).Distinct().ToList();
@@ -151,8 +136,6 @@ internal static class CoreTextRowsSection
             "text rows: an English text in Korean is named with its language, a text without letters is no problem");
     }
 
-    // Every text of Core in ten languages, a static field of type UniqueCandidateTranslations anywhere in Core, stands in the list
-    // the language checks read (CoreTextRows.Checked): a new menu word that is not listed escapes them, as the group AI's did.
     static void EveryTextChecked()
     {
         var listed = new HashSet<UniqueCandidateTranslations>(CoreTextRows.Checked.Select(row => row.Text), ReferenceEqualityComparer.Instance);
@@ -169,7 +152,6 @@ internal static class CoreTextRowsSection
         Check(missing.Count == 0, "text rows: every text of Core in ten languages stands in the checked list" + Named(missing));
     }
 
-    // Only the sources listed here are held to the hyphen rule.
     static void HyphensInCoveredSources()
     {
         var covered = DelversMenuText.All.Concat(QolText.All).Concat(WoundText.All).Concat(BandageText.All).Concat(LifebloomBookRules.All)
@@ -192,7 +174,6 @@ internal static class CoreTextRowsSection
             "text rows: no hyphen in the covered text sources" + Named(problems));
     }
 
-    // The rules themselves: nine languages, a dash or a hyphen make a text a problem, a clean text does not.
     static void RulesOnBrokenTexts()
     {
         var clean = Enumerable.Range(0, CoreTextRules.LanguageCount).Select(index => "Text " + index).ToList();

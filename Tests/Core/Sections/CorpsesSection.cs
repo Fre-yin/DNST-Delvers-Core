@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Corpses: the burial question and the equipment on a body.
 internal static class CorpsesSection
 {
     internal static void Run()
@@ -15,8 +14,6 @@ internal static class CorpsesSection
         UndressOptionOutsideProbes();
     }
 
-    // The undress option is Core's work, so it never sits in a probe class: a probe class is patched only while its group is on
-    // (the found no option at any corpse).
     static void UndressOptionOutsideProbes()
     {
         var core = FindCoreSourceDirectory();
@@ -32,7 +29,6 @@ internal static class CorpsesSection
 
     static void BurialWarning()
     {
-        // The confirm dialog before burying a dressed party corpse, only for ClearDeadUnit, switchable.
         Check(CorpseRules.BurialWarns(true, 9, true, 2) && !CorpseRules.BurialWarns(false, 9, true, 2) && !CorpseRules.BurialWarns(true, 8, true, 2)
                 && !CorpseRules.BurialWarns(true, 9, false, 2) && !CorpseRules.BurialWarns(true, 9, true, 0)
                 && CorpseRules.BurialWarningKey == "corpse.burial.warning" && ReviveText.BurialNotice.AllLanguages.All(t => !string.IsNullOrWhiteSpace(t) && !t.Contains('-') && !t.Contains('\u2013') && !t.Contains('\u2014'))
@@ -45,7 +41,6 @@ internal static class CorpsesSection
 
     static void BurialConfirmation()
     {
-        // The burial question's checks on yes: same campaign, the target still on the map, the user still carries the same dressed corpse.
         Check(CorpseRules.BurialStillValid(true, true, true, true, 2) && !CorpseRules.BurialStillValid(false, true, true, true, 2)
                 && !CorpseRules.BurialStillValid(true, false, true, true, 2) && !CorpseRules.BurialStillValid(true, true, false, true, 2)
                 && !CorpseRules.BurialStillValid(true, true, true, false, 2) && !CorpseRules.BurialStillValid(true, true, true, true, 0),
@@ -54,7 +49,6 @@ internal static class CorpsesSection
 
     static void UndressedCorpse()
     {
-        // Equipment on the body, step 2: undress a lying corpse; bandits once; the list in Core's block.
         var undressCampaign = Guid.NewGuid();
         var undressFirst = Guid.NewGuid();
         var undressSecond = Guid.NewGuid();
@@ -86,8 +80,6 @@ internal static class CorpsesSection
 
     static void LeaveWarningCount()
     {
-        // Step 3, the count behind the leave notice: dressed fallen of the party plus bandit corpses not undressed. A living member and a dead
-        // one without equipment (undressed) do not count; neither does a bandit corpse of another map, a gone unit or an undressed corpse.
         var dressedDead = new[] { (true, 2) };
         var undressedDead = new[] { (true, 0) };
         var living = new[] { (false, 3) };
@@ -109,8 +101,6 @@ internal static class CorpsesSection
 
     static void LeaveWarningOncePerHook()
     {
-        // One warning for one call of a hook: LeaveWarning shows the notice once, only behind the decision, with one log line, and each
-        // of the two hooks calls it once (the game run counts the lines per click). Read from Core's source.
         var coreDirectory = FindCoreSourceDirectory();
         var keep = coreDirectory == null ? "" : File.ReadAllText(Path.Combine(coreDirectory, "CorpseKeep.cs")).Replace("\r\n", "\n");
         var start = keep.IndexOf("internal static void LeaveWarning(", StringComparison.Ordinal);
@@ -149,7 +139,6 @@ internal static class CorpsesSection
 
     static void EquipmentStaysOnBody()
     {
-        // Equipment stays on the body (step 1).
         Check(CorpseRules.KeepsEquipment(true, true, true) && !CorpseRules.KeepsEquipment(false, true, true)
                 && !CorpseRules.KeepsEquipment(true, false, true) && !CorpseRules.KeepsEquipment(true, true, false)
                 && CorpseRules.BanditDeathLoot.Length == 0 && CorpseRules.UndressTask == 9101
@@ -163,6 +152,6 @@ internal static class CorpsesSection
                 && CorpseRules.ProbeOptionLine("unit", "a", "b", true, false, 0, "Carry", 211, 7, true, "Carry \"X\"\n", null)
                     == "CORE_CORPSE_PROBE_OPTION where=unit user=a target=b dead=1 carries=0 index=0 type=Carry input=211 task=7 possible=1 text=\"Carry 'X' \" invalid=\"\""
                 && CorpseRules.ProbeLeaveLine("portal", "Dungeon", 2, 1, 500) == "CORE_CORPSE_PROBE_LEAVE hook=portal map=Dungeon dead=2 dressed=1 tick=500",
-            "corpse: a dying party member keeps its equipment (not on retirement), bandits drop no loot; lines for the Toolkit and the probe");
+            "corpse: a dying party member keeps its equipment (not on retirement), bandits drop no loot; lines for the log and the probe");
     }
 }

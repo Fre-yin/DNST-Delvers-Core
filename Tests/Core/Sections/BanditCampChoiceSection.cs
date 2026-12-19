@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Whether the bandits' camp comes, its variant and the order of its anchors (BanditCampChoice): hand-made floors.
 internal static class BanditCampChoiceSection
 {
     const int E = BanditCampRules.EntryType, P = BanditCampRules.PortalType, C = BanditCampRules.CombatType;
@@ -36,7 +35,6 @@ internal static class BanditCampChoiceSection
         return node;
     }
 
-    // E-c1-A-c2-P is the mandatory path; D and T are dead ends, S a side room.
     static List<BanditCampRules.Node> DeadEndGraph() => new()
     {
         Room("E", E, "c1"), Room("A", C, "c1", "c2", "c3", "c4"), Room("P", P, "c2"),
@@ -45,7 +43,6 @@ internal static class BanditCampChoiceSection
         Corridor("c4", "A", "S", 3, 2), Corridor("c5", "S", "T", 5, 3)
     };
 
-    // The same floor with the Alpha's elite room off the hub.
     static List<BanditCampRules.Node> EliteGraph()
     {
         var graph = DeadEndGraph();
@@ -55,7 +52,6 @@ internal static class BanditCampChoiceSection
         return graph;
     }
 
-    // A combat room whose table row names the Alpha, but is not of the elite type.
     static List<BanditCampRules.Node> AlphaKeyGraph()
     {
         var graph = DeadEndGraph();
@@ -63,7 +59,6 @@ internal static class BanditCampChoiceSection
         return graph;
     }
 
-    // A hub with the entry, the portal, a quest room, a fixed list and three combat rooms off the path.
     static List<BanditCampRules.Node> MixedGraph()
     {
         var fixedRoom = Room("F", C, "c5");
@@ -77,7 +72,6 @@ internal static class BanditCampChoiceSection
         };
     }
 
-    // Two dead ends of the same rank and corridor length.
     static List<BanditCampRules.Node> TieGraph() => new()
     {
         Room("E", E, "c1"), Room("H", C, "c1", "c2", "c3", "c4"), Room("P", P, "c2"), Room("D1", C, "c3"), Room("D2", C, "c4"),
@@ -114,13 +108,11 @@ internal static class BanditCampChoiceSection
                 && byKey.Alpha && !byKey.CampComes && byKey.Reason == "alpha" && byKey.Anchors.Count == 0
                 && !without.Alpha && without.CampComes && without.Anchors.Count > 0,
             "camp choice: a floor with an elite room or a room naming the Alpha gets no camp, a floor without one does");
-        // Only for tests: the force mode passes over the Alpha rule; the Alpha's room and its neighbour stay out as anchors.
         var forced = BanditCampChoice.Decide(AlphaKeyGraph(), new HashSet<string>(), 0, 7, Region, Floor, false, ignoreAlpha: true);
         Check(forced.Alpha && forced.Forced && forced.CampComes && forced.Anchors.Contains("D") && !forced.Anchors.Contains("T") && !forced.Anchors.Contains("S")
                 && BanditCampChoice.ChoiceLine(forced).EndsWith(" reason=none forced=yes", StringComparison.Ordinal)
                 && !Decide(DeadEndGraph(), 7).Forced && !BanditCampChoice.ChoiceLine(Decide(DeadEndGraph(), 7)).Contains("forced", StringComparison.Ordinal),
             "camp choice: the test's force mode gives a camp beside the Alpha, logged as forced, never beside its room or its neighbour");
-        // A corridor whose row names the Alpha is no Alpha room.
         var corridorGraph = DeadEndGraph();
         corridorGraph.First(n => n.Id == "c3").Monsters = new[] { BanditCampRules.AlphaKey };
         Check(!BanditCampChoice.HasAlpha(corridorGraph), "camp choice: a corridor is never the Alpha's room");
@@ -165,7 +157,6 @@ internal static class BanditCampChoiceSection
 
     static void VariantIsItsOwnPick()
     {
-        // The boss item pick (1 of 2 here) uses the same seed, region and floor; the camp's variant must not follow it.
         var agree = 0;
         for (var seed = 1; seed <= 1000; seed++)
             if (BanditCampChoice.Variant(seed, Region, Floor) == BossItemRules.ChosenIndex(seed, Region, Floor, 2)) agree++;
@@ -181,23 +172,19 @@ internal static class BanditCampChoiceSection
                 && Excludes(d, "E", "mainpath") && Excludes(d, "P", "mainpath") && Excludes(d, "H", "mainpath")
                 && Excludes(d, "Q", "quest") && Excludes(d, "F", "fixed") && d.Excluded.Count == 5,
             "camp choice: never the entry, the portal, the mandatory path, a quest room or a fixed list; every exclusion has its reason");
-        // The elite room never is an anchor: with it the floor has no anchors at all.
         var elite = Decide(EliteGraph(), 3);
         Check(elite.Anchors.Count == 0 && !elite.Anchors.Contains("Al"), "camp choice: the elite room is no anchor");
     }
 
     static void AnchorOrder()
     {
-        // Dead ends first (D with the long corridor, then T), the side room S last.
         var d = Decide(DeadEndGraph(), 7);
         var result = BanditCampRules.Evaluate(DeadEndGraph(), new HashSet<string>(), 0, 7);
         Check(d.Anchors.SequenceEqual(new[] { "D", "T", "S" }) && d.Anchors[0] == result.Picked.Node.Id
                 && Excludes(d, "E", "mainpath") && Excludes(d, "A", "mainpath") && Excludes(d, "P", "mainpath") && d.Excluded.Count == 3,
             "camp choice: the anchors follow Evaluate's rank, the first is the room Evaluate picks");
-        // Mixed floor: Y (6 long) before Z (5) before X (4), all dead ends.
         var m = Decide(MixedGraph(), 3, true, "K_Q");
         Check(m.Anchors.SequenceEqual(new[] { "Y", "Z", "X" }), "camp choice: of equal rank the longer access corridor comes first");
-        // A long-corridor demand moves the dead end with the short corridor behind the long one, never out.
         var longOnly = BanditCampChoice.Decide(DeadEndGraph(), new HashSet<string>(), 8, 7, Region, Floor, true);
         Check(longOnly.Anchors.SequenceEqual(new[] { "D", "T", "S" }), "camp choice: rank 2 rooms stay in the list, behind rank 1");
     }
@@ -219,7 +206,6 @@ internal static class BanditCampChoiceSection
 
     static void NoCampOnUnusableFloors()
     {
-        // Rooms without their corridors; the only combat room on the mandatory path; no way to the portal.
         var rooms = new List<BanditCampRules.Node> { Room("E", E, "c1"), Room("A", C, "c1", "c2"), Room("P", P, "c2"), Room("D", C, "c3") };
         var onlyPath = new List<BanditCampRules.Node>
         {

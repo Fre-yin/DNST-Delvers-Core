@@ -1,11 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The "Delvers" topics at the bottom of the game's guide (the rules' descriptions where players look them
-// up, not only once as a first hint). The guide builds one button per GameGuideType and reads a topic's title and text as
-// TEXTKEY_GAMEGUIDE_<type>_NAME and _DESC and its picture as LoadGameGuideImage(<type>), with the type written as text
-// (SubUI_TopicExplainPanel.SetSelectedTopic, SetGuideMedia). Core's topics are numbers far past the game's own types, so
-// their keys are TEXTKEY_GAMEGUIDE_9000_NAME and so on; GuideTopics adds their buttons. Pure, so the offline tests cover it.
-// The guide's text drops "##", so pages are plain paragraphs.
 internal static class GuideTopicText
 {
     internal const int First = 9000;
@@ -29,14 +23,12 @@ internal static class GuideTopicText
 
     internal static string ImageFile(int id) => "Guide_" + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".png";
 
-    // The number of one of Core's topics written as text (a picture key, or the guide's selection), else null.
     internal static int? IdOf(string key)
     {
         var index = IndexOf(key);
         return index < 0 ? null : Topics[index].Id;
     }
 
-    // Whether a guide type is one of Core's topics.
     internal static bool IsTopic(int id) => Array.FindIndex(Topics, topic => topic.Id == id) >= 0;
 
     private static int IndexOf(string key)
@@ -46,7 +38,6 @@ internal static class GuideTopicText
         return -1;
     }
 
-    // Every text row with its key, for the game's text table.
     internal static IEnumerable<(string Name, UniqueCandidateTranslations Text)> All
     {
         get
@@ -63,8 +54,6 @@ internal static class GuideTopicText
         "Delvers and Apocalypse", "Delvers와 Apocalypse", "Delvers et Apocalypse", "Delvers und Apocalypse", "Delvers и Apocalypse",
         "Delvers 与 Apocalypse", "Delvers 與 Apocalypse", "Delvers と Apocalypse", "Delvers y Apocalypse", "Delvers e Apocalypse");
 
-    // What the switches of the Delvers menu do (no explaining lines under the switches, the guide says it):
-    // Apocalypse and its pause under Difficulty, the single rules for other difficulties, the two comfort options.
     private static readonly UniqueCandidateTranslations DelversText = new(
         "Delvers adds new rules to Dungeon Settlers. Most of them apply in combat Apocalypse, the difficulty above Downfall. Some can also be switched on for other campaigns in the Delvers menu." + Paragraph
             + "In the Delvers menu, the Apocalypse switch under Difficulty offers Apocalypse above the highest level when you create a campaign. Existing campaigns keep their level." + Paragraph
@@ -419,8 +408,6 @@ internal static class GuideTopicText
         "Quando um membro do grupo morre, o corpo mantém o equipamento vestido. Antes de enterrar um caído equipado, é feita uma confirmação, porque enterrar faz perder o equipamento." + Paragraph
             + "Clicar com o botão direito segurando Alt em um corpo que ainda veste algo oferece \"Remover equipamento\". O corpo então larga tudo o que veste.");
 
-    // The tactical formation (the button in the option row, the window, the dungeon). German and English name the game's three
-    // option buttons as the game does; the other languages take them from the game's text table (TEXTKEY_SummaryOptionUI_*_NAME).
     private static readonly UniqueCandidateTranslations FormationTitle = new(
         "Formation", "대형", "Formation", "Formation", "Строй", "队形", "隊形", "隊形", "Formación", "Formação");
 
@@ -428,70 +415,70 @@ internal static class GuideTopicText
         "The tactical formation is still experimental." + Paragraph
             + "The formation lines your group up around the group leader. Select a member of your group. The formation button then appears at the bottom, next to Auto Skill, Hold Position and Prioritize Sleep. Left click turns it on or off for that member, right click opens the window." + Paragraph
             + "The top member of the list is the group leader. Drag a member to the top to make them the leader. Drag members to their places in the grid, the top is the front. Use the arrows to switch between 8 formations, the one shown is used." + Paragraph
-            + "Roles are still experimental and will be expanded. They set a member's place in the formation. With the group AI from the Delvers menu, every member also acts by its role." + Paragraph
+            + "Roles set a member's place in the formation and how it acts in combat, with or without the group AI, as long as Auto Skill is on and Hold Position is off. The Tank draws foes away from the others with its taunts. Damage moves toward the foes when none is in reach and returns to its place afterwards. Support heals members in danger first." + Paragraph
             + "Each member has 5 slots for skills. They prefer the first one that is ready. This only applies to members with Auto Skill." + Paragraph
             + "In a dungeon the group follows the leader in this formation. In combat they line up and attack whatever is in reach. Afterwards each member returns to their place." + Paragraph
             + "In the village, \"Test formation\" shows the formation for 20 seconds.",
         "전술 대형은 아직 실험적인 기능입니다." + Paragraph
             + "대형으로 그룹 리더를 중심으로 그룹을 배치합니다. 그룹의 대원을 선택하면 아래쪽 자동 스킬, 명령 대기, 휴식 우선 옆에 대형 버튼이 나타납니다. 왼쪽 클릭으로 그 대원의 대형을 켜거나 끄고, 오른쪽 클릭으로 창을 엽니다." + Paragraph
             + "목록 맨 위의 대원이 그룹 리더입니다. 대원을 맨 위로 끌어 리더로 만드세요. 격자에서 대원을 각자의 자리로 끌어 놓으세요. 위쪽이 앞쪽입니다. 화살표로 8개의 대형을 오갈 수 있으며, 표시된 대형이 적용됩니다." + Paragraph
-            + "역할은 아직 실험적인 기능이며 앞으로 확장됩니다. 역할은 대형에서 대원의 자리를 정합니다. Delvers 메뉴의 그룹 AI를 켜면 각 대원이 자기 역할에 따라서도 행동합니다." + Paragraph
+            + "역할은 대형에서 대원의 자리와 전투에서의 행동을 정합니다. 자동 스킬이 켜져 있고 명령 대기가 꺼져 있으면 그룹 AI가 없어도 적용됩니다. 탱커는 도발로 다른 대원에게서 적을 끌어옵니다. 딜러는 사거리 안에 적이 없으면 적에게 다가가고, 그 뒤 자기 자리로 돌아갑니다. 서포터는 위험에 처한 대원부터 치유합니다." + Paragraph
             + "각 대원은 스킬 자리 5개를 가집니다. 그중 준비된 첫 번째 스킬을 우선 사용합니다. 자동 스킬이 켜진 대원에게만 적용됩니다." + Paragraph
             + "던전에서 그룹은 이 대형으로 리더를 따라갑니다. 전투에서는 자리를 잡고 사거리 안의 적을 공격합니다. 그 뒤 각 대원이 자기 자리로 돌아갑니다." + Paragraph
             + "마을에서는 \"대형 시험\"이 20초 동안 대형을 보여 줍니다.",
         "La formation tactique est encore expérimentale." + Paragraph
             + "La formation place le groupe autour du chef de groupe. Sélectionnez un membre du groupe. Le bouton de la formation apparaît alors en bas, à côté de Compétence auto, Rester sur place et Prioriser le sommeil. Clic gauche : l'active ou la désactive pour ce membre. Clic droit : ouvre la fenêtre." + Paragraph
             + "Le membre en haut de la liste est le chef de groupe. Faites glisser un membre en haut pour en faire le chef. Faites glisser les membres à leur place dans la grille, le haut est l'avant. Les flèches passent d'une formation à l'autre parmi 8, celle affichée s'applique." + Paragraph
-            + "Les rôles sont encore expérimentaux et seront étendus. Ils fixent la place d'un membre dans la formation. Avec l'IA de groupe du menu Delvers, chaque membre agit aussi selon son rôle." + Paragraph
+            + "Les rôles fixent la place d'un membre dans la formation et sa façon d'agir au combat, avec ou sans l'IA de groupe, tant que Compétence auto est active et Rester sur place inactif. Le Tank attire les ennemis loin des autres avec ses provocations. Dégâts avance vers les ennemis quand aucun n'est à portée, puis revient à sa place. Soutien soigne d'abord les membres en danger." + Paragraph
             + "Chaque membre a 5 emplacements de compétences. Il utilise en priorité la première qui est prête. Cela ne vaut que pour les membres avec Compétence auto." + Paragraph
             + "Dans un donjon, le groupe suit le chef dans cette formation. En combat, il se met en place et attaque ce qui est à portée. Ensuite, chaque membre retourne à sa place." + Paragraph
             + "Au village, « Tester la formation » montre la formation pendant 20 secondes.",
         "Die taktische Formation ist noch experimentell." + Paragraph
             + "Mit der Formation stellst du deine Gruppe um den Gruppenanführer auf. Wähle eine Figur deiner Gruppe. Unten neben Autoskill, Position halten und Schlaf priorisieren erscheint dann der Knopf für die Formation. Linksklick schaltet sie für diese Figur an oder aus, Rechtsklick öffnet das Fenster." + Paragraph
             + "Die oberste Figur der Liste ist der Gruppenanführer. Ziehe eine Figur nach oben, um sie zum Anführer zu machen. Ziehe die Figuren im Raster an ihre Plätze, oben ist vorne. Mit den Pfeilen wechselst du zwischen 8 Formationen, die angezeigte gilt." + Paragraph
-            + "Die Rollen sind noch experimentell und werden ausgebaut. Sie bestimmen den Platz einer Figur in der Formation. Mit der Gruppen KI aus dem Delvers Menü handelt jede Figur zusätzlich nach ihrer Rolle." + Paragraph
+            + "Die Rollen bestimmen den Platz einer Figur in der Formation und wie sie im Kampf handelt, mit und ohne Gruppen KI, solange Autoskill an und Position halten aus ist. Der Tank zieht mit seinen Provokationen die Gegner von den anderen weg. Schaden geht auf die Gegner zu, wenn keiner in Reichweite ist, und kehrt danach an seinen Platz zurück. Support heilt zuerst Figuren in Gefahr." + Paragraph
             + "Jede Figur hat 5 Plätze für Fähigkeiten. Die erste bereite davon setzt sie bevorzugt ein. Das gilt nur für Figuren mit Autoskill." + Paragraph
             + "Im Dungeon folgt die Gruppe dem Anführer in dieser Aufstellung. Im Kampf stellt sie sich auf und greift an, was in Reichweite ist. Danach kehrt jede Figur an ihren Platz zurück." + Paragraph
             + "Im Dorf zeigt „Formation testen“ die Aufstellung für 20 Sekunden.",
         "Тактический строй пока экспериментальный." + Paragraph
             + "Строй расставляет отряд вокруг лидера группы. Выберите члена отряда. Внизу, рядом с «Автонавык», «Удерживать позицию» и «Отдавать приоритет сну», появится кнопка строя. Левый щелчок включает или выключает строй для этого члена отряда, правый щелчок открывает окно." + Paragraph
             + "Лидер группы стоит первым в списке. Перетащите члена отряда наверх, чтобы сделать его лидером. Расставьте членов отряда по местам в сетке, верх означает перед. Стрелками можно переключаться между 8 строями, действует показанный." + Paragraph
-            + "Роли пока экспериментальные и будут расширены. Они задают место члена отряда в строю. С ИИ отряда из меню Delvers каждый член отряда также действует по своей роли." + Paragraph
+            + "Роли задают место члена отряда в строю и то, как он действует в бою, с ИИ отряда и без него, пока включён Автонавык и выключено Удерживать позицию. Танк провокациями отвлекает врагов от остальных. Урон идёт к врагам, если никого нет в досягаемости, и потом возвращается на своё место. Поддержка сначала лечит тех, кто в опасности." + Paragraph
             + "У каждого члена отряда 5 мест для навыков. Он предпочитает первый готовый из них. Это действует только для тех, у кого включён «Автонавык»." + Paragraph
             + "В подземелье отряд следует за лидером в этом строю. В бою он занимает места и атакует всё, что в досягаемости. После боя каждый возвращается на своё место." + Paragraph
             + "В деревне «Проверить строй» показывает расстановку 20 секунд.",
         "战术队形目前仍是实验性功能。" + Paragraph
             + "队形让队伍围绕队长站位。选择队伍中的一名成员，下方的自动技能、原地停留和优先睡眠旁就会出现队形按钮。左键为该成员开启或关闭队形，右键打开窗口。" + Paragraph
             + "列表最上方的成员就是队长。把成员拖到最上方即可让其成为队长。在网格中把成员拖到各自的位置，上方为前方。用箭头可在 8 个队形之间切换，显示的队形即为生效的队形。" + Paragraph
-            + "角色目前仍是实验性功能，之后还会扩展。角色决定成员在队形中的位置。开启 Delvers 菜单中的队伍 AI 后，每名成员还会按自己的角色行动。" + Paragraph
+            + "角色决定成员在队形中的位置以及在战斗中的行动，无论是否开启队伍 AI，只要开启自动技能并关闭原地停留即可。坦克用挑衅把敌人从其他成员身边引开。输出在射程内没有敌人时会走向敌人，之后回到自己的位置。辅助优先治疗处于危险中的成员。" + Paragraph
             + "每名成员有 5 个技能位置，会优先使用其中第一个就绪的技能。这只适用于开启了自动技能的成员。" + Paragraph
             + "在地下城中，队伍按此队形跟随队长。战斗时队伍会站好位置，攻击射程内的敌人。战斗结束后，每名成员回到自己的位置。" + Paragraph
             + "在村庄里，“测试队形”会展示队形 20 秒。",
         "戰術隊形目前仍是實驗性功能。" + Paragraph
             + "隊形讓隊伍圍繞隊長站位。選擇隊伍中的一名成員，下方的自動技能、保持位置和優先睡眠旁就會出現隊形按鈕。左鍵為該成員開啟或關閉隊形，右鍵開啟視窗。" + Paragraph
             + "清單最上方的成員就是隊長。把成員拖到最上方即可讓其成為隊長。在網格中把成員拖到各自的位置，上方為前方。用箭頭可在 8 個隊形之間切換，顯示的隊形即為生效的隊形。" + Paragraph
-            + "角色目前仍是實驗性功能，之後還會擴充。角色決定成員在隊形中的位置。開啟 Delvers 選單中的隊伍 AI 後，每名成員還會按自己的角色行動。" + Paragraph
+            + "角色決定成員在隊形中的位置以及在戰鬥中的行動，無論是否開啟隊伍 AI，只要開啟自動技能並關閉保持位置即可。坦克用挑釁把敵人從其他成員身邊引開。輸出在射程內沒有敵人時會走向敵人，之後回到自己的位置。輔助優先治療處於危險中的成員。" + Paragraph
             + "每名成員有 5 個技能位置，會優先使用其中第一個就緒的技能。這只適用於開啟了自動技能的成員。" + Paragraph
             + "在地下城中，隊伍按此隊形跟隨隊長。戰鬥時隊伍會站好位置，攻擊射程內的敵人。戰鬥結束後，每名成員回到自己的位置。" + Paragraph
             + "在村莊裡，「測試隊形」會展示隊形 20 秒。",
         "戦術隊形はまだ試験的な機能です。" + Paragraph
             + "隊形では、グループリーダーを中心にグループを配置します。グループの仲間を選ぶと、下のオートスキル、その場で待機、睡眠優先の横に隊形のボタンが出ます。左クリックでその仲間の隊形をオンまたはオフにし、右クリックでウィンドウを開きます。" + Paragraph
             + "リストの一番上の仲間がグループリーダーです。仲間を一番上へドラッグするとリーダーになります。グリッドで仲間をそれぞれの位置へドラッグします。上が前です。矢印で 8 つの隊形を切り替えられ、表示中の隊形が使われます。" + Paragraph
-            + "役割はまだ試験的な機能で、今後拡張されます。役割は隊形での仲間の位置を決めます。Delvers メニューのグループAIを使うと、各仲間は自分の役割に沿っても行動します。" + Paragraph
+            + "役割は隊形での仲間の位置と戦闘での行動を決めます。オートスキルがオンでその場で待機がオフなら、グループAIがなくても働きます。タンクは挑発で敵をほかの仲間から引き離します。アタッカーは射程内に敵がいないと敵に近づき、その後自分の位置に戻ります。サポートは危険な仲間から先に回復します。" + Paragraph
             + "仲間ごとにスキルの枠が 5 つあります。その中で最初に準備できたスキルを優先して使います。オートスキルがオンの仲間だけに適用されます。" + Paragraph
             + "ダンジョンではグループがこの隊形でリーダーについて行きます。戦闘では位置につき、射程内の敵を攻撃します。その後、各仲間は自分の位置に戻ります。" + Paragraph
             + "村では「隊形を試す」で隊形を 20 秒間確認できます。",
         "La formación táctica todavía es experimental." + Paragraph
             + "La formación coloca al grupo alrededor del líder del grupo. Selecciona a un miembro del grupo. El botón de la formación aparece abajo, junto a Habilidad automática, Mantener posición y Priorizar el sueño. Clic izquierdo: la activa o la desactiva para ese miembro. Clic derecho: abre la ventana." + Paragraph
             + "El miembro de arriba de la lista es el líder del grupo. Arrastra a un miembro arriba para hacerlo líder. Arrastra a los miembros a sus puestos en la cuadrícula; arriba es el frente. Con las flechas cambias entre 8 formaciones; se usa la que se muestra." + Paragraph
-            + "Los roles todavía son experimentales y se ampliarán. Determinan el puesto de un miembro en la formación. Con la IA de grupo del menú Delvers, cada miembro actúa además según su rol." + Paragraph
+            + "Los roles determinan el puesto de un miembro en la formación y cómo actúa en combate, con o sin la IA de grupo, mientras Habilidad automática esté activa y Mantener posición inactiva. El Tanque aleja a los enemigos de los demás con sus provocaciones. Daño avanza hacia los enemigos cuando no hay ninguno a su alcance y después vuelve a su puesto. Apoyo cura primero a los miembros en peligro." + Paragraph
             + "Cada miembro tiene 5 huecos para habilidades. Usa antes la primera que esté lista. Solo vale para miembros con Habilidad automática." + Paragraph
             + "En una mazmorra el grupo sigue al líder con esta formación. En combate se coloca y ataca lo que está a su alcance. Después, cada miembro vuelve a su puesto." + Paragraph
             + "En el pueblo, «Probar formación» muestra la formación durante 20 segundos.",
         "A formação tática ainda é experimental." + Paragraph
             + "A formação posiciona o grupo em volta do líder do grupo. Selecione um membro do grupo. O botão da formação aparece embaixo, ao lado de Habilidade automática, Manter posição e Priorizar sono. Clique esquerdo: ativa ou desativa para esse membro. Clique direito: abre a janela." + Paragraph
             + "O membro no topo da lista é o líder do grupo. Arraste um membro para o topo para que ele seja o líder. Arraste os membros para seus lugares na grade; o topo é a frente. Use as setas para alternar entre 8 formações; vale a que está sendo mostrada." + Paragraph
-            + "As funções ainda são experimentais e serão ampliadas. Elas definem o lugar de um membro na formação. Com a IA de grupo do menu Delvers, cada membro também age de acordo com sua função." + Paragraph
+            + "As funções definem o lugar de um membro na formação e como ele age em combate, com ou sem a IA de grupo, enquanto Habilidade automática estiver ativa e Manter posição desativada. O Tanque afasta os inimigos dos outros com suas provocações. Dano avança até os inimigos quando nenhum está ao alcance e depois volta ao seu lugar. Suporte cura primeiro os membros em perigo." + Paragraph
             + "Cada membro tem 5 espaços para habilidades. Ele usa primeiro a primeira que estiver pronta. Isso vale apenas para membros com Habilidade automática." + Paragraph
             + "Na masmorra, o grupo segue o líder nesta formação. Em combate, ele toma posição e ataca o que estiver ao alcance. Depois, cada membro volta ao seu lugar." + Paragraph
             + "Na vila, \"Testar formação\" mostra a formação por 20 segundos.");
@@ -500,8 +487,6 @@ internal static class GuideTopicText
         "After a fall", "쓰러진 뒤", "Après une chute", "Nach dem Fallen", "После падения",
         "倒下之后", "倒下之後", "倒れた後", "Después de caer", "Depois de cair");
 
-    // What a rescue from near death and a revival leave behind: the game's after effect with Core's 65 % cap,
-    // the revival sickness and the dungeon panic (ReviveRules, ReviveSickness, ReviveEffects; every combat difficulty).
     private static readonly UniqueCandidateTranslations AfterFallText = new(
         "Whoever falls lies near death. If someone rescues them in time, they get back up but carry the game's Near Death Aftereffect. It lasts about 13 hours of game time. While it runs, mood drops by 5, and health and energy start at 65% and rise evenly to full when the aftereffect ends. Whoever falls again during this time no longer goes near death but dies at once. The same happens when hunger drops to zero. A rescue from near death does not count as a revival." + Paragraph
             + "Whoever dies and comes back with the Scroll of Revival gets the Revival Sickness. Health and energy start at 10% and rise evenly to full when the sickness ends. While it runs, hit chance drops by 20% and dodge chance by 10%. On Apocalypse the first sickness lasts two weeks, on Downfall and Very Hard one week, below that half a week. With every further revival of the same character the duration doubles, up to four weeks at most." + Paragraph

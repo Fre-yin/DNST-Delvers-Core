@@ -2,12 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Every bandit's own hidden tactics (bandits as random as we can make them; visible skills, hidden tactics): one
-// fixed roll from the campaign and the bandit's GUID, stream BanditTraits of CoreRandomRules, without the tick, so the same bandit
-// rolls the same on every load and on every player. What varies: its focus, weighted by class; its courage, a band around the entry
-// into the seed and the kiting distance; which of two equally hurt comrades a healer takes first; how readily it plays a combo.
-// The boss guard's chain stays fixed (the player is to learn it). Switch bandits.vary: off, all as before.
-// Rules without the game.
 internal enum BanditFocus
 {
     Healer,
@@ -27,7 +21,6 @@ internal static class BanditTraitRules
     internal const float ComboMin = 0.5f;
     internal const int LogCap = 60;
 
-    // As before the variation: the party's healer in focus, today's distances, nearest first, every combo chance taken at the middle.
     internal static readonly BanditTraits Plain = new(BanditFocus.Healer, 0, 0f, true, 1f);
 
     private static readonly (BanditFocus Focus, int Weight)[] MeleeWeights =
@@ -50,7 +43,6 @@ internal static class BanditTraitRules
         (BanditFocus.Closest, 50), (BanditFocus.HealerAttacker, 30), (BanditFocus.Weakest, 20)
     };
 
-    // The weights of a class by its role word (the bandits' forms); melee for an unknown one.
     internal static (BanditFocus Focus, int Weight)[] WeightsOf(string role) => role switch
     {
         "guard" => GuardWeights,
@@ -73,7 +65,6 @@ internal static class BanditTraitRules
         return weights[^1].Focus;
     }
 
-    // The bandit's traits from four rolls in [0, 1).
     internal static BanditTraits Of(string role, double focus, double courage, double heal, double combo)
     {
         var kite = courage < 1.0 / 3 ? 1 : courage < 2.0 / 3 ? 0 : -1;
@@ -87,7 +78,6 @@ internal static class BanditTraitRules
         return Of(role, Draw(0), Draw(1), Draw(2), Draw(3));
     }
 
-    // The healer's order among comrades: the side she does not take first counts TieShare more hurt less, so only near ties turn.
     internal static float TieBias(bool healsMeleeFirst, bool melee) => healsMeleeFirst == melee ? 0f : TieShare;
 
     internal static string Line(string unit, string role, BanditTraits traits)

@@ -15,21 +15,6 @@ using TaskStatus = Il2CppBehaviorDesigner.Runtime.Tasks.TaskStatus;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core takes a summon over (when our AI acts, the game's AI has no say). Not tied to a side: the caller
-// decides which summon Core steers (GroupAiSummonWalk for the party's; the bandits' may follow) and gives the cell. Hold sends one
-// move order the NPC's way (GroupAiZones.OrderMove) for each new cell, and while the summon is held the game's own decisions for it
-// are skipped (a run found where the game replaced Core's MoveTask in the same tick):
-//   EntityBrain.SetPersonalTask: the idle the game sets once Core's order is in (out of a fight);
-//   DecideNonPlayerCombatBehaviour.OnUpdate (SummonFollowOwnerPatch): the summon's own fight decision (in a fight). The node answers as
-//   with no pattern, as for a bandit on Core's walk; the tree must not get past it, the next node reads the fight task and would throw.
-//   CheckCombatState.OnUpdate (FalconOwnerCheckCombatState): out of a fight the summon's tree has no branch that walks a MoveTask, only
-//   the idle; a held summon answers "in a fight" and takes the fight branch, which walks it behind SetMoveIfAvailable (CoreUnitMovePatch).
-// Arrived, the summon stands on its cell without a task until Core lets it go (Release); no order every tick. Stopped short of its
-// cell, it is sent again like a member (GroupAiFormationRules.SummonSends). CORE_SUMMON_HOLD on hold, a new cell, a repeat (again=1)
-// and release.
-// All three step out first with nothing held, and on a plain set of the held summons' brain pointers, without a call into the game. A tree node's brain is asked
-// once and kept until the next release or a newly held brain: a freed node's
-// pointer may come back as another unit's node, also as a node of a summon held next. CORE_SUMMON_HOLD_COST every CostSeconds: calls a second and the skipped ones.
 internal static class SummonControl
 {
     private const int LineCap = 200;
@@ -52,7 +37,6 @@ internal static class SummonControl
         costSince = GameClock.Now;
     }
 
-    // From each look: the cost line once every CostSeconds while the hooks are in.
     internal static void Tally(float now)
     {
         if (!installed || now - costSince < CostSeconds) return;
@@ -63,12 +47,10 @@ internal static class SummonControl
         costSince = now;
     }
 
-    // Whether Core holds any summon: the hooks' first, free question.
     internal static bool Any => held.Count != 0;
 
     internal static bool Holds(IEntity unit) => unit != null && held.ContainsKey(unit.Guid.ToString());
 
-    // The summon to the cell: one order for each new cell; on the cell it is held on again only once it stopped short of it.
     internal static void Hold(UnitEntity summon, Vector2Int cell, string reason)
     {
         if (summon == null || summon.IsDead) return;
@@ -83,13 +65,11 @@ internal static class SummonControl
             : CoreGame.TickHandler(CoreGame.CurrentMap)?._taskSystem?._performers?.GetEntityBrain(summon.Cast<IEntity>())?.Pointer ?? IntPtr.Zero;
         if (brain == IntPtr.Zero) return;
         held[guid] = (summon, cell, reason, brain, GameClock.Now);
-        // A node cached for a unit not held may since be a node of this summon.
         if (heldBrains.Add(brain)) nodeBrains.Clear();
         var sent = at == cell || GroupAiZones.OrderMove(summon, cell, reason);
         Note($"CORE_SUMMON_HOLD unit={guid} action=hold reason={reason} from={at.x},{at.y} cell={cell.x},{cell.y} sent={(sent ? 1 : 0)} again={(again ? 1 : 0)}");
     }
 
-    // Lets the summon go back to the game.
     internal static void Release(IEntity summon, string why)
     {
         if (summon == null || !held.Remove(summon.Guid.ToString(), out var entry)) return;
@@ -98,7 +78,6 @@ internal static class SummonControl
         Note($"CORE_SUMMON_HOLD unit={summon.Guid} action=release reason={why}");
     }
 
-    // Every held summon not kept by keep is let go (a look that no longer wants it); dead ones go too.
     internal static void ReleaseAllBut(HashSet<string> keep, string why)
     {
         foreach (var guid in new List<string>(held.Keys))

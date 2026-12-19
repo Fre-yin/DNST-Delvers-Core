@@ -25,7 +25,6 @@ internal static class CoreSavePackEffects
 
     private static bool Everything(string key) => true;
 
-    // Writing: the text without the packs' holders; what was cut out goes into kept. The same instance when there is nothing.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || json.IndexOf(CoreSavePackKeys.AffecterPrefix, StringComparison.Ordinal) < 0) return json;
@@ -74,7 +73,6 @@ internal static class CoreSavePackEffects
                 places.Add((holders.Index + holders.Length - 1, unit));
         var text = json;
         var reached = new HashSet<Guid>();
-        // From the last list to the first, so the places before an insert keep their index.
         for (var i = places.Count - 1; i >= 0; i--)
         {
             var (open, unit) = places[i];

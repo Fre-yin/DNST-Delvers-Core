@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Delvers menu pages and rows.
 internal static class DelversMenuSection
 {
     internal static void Run()
@@ -11,7 +10,6 @@ internal static class DelversMenuSection
         MenuEntry();
     }
 
-    // The way in: the last entry of the game's options window, usable on the title screen, locked with a hint in a campaign.
     static void MenuEntry()
     {
         Check(DelversMenuEntryRules.Usable(false) && !DelversMenuEntryRules.Usable(true),
@@ -26,33 +24,32 @@ internal static class DelversMenuSection
 
     static void MenuPages()
     {
-        // Delvers menu pages (API 1.5.0): one page per pack, in registration order, released by lease.
         var menu = new DelversMenuRegistry();
         IEnumerable<IReadOnlyDictionary<string, object>> NoRows() => Array.Empty<IReadOnlyDictionary<string, object>>();
         var revisionBefore = menu.Revision;
         var corePageLease = menu.Register("delvers-core", "Delvers Core", NoRows);
-        var toolkitPageLease = menu.Register("modding-toolkit", "  Modding Toolkit ", NoRows);
+        var otherPageLease = menu.Register("another-mod", "  Another Mod ", NoRows);
         var menuPages = menu.Snapshot();
-        Check(menuPages.Count == 2 && menuPages[0].PackId == "delvers-core" && menuPages[1].PackId == "modding-toolkit"
-            && menuPages[1].Title == "Modding Toolkit" && menu.Revision == revisionBefore + 2,
+        Check(menuPages.Count == 2 && menuPages[0].PackId == "delvers-core" && menuPages[1].PackId == "another-mod"
+            && menuPages[1].Title == "Another Mod" && menu.Revision == revisionBefore + 2,
             "menu pages keep their registration order, the title is trimmed and each registration raises the revision");
         string MenuFailure(Func<IDisposable> register)
         {
             try { register().Dispose(); return null; }
             catch (Exception ex) { return ex.GetType().Name; }
         }
-        Check(MenuFailure(() => menu.Register("modding-toolkit", "Again", NoRows)) == nameof(InvalidOperationException),
+        Check(MenuFailure(() => menu.Register("another-mod", "Again", NoRows)) == nameof(InvalidOperationException),
             "a pack cannot register a second menu page");
-        Check(MenuFailure(() => menu.Register("Modding Toolkit", "Title", NoRows)) == nameof(ArgumentException)
+        Check(MenuFailure(() => menu.Register("Another Mod", "Title", NoRows)) == nameof(ArgumentException)
             && MenuFailure(() => menu.Register("pack", " ", NoRows)) == nameof(ArgumentException)
             && MenuFailure(() => menu.Register("pack", "Title", null)) == nameof(ArgumentNullException),
             "a menu page needs a valid pack ID, a title and rows");
-        toolkitPageLease.Dispose();
-        toolkitPageLease.Dispose();
+        otherPageLease.Dispose();
+        otherPageLease.Dispose();
         Check(menu.Snapshot().Count == 1 && menu.Snapshot()[0].PackId == "delvers-core",
             "releasing a menu page lease removes only that page, and a second release changes nothing");
-        var reRegistered = menu.Register("modding-toolkit", "Modding Toolkit", NoRows);
-        Check(menu.Snapshot().Count == 2 && menu.Snapshot()[1].PackId == "modding-toolkit",
+        var reRegistered = menu.Register("another-mod", "Another Mod", NoRows);
+        Check(menu.Snapshot().Count == 2 && menu.Snapshot()[1].PackId == "another-mod",
             "a released pack can register its page again");
         reRegistered.Dispose();
         corePageLease.Dispose();
@@ -61,7 +58,6 @@ internal static class DelversMenuSection
 
     static void MenuRows()
     {
-        // Rows: the helpers build what the menu parses; a faulty row names what it lacks.
         var toggled = false;
         var chosen = 0;
         var clicked = 0;
@@ -100,7 +96,6 @@ internal static class DelversMenuSection
         {
             ["kind"] = "toggle", ["label"] = "Wrong types", ["get"] = (Func<int>)(() => 1), ["set"] = (Action<bool>)(_ => { })
         }, out var typeError) == null && typeError != null, "a toggle with a value of the wrong type is rejected");
-        // Toggles side by side (the founders): two to MostToggles toggle rows, each switching its own value.
         var switched = new bool[3];
         var togglesRow = DelversMenuRow.Parse(DelversMenuRows.Toggles(Enumerable.Range(0, 3)
             .Select(index => DelversMenuRows.Toggle("T" + index, () => switched[index], value => switched[index] = value)).ToList()), out var togglesError);

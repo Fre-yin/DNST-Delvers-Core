@@ -10,26 +10,13 @@ using TaskBase = Il2CppRefactor.Task.Task_Base;
 
 namespace DungeonSettlersDelvers.Core;
 
-// C: a party unit puts a bandage on itself (GroupAiBandageRules): the salve or the herbal one by the situation, the heavy
-// or light one as the last stand-in, from its bag. It goes the way UseSkillMode.UseSkill does: an ActCombatBehaviourTask with the
-// item, enqueued as DirectOrderRequested plus ForceTickCombatBehaviour (Core always sends it; the game only for some skills),
-// so neither the player's selection nor the control mode is touched.
-// Core's own task is known by its pointer (TakeOwnTask): GroupAiDirectOrderPatch does not count it as a player's order;
-// a bandage the player uses with Q stays a player's order (3 s quiet). At most one per unit every CooldownSeconds, never
-// while a player's order holds the unit, while it is provoked or held. CORE_AI_BANDAGE, waits too, once per change.
-// The bandages on the item quick slots (Q and the Extended Hotbar's two extra slots, GroupAiBandageSlots);
-// from the bag only with the Group AI option on (GroupAiBandageRules.FromBagKey, off by default);
-// no AI for potions and the like, the player uses those.
 internal static class GroupAiBandageUse
 {
     private const int PendingCap = 64;
     private static readonly OwnTasks own = new();
     private static readonly Dictionary<string, float> lastUse = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
-    // Orders that went out and wait for their use (Bandages.TakeOver, or the aid kit's own hook WoundAidKitPatch, call OnUsed);
-    // LostSecondsFor their item later they count as lost.
     private static readonly Dictionary<string, (UnitEntity Unit, string Item, float Since)> pending = new(StringComparer.Ordinal);
-    // The skill each kind is put on with.
     private static readonly Dictionary<string, string> SkillOf = new(StringComparer.Ordinal)
     {
         [GroupAiBandageRules.AidKit] = GroupAiBandageRules.AidKitSkillKey,
@@ -53,7 +40,6 @@ internal static class GroupAiBandageUse
         if (pending.Count > 0 && unit != null) pending.Remove(unit);
     }
 
-    // Every game tick (GroupAiBanditTickPatch): an order without its bandage after LostSeconds, logged once.
     internal static void OnGameTick()
     {
         if (pending.Count == 0) return;
@@ -79,9 +65,6 @@ internal static class GroupAiBandageUse
     // Whether a task passing the game's DirectOrder is Core's own; it is taken out (OwnTasks).
     internal static bool TakeOwnTask(IntPtr task) => own.Take(task, GameClock.Now);
 
-    // (lethal wound, only the kit on Q, a stunned foe next to it: no decision in 15 s): why the game's
-    // decision did not reach the bandage, only for a heavy or lethal wound, once per unit and reason.
-    // CORE_AI_BANDAGE_GATE unit= reason=held|noenemy|gate|gcd|notcombat:<state>|quiet|cooldown stage=
     private static readonly Dictionary<string, string> gateLogged = new(StringComparer.Ordinal);
 
     internal static void NoteGate(UnitEntity unit, string reason)
@@ -97,7 +80,6 @@ internal static class GroupAiBandageUse
         GroupAiPolicy.Log(GroupAiRules.BandageGateLine(key, reason, stage));
     }
 
-    // True when a bandage was ordered; the caller then leaves the decision to the game.
     internal static bool TryUse(GroupAiSituation s)
     {
         if (s?.Owner == null) return false;
@@ -106,7 +88,6 @@ internal static class GroupAiBandageUse
             NoteGate(s.Owner, s.State != CombatState.InCombat ? "notcombat:" + s.State : "quiet");
             return false;
         }
-        // In an enemy's area the step out comes first, no bandage there (GroupAiAreaRules.BandageAllowed).
         if (!GroupAiAreaRules.BandageAllowed(GroupAiZones.InEnemyArea(s.Owner, s.InMap)))
         {
             NoteGate(s.Owner, "zone");
@@ -142,7 +123,6 @@ internal static class GroupAiBandageUse
         }
         var bag = Bag(entity);
         var counts = Counts(bag);
-        // The bandages on the item quick slots (Q, extra 1 and 2); from the bag only with the option on.
         var fromBag = CoreSettings.GroupAiBandagesFromBag;
         var slotKinds = GroupAiBandageSlots.Kinds(s);
         var slots = GroupAiBandageRules.Slots(slotKinds);
@@ -172,12 +152,9 @@ internal static class GroupAiBandageUse
         return true;
     }
 
-    // Within the unit's cooldown since its last order (in combat or in the aftercare).
     internal static bool CoolingDown(string guid)
         => lastUse.TryGetValue(guid, out var last) && !GameClockRules.Elapsed(GameClock.Now, last, GroupAiBandageRules.CooldownSeconds);
 
-    // The kind from the unit's bag put on the unit itself as Core's own task; null when ordered, else why not. The order starts
-    // the unit's cooldown and is followed until CORE_BANDAGE_USED (else CORE_AI_BANDAGE_LOST).
     internal static string Dress(UnitEntity unit, IInMapDataSupplier inMap, string guid, string kind, ItemHolder holder)
     {
         var failed = Order(unit, inMap, holder, SkillOf[kind]);
@@ -190,7 +167,6 @@ internal static class GroupAiBandageUse
         return null;
     }
 
-    // The weaker of head and body, as a share of its maximum.
     internal static float Pool(UnitEntity unit)
     {
         var head = Share(CoreGame.Stat(unit, StatType.HealthHead), CoreGame.Stat(unit, StatType.MaxHealthHead));
@@ -200,8 +176,6 @@ internal static class GroupAiBandageUse
 
     private static float Share(float value, float max) => max > 0f ? Math.Max(0f, value) / max : 1f;
 
-    // "Everything else on cooldown": for the healer her Lifebloom without a charge and the Strange Seed not free; for the
-    // others the healer's Lifebloom without a charge and fewer than 2 stacks on them; without a healer nothing is free.
     private static bool HealAvailable(GroupAiSituation s, Guid guid)
     {
         if (s.Role == GroupAiRole.Heal)
@@ -215,11 +189,9 @@ internal static class GroupAiBandageUse
         return false;
     }
 
-    // A foe that cannot strike now: taunted (its forced target set) or held (stunned, rooted).
     private static bool Neutral(UnitEntity foe)
         => foe != null && (CoreGame.Component<CombatInfoComponent>(foe.Cast<IEntity>())?.GetForceAttackTarget() != null || GroupAiMoveWatch.IsHeld(foe));
 
-    // The bag's bandages and aid kits by kind: the first holder and how many.
     internal static Dictionary<string, (ItemHolder First, int Count)> Bag(IEntity entity)
     {
         var found = new Dictionary<string, (ItemHolder First, int Count)>(StringComparer.Ordinal);
@@ -244,7 +216,6 @@ internal static class GroupAiBandageUse
             Of(GroupAiBandageRules.Heavy), Of(GroupAiBandageRules.Light), Of(GroupAiBandageRules.AidKit));
     }
 
-    // Null when ordered, else why not (failed:holder|map|handler|skill|item), so the log names the missing part.
     private static string Order(UnitEntity unit, IInMapDataSupplier inMap, ItemHolder holder, string skillKey)
     {
         if (holder == null) return "failed:holder";
@@ -259,8 +230,6 @@ internal static class GroupAiBandageUse
         return null;
     }
 
-    // The player's own use of an item on the unit itself (AidKitStanding, Q on a standing unit): the same order, but it
-    // stays a player's order (not Core's own task). Null when ordered, else why not.
     internal static string OrderOnSelf(UnitEntity unit, ItemEntity item, string skillKey)
     {
         if (unit == null || item == null) return "failed:item";
@@ -281,9 +250,8 @@ internal static class GroupAiBandageUse
         handler.EnqueueEvent(new ForceTickCombatBehaviour(entity).Cast<IEventData>());
     }
 
-    // The bag item as the game finds it (PlayerControlEventHandler.OnEvent(UseItemRequested) → EntityDataContainer.GetEntityOnMap):
-    // the map's entities first, then the entity container behind the map data (InMapDataInterface._entityContainer).
-    // InMap.GetEntity alone found no bag item (failed:item 6x).
+    // The bag item as the game finds it (PlayerControlEventHandler.OnEvent(UseItemRequested)): the map's entities first, then
+    // the entity container behind the map data (InMapDataInterface._entityContainer). InMap.GetEntity alone finds no bag item.
     private static ItemEntity ItemOf(IInMapDataSupplier inMap, MapType map, ItemHolder holder)
     {
         var item = inMap?.GetEntity(holder.Guid)?.TryCast<ItemEntity>();
@@ -292,7 +260,6 @@ internal static class GroupAiBandageUse
         return container?.GetEntityOnMap<ItemEntity>(map, holder.Guid);
     }
 
-    // One line per unit and change of result, so a wait does not repeat every decision.
     private static void Note(string unit, string key, string line)
     {
         if (lastLogged.TryGetValue(unit, out var last) && last == key) return;

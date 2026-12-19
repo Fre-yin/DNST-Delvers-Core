@@ -34,8 +34,6 @@ internal static class CoreSaveCandidates
 
     private static bool Everything(string key) => true;
 
-    // Writing: the text without the packs' traits on candidates; what was cut out goes into kept. The same instance when there is
-    // nothing.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || json.IndexOf(CoreSavePackKeys.AffecterPrefix, StringComparison.Ordinal) < 0) return json;
@@ -64,7 +62,6 @@ internal static class CoreSaveCandidates
         restored = 0;
         if (string.IsNullOrEmpty(json) || kept == null || kept.Count == 0) return json;
         var text = json;
-        // In the order they were cut, so each trait finds the ones before it back in place; every insert looks its candidate up anew.
         foreach (var entry in kept)
         {
             if (entry == null || !CoreSavePackKeys.IsPackEffect(entry.Key)) continue;

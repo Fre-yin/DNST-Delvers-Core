@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words of the revive (drafts, the author revises them). The effects read their
-// name and description by key, so these rows go into the game's text table
-// (UniqueCandidateLocalization).
 internal static class ReviveText
 {
     internal const string SicknessKey = CoreSaveEffects.Prefix + "RevivalSickness";
@@ -65,8 +62,6 @@ internal static class ReviveText
         "Úsalo para devolver la vida a un compañero caído.",
         "Use para trazer um companheiro caído de volta à vida.");
 
-    // The author's text, fitted to the game's tone: the soul is dragged back, the body mended just
-    // enough, and every further use costs more.
     internal static readonly UniqueCandidateTranslations ScrollFlavor = new(
         "Drags the soul back into its body and mends the body just enough for life to hold. The soul suffers for it, and every further use weighs heavier.",
         "영혼을 육신으로 끌어당기고, 생명이 붙어 있을 만큼만 육신을 되돌려 놓는다. 이 과정은 영혼을 해치며, 거듭 사용할수록 대가는 무거워진다.",
@@ -83,7 +78,6 @@ internal static class ReviveText
         "Revival", "부활", "Résurrection", "Wiederbelebung", "Воскрешение",
         "复活", "復活", "蘇生", "Resurrección", "Ressurreição");
 
-    // The warning before burying a dressed party corpse (CorpseBurialWarning) and its switch.
     internal const string BurialNoticeKey = "TEXTKEY_DelversCore_BurialWarning";
 
     internal static readonly UniqueCandidateTranslations BurialNotice = new(

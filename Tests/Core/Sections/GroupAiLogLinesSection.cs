@@ -2,7 +2,6 @@ using System.Globalization;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: the CORE_AI_ lines that GroupAiRules builds, each held as a literal. The Toolkit's parsers read these texts.
 internal static class GroupAiLogLinesSection
 {
     internal static void Run()
@@ -17,7 +16,6 @@ internal static class GroupAiLogLinesSection
 
     static void BanditRule()
     {
-        // unit= kit= rule= skill= target= in this order (the Toolkit reads it); a skipped friendly-fire skill sits before lowestUnit=.
         var line = GroupAiRules.BanditRuleLine("b1", "Healer", "heal-ally", "SKILL_Mend", "t1", 0.5f, 0.25f, 3, 1, "f1", true, "InCombat",
             "Q:Ready+W:Cooldown", null, null, null, "l1", 42);
         Check(line == "CORE_AI_BANDIT_RULE unit=b1 kit=Healer rule=heal-ally skill=Mend target=t1 hp=0.50 lowest=0.25 hostiles=3 downed=1 focus=f1 gcd=1 state=InCombat slots=Q:Ready+W:Cooldown lowestUnit=l1 tick=42",
@@ -34,7 +32,6 @@ internal static class GroupAiLogLinesSection
 
     static void PartyRule()
     {
-        // The party's CORE_AI_RULE has two formats; both begin with unit= role= rule= skill= target=.
         var line = GroupAiRules.PartyRuleLine("p1", GroupAiRole.Heal, "heal-ally", "SKILL_Mend", "t2", 0.5f, 0.3f, 12.4f, 30f, false, "InCombat",
             "Q:Ready", "l2", null, null, null);
         Check(line == "CORE_AI_RULE unit=p1 role=Heal rule=heal-ally skill=Mend target=t2 hp=0.50 lowest=0.30 lowestUnit=l2 energy=12/30 gcd=0 state=InCombat slots=Q:Ready",
@@ -85,7 +82,6 @@ internal static class GroupAiLogLinesSection
 
     static void UnderGermanCulture()
     {
-        // The Toolkit parses decimals with a point; a German thread culture must not turn hp=0.50 into hp=0,50.
         var saved = CultureInfo.CurrentCulture;
         try
         {

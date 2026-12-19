@@ -2,12 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// When no player has hit the bandits' herbalist for IdleSeconds, the guard pulls a water, nature or fire
-// mage or a bow user ("if there is one"), whoever dealt the bandits the most damage in the last DamageWindowSeconds. That
-// gives the player a window on the herbalist, and the pulled one must not be burst meanwhile. Then the guard's CC chain:
-// pull, wait until the chain's root is off the target, stun, Hammering, then the slow ring with several players near; the
-// archer focuses the pulled one for FocusSeconds ("only the archer"). The protect pull comes first; taunted, no pull.
-// Rules without the game.
 internal static class BanditOffensiveRules
 {
     internal const string IdleKey = "bandits.chain.offensive.idle";
@@ -18,15 +12,13 @@ internal static class BanditOffensiveRules
     internal const double FocusDefault = 4.0;
     internal const double DamageWindowSeconds = 6.0;
 
-    // The chain's root on the pulled unit (SKILL_ChainGrap.SkillRoutine: AFFECTER_Rooting for {2}=1 s); the
-    // stun waits until it is gone.
     internal const string RootKey = "AFFECTER_Rooting";
 
     internal static double Seconds(double? setting, double fallback, double max)
         => setting is double v && !double.IsNaN(v) ? Math.Clamp(v, 0.0, max) : fallback;
 
     // The game's ItemSubType of a weapon: Equipment_Bow 107, _FireStaff 108, _WaterStaff 109, _NatureStaff 110, _Sword 101,
-    // _Greatsword 102, _Spear 106. Null for every other weapon ("a mage without an element: no"; dagger, blunt, axes).
+    // _Greatsword 102, _Spear 106. Null for every other weapon (a staff without an element, dagger, blunt, axes).
     internal static string ClassOf(int itemSubType) => itemSubType switch
     {
         107 => "bow",
@@ -39,8 +31,6 @@ internal static class BanditOffensiveRules
         _ => null
     };
 
-    // Tier 1 the mages and bows, tier 2 Equipment_Sword 101, _Greatsword 102 and _Spear 106, also with a
-    // shield; tier 2 only when no tier 1 unit stands within reach. 0 for no tier.
     internal static int TierOf(string cls) => cls switch
     {
         "bow" or "fire" or "water" or "nature" => 1,
@@ -48,16 +38,11 @@ internal static class BanditOffensiveRules
         _ => 0
     };
 
-    // (an opening pull 1 s into every fight, idle=999): the herbalist's quiet time counts from the bandits'
-    // fight start at the earliest (in the fight). Seconds since
-    // the last hit on her (infinity for none) and since the guard's fight began (infinity outside a fight) -> the smaller.
     internal static double Idle(double sinceHit, double sinceFightStart) => Math.Min(sinceHit, sinceFightStart);
 
-    // Whether the guard may pull offensively: the herbalist unpressed for idle seconds, the own lock passed, not taunted.
     internal static bool May(double idleSeconds, double idleNeeded, double sinceLast, double lockSeconds, bool taunted)
         => !taunted && idleSeconds >= idleNeeded && sinceLast >= lockSeconds;
 
-    // The candidate with the most damage on the bandits in the window; on a tie the nearer one; null for none.
     internal static string Pick(IReadOnlyList<(string Guid, float Damage, int Distance)> candidates)
     {
         string best = null;
@@ -75,7 +60,6 @@ internal static class BanditOffensiveRules
         return best;
     }
 
-    // The chain's steps after the pull, in the author's order.
     internal enum Step { WaitRoot, Stun, Hammer, Done }
 
     internal static Step After(Step step) => step switch

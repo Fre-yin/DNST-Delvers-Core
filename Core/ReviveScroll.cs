@@ -20,21 +20,6 @@ using ReturnScrollRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_ReturnScrol
 
 namespace DungeonSettlersDelvers.Core;
 
-// The revive scroll. A living party member uses it on the tile of a dead
-// party member's body; after 20 s the scroll is used up and Core's revive runs (ReviveService).
-// - Item and look of the native return scroll, with a yellow-white glow around the icon; in the
-//   game's part of a save it is a return scroll (CoreSaveItems), so a save stays loadable without
-//   Core.
-// - The skill row comes from SKILL_GoddessTears (the game's only item aimed at a tile), the class
-//   from SKILL_ReturnScroll; its routine is taken over for our key.
-// - The body is checked during the whole cast (ItemUseCondition is checked every tick of an item
-//   cast and before the scroll is used up); a stun aborts like every native cast, and the scroll
-//   stays.
-// - Sold by merchants only: the guild merchant always, dungeon merchants rarely and with a wider
-//   price swing. The price adds a combat and a management part (ReviveRules.Price), set per
-//   campaign.
-// No lambdas here: a lambda as a MatchEvaluator and one in ToDictionary broke with CS0656 (NullableAttribute, which the
-// IL2CPP reference set lacks); plain loops are safe.
 internal static class ReviveScroll
 {
     internal const string ItemKey = CoreSaveItems.Prefix + "ReviveScroll";
@@ -45,11 +30,6 @@ internal static class ReviveScroll
     internal const float CastSeconds = 20f;
     private const float GateCacheSeconds = 0.25f;
 
-    // Merchant pools: (pool, appear chance %, min, max, discount from, to). Values are a first step.
-    // The guild merchant's pool key is "TRADEPOOL_GuildMerchant" plus the clan rank (rank based refresh) or
-    // "TRADEPOOL_GuildMerchantSafe" on safe floors (ItemEventHandler.OnEvent(TradePoolInitializeRequested),
-    // AFFECTER_GuildTrade). The tables have ranks 1 to 3 only (same line; also in DS_B.0.4.23), so every pool
-    // with that prefix gets the scroll.
     private const string GuildPoolPrefix = "TRADEPOOL_GuildMerchant";
     private static readonly (float Chance, int Min, int Max, float DiscountFrom, float DiscountTo) GuildOffer = (100f, 1, 2, -10f, 10f);
     private static readonly (string Pool, float Chance, int Min, int Max, float DiscountFrom, float DiscountTo)[] DungeonPools =
@@ -67,7 +47,6 @@ internal static class ReviveScroll
     private static Vector2Int gateCell;
     private static float gateUntil;
     private static bool gateResult;
-    // The last logged cast check; a line is written only when it changes, not every tick.
     private static string lastCastCheck;
 
     internal static void Initialize() => CoreSaveItems.Register(ItemKey, NativeItemKey);
@@ -82,8 +61,6 @@ internal static class ReviveScroll
         lastCastCheck = null;
     }
 
-    // ---- rows ----
-
     internal static void RegisterItem(ItemSheet sheet)
     {
         if (sheet?._itemTable == null || sheet._itemTable.ContainsKey(ItemKey)) return;
@@ -92,7 +69,6 @@ internal static class ReviveScroll
             DelversHost.Warning("CORE_REVIVE_SCROLL_TEMPLATE_MISSING key=" + NativeItemKey);
             return;
         }
-        // Blue in the tooltip; the game colours each rarity.
         const Rarity rarity = Rarity.Rare;
         var row = new ItemTableData
         {
@@ -155,9 +131,9 @@ internal static class ReviveScroll
             FloatValues = t.FloatValues,
             DamageType = t.DamageType,
             HitType = t.HitType,
-            TargetType = t.TargetType,          // GridTarget: aimed at the body's tile
+            TargetType = t.TargetType,
             AffectTarget = t.AffectTarget,
-            Range = 1,                          // next to the body, like the aid kit
+            Range = 1,
             AreaType = shape.AreaType,
             AreaRadius = shape.AreaRadius,
             AllowTargetOutside = t.AllowTargetOutside,
@@ -184,7 +160,6 @@ internal static class ReviveScroll
         DelversHost.Info($"CORE_REVIVE_SCROLL_SKILL_REGISTERED key={SkillKey} class={ClassTemplateKey} range={row.Range} delay={row.StartDelay}");
     }
 
-    // The class comes from the return scroll, key and data are ours.
     internal static Skill_Base CreateSkill()
     {
         var skill = Skill_Base.Create(ClassTemplateKey);
@@ -194,8 +169,6 @@ internal static class ReviveScroll
         skill._Data_k__BackingField = data;
         return skill;
     }
-
-    // ---- merchants and price ----
 
     internal static void AddToMerchants(TradePoolSheet sheet)
     {
@@ -211,7 +184,6 @@ internal static class ReviveScroll
             var existing = -1;
             for (var i = 0; i < count; i++) if (items[i] == ItemKey) existing = i;
             if (existing >= 0) { poolSlots[entry.Pool] = existing; continue; }
-            // All six arrays must keep the same length: the restock loop runs over the chances.
             if (pool.AppearChancePers.Length != count || pool.MinAmounts.Length != count || pool.MaxAmounts.Length != count
                 || pool.MinDiscountPers.Length != count || pool.MaxDiscountPers.Length != count)
             {
@@ -252,7 +224,6 @@ internal static class ReviveScroll
         DelversHost.Info("CORE_REVIVE_SCROLL_MERCHANTS pools=" + poolSlots.Count + " names=" + string.Join(",", names));
     }
 
-    // Every guild pool of the loaded table (all ranks and the safe floor), then the dungeon merchants.
     private static void CollectPools(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table)
     {
         var guild = new List<string>();
@@ -265,7 +236,6 @@ internal static class ReviveScroll
         Pools.AddRange(DungeonPools);
     }
 
-    // The Delvers menu switch: the pools are read at every restock, so the chance changes at once.
     internal static void ApplyMerchantSetting()
     {
         var table = pools?._farmingTable;
@@ -277,7 +247,6 @@ internal static class ReviveScroll
                 pool.AppearChancePers[slot] = offered ? entry.Chance : 0f;
     }
 
-    // Per campaign: combat part plus management part. Read live at every trade and tooltip.
     internal static void ApplyPrice()
     {
         var row = itemRow ?? DataSheetManager.Instance?.GetItemData(ItemKey);
@@ -288,11 +257,6 @@ internal static class ReviveScroll
         DelversHost.Info("CORE_REVIVE_SCROLL_PRICE price=" + price);
     }
 
-    // ---- the cast ----
-
-    // The click on a tile: only a tile with a body that can be revived counts. Otherwise no order
-    // exists, so no unit takes the scroll into its hand and stands there with it (SC3). Each click logs its outcome, a refusal with the reason
-    // (diagnosis on DS_B.0.4.29).
     internal static bool AllowClick(UnitEntity user, ActiveSkill_Base skill, Vector2Int cell)
     {
         if (skill == null || skill.Key != SkillKey) return true;
@@ -314,8 +278,6 @@ internal static class ReviveScroll
         return true;
     }
 
-    // Checked every tick of an item cast and right before the scroll is used up. False refuses.
-    // A line is logged only when target or outcome change, never every tick.
     internal static bool AllowCast(IInMapDataSupplier inMap, SkillExecutionContext context)
     {
         var item = context?.UseItem;
@@ -336,9 +298,6 @@ internal static class ReviveScroll
         return gateResult;
     }
 
-    // DS_B.0.4.29 can aim an item skill at the body as an entity (ExecutionContext.TargetEntity)
-    // instead of a cell; before, the cast carried TargetGrid (Delvers' own experience). The cell comes from TargetGrid,
-    // else from the entity. With neither, no body is found and the cast is refused as before.
     private static Guid CastTarget(IInMapDataSupplier inMap, SkillExecutionContext context, out Vector2Int cell, out string source)
     {
         cell = default;
@@ -387,8 +346,6 @@ internal static class ReviveScroll
     private static string Distance(Vector2Int? from, Vector2Int to)
         => from.HasValue ? Math.Max(Math.Abs(from.Value.x - to.x), Math.Abs(from.Value.y - to.y)).ToString() : "unknown";
 
-    // The return scroll's routine, at its start, for our key: the scroll is already used up, Core
-    // revives instead of teleporting. True when the routine was taken over.
     internal static bool TakeOver(ReturnScrollRoutine routine)
     {
         if (routine == null || routine.__1__state != 0) return false;
@@ -429,9 +386,6 @@ internal static class ReviveScroll
         return Guid.Empty;
     }
 
-    // ---- icon ----
-
-    // The return scroll's icon with a yellow-white glow on the transparent pixels around it.
     internal static Sprite GlowIcon(ResourceLoader loader)
     {
         if (glowIcon != null) return glowIcon;
@@ -488,11 +442,8 @@ internal static class ReviveScrollCreatePatch
     }
 }
 
-// Once per click in the game's skill target mode. One caller, not shared with other classes; its
-// only struct parameter is Unity's Vector2Int, by value. Arguments are bound by name: `ItemEntity useItem` stands at index 2,
-// before `position`, and older dumps have three parameters (from the game's own data; the parameter came
-// between DS_B.0.4.23 and 0.4.29). The old index binding (__2) then handed an object to a Vector2Int (IL compile error under
-// Melon, a wrong position under BepInEx; Delvers' own experience).
+// Once per click in the game's skill target mode. Arguments are bound by name, not by index: a game update inserted `ItemEntity
+// useItem` before `position`, and an index binding would hand an object to a Vector2Int.
 [HarmonyPatch(typeof(UseSkillMode), "GetPossibleTarget")]
 internal static class ReviveScrollClickGatePatch
 {
@@ -557,9 +508,8 @@ internal static class ReviveScrollIconPatch
     }
 }
 
-// The scroll takes the return scroll's row with its durability 600; the tooltip line "600/600"
-// means nothing for a scroll that is used up at once (leave it out for now).
-// The durability itself stays: every usable item of the game carries one, so 0 is untested ground.
+// The scroll takes the return scroll's row with its durability 600; the tooltip line "600/600" means nothing for a scroll that
+// is used up at once, so it is left out. The durability itself stays, as every usable item of the game carries one.
 [HarmonyPatch(typeof(Tooltip_Item), nameof(Tooltip_Item.AddDurabilityStatRow))]
 internal static class ReviveScrollDurabilityRowPatch
 {

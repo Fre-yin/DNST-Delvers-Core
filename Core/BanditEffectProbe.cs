@@ -17,9 +17,6 @@ using IExecutionData = Il2CppRefactor.Combat.IExecutionData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// CORE_BANDIT_EFFECT (BanditEffectRules): after the game processed an execution, its effect when the user is a bandit or a
-// bandit's summon. Off until the test hook turns it on in the loaded test campaign (BanditEffectsForTest); the hook costs one
-// field read while it is off.
 internal static class BanditEffectProbe
 {
     internal static bool On;
@@ -53,7 +50,6 @@ internal static class BanditEffectProbe
             return;
         }
         var affecter = data.TryCast<AffecterExecutionData>();
-        // An affecter's stack is a DataValue the game resolves later; the line names the key only.
         if (affecter != null) Note(affecter.User, affecter.Target, "affecter:" + (affecter.Key ?? "-"), 0f);
     }
 
@@ -74,8 +70,6 @@ internal static class BanditEffectProbe
     }
 }
 
-// After the game processed an execution: the effects of bandits, while the probe runs (BanditEffectProbe). Arguments by name.
-// Patched only while the group Effects is on (CoreProbes).
 [ProbeGroup(CoreProbeRules.Effects)]
 [HarmonyPatch(typeof(TickEvent), "CallOnAfterProcess")]
 internal static class BanditEffectProbePatch

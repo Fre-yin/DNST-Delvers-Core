@@ -1,9 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI's menu section, switches, lock reason and the notice when it is switched on (rather an
-// accessibility feature, locked from Very Hard up; the notice on every switch from off to on). All ten languages (the
-// section stood in English in Korean), with the game's words as Core's guide uses them: Very Hard,
-// the aid kit, the inventory, the item quick slots.
 internal static class GroupAiText
 {
     internal const string NoticeKey = "TEXTKEY_DelversCore_GroupAiNotice";
@@ -44,8 +40,6 @@ internal static class GroupAiText
         "Activar la IA de grupo",
         "Ativar a IA de grupo");
 
-    // What the AI takes from the bag (GroupAiBandageRules.BagCounts): the four bandages and the aid kit; the aid kit by the game's
-    // own name (TEXTKEY_ITEM_AidKit_NAME: Aid Kit, Verbandkasten).
     internal static readonly UniqueCandidateTranslations MenuBandagesFromBag = new(
         "AI may use bandages and aid kits from the bag",
         "AI가 인벤토리의 붕대와 구급상자를 사용할 수 있음",

@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of BanditSummonRules: once per LookSeconds of game time, in the dungeon with bandits.vary on, the summons of Core's
-// water mages stand beside their mage out of a fight (SummonControl.Hold) and go back to the game in one. The party's summons stay
-// with GroupAiSummonWalk, which keeps these (AddHeld).
 internal static class BanditSummons
 {
     private static readonly Dictionary<string, (UnitEntity Unit, (int X, int Y) Cell)> places = new(StringComparer.Ordinal);
@@ -16,7 +13,6 @@ internal static class BanditSummons
         nextLook = 0f;
     }
 
-    // The summons this class holds stay held when the party's look lets its own go.
     internal static void AddHeld(HashSet<string> keep)
     {
         foreach (var guid in places.Keys) keep.Add(guid);
@@ -24,7 +20,6 @@ internal static class BanditSummons
 
     internal static void OnGameTick()
     {
-        // The time first: the settings and the map are asked only when a look is due.
         var now = GameClock.Now;
         if (now < nextLook || !CoreSettings.BanditsVary || CoreGame.CurrentMap != MapType.Dungeon) return;
         nextLook = now + BanditSummonRules.LookSeconds;
@@ -57,7 +52,6 @@ internal static class BanditSummons
         }
     }
 
-    // A place taken by nobody else; the mage's own cell and the other summons' places count as taken.
     private static (int X, int Y)? FreeBeside(IInMapDataSupplier inMap, (int X, int Y) mage)
     {
         var taken = new HashSet<(int, int)> { mage };

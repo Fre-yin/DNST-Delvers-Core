@@ -2,7 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static DungeonSettlersDelvers.Core.GroupAiChaseRules;
 using static TestKit;
 
-// The group AI's movement (GroupAiChaseRules): the walk toward a target by role, the idle gather without a formation.
 internal static class GroupAiChaseSection
 {
     internal static void Run()
@@ -15,17 +14,14 @@ internal static class GroupAiChaseSection
         Check(Hold(GroupAiRole.Ranged, true, 5, 3, 6, false) == null && Hold(GroupAiRole.Caster, true, 1, 2, 6, false) == "ranged-melee"
                 && Hold(GroupAiRole.Ranged, true, 5, 8, 6, false) == "far",
             "chase: ranged and casters walk only into reach of a ranged skill, never into melee, and not beyond the chase cells");
-        // Holding every walk of a heal role stopped the support water mage and the seed at the focus.
         Check(Hold(GroupAiRole.Heal, true, 1, 1, 6, false) == "healer-melee" && Hold(GroupAiRole.Heal, true, 5, 3, 6, false) == null
                 && Hold(GroupAiRole.Heal, true, 5, 8, 6, false) == "far" && Hold(GroupAiRole.Heal, false, 5, 9, 6, false) == null
                 && Hold(GroupAiRole.Melee, false, 1, 9, 6, false) == null,
             "chase: a heal role walks toward a foe only into reach of a ranged skill, never into melee; a walk to a comrade stays as before");
-        // The rain on a target in reach died at the move step until the target's fromMiddle fell to 6.
         Check(Hold(GroupAiRole.Melee, true, 1, 14, 6, true) == null && Hold(GroupAiRole.Shield, true, 1, 14, 6, true) == null
                 && Hold(GroupAiRole.Ranged, true, 7, 14, 6, true) == null && Hold(GroupAiRole.Caster, true, 5, 14, 6, true) == null
                 && Hold(GroupAiRole.Heal, true, 5, 14, 6, true) == null,
             "chase: a target in the skill's reach is never held, however far from the group's middle");
-        // (the group stands, the player orders the advance):, every attack order held as far.
         Check(Hold(GroupAiRole.Shield, true, 1, 13, 6, false, true) == null && Hold(GroupAiRole.Caster, true, 1, 2, 6, false, true) == null
                 && Hold(GroupAiRole.Heal, true, 1, 1, 6, false, true) == null && Hold(GroupAiRole.Ranged, true, 7, 13, 6, false, true) == null
                 && Hold(GroupAiRole.Shield, true, 1, 13, 6, false, false) == "far" && Hold(GroupAiRole.Caster, true, 1, 2, 6, false, false) == "ranged-melee",
@@ -41,7 +37,6 @@ internal static class GroupAiChaseSection
         var fought = NextOrder(Ordering(), false, null, false, true, false);
         Check(fought.Fought && NextOrder(fought, false, null, false, false, true) == null && NextOrder(Ordering(), false, null, false, false, true)?.Target == "foe",
             "chase: the order ends with the end of a fight the member fought, not before its fight began");
-        // Out of a fight the formation let a hand go after 5 s and fetched the member back from its order.
         Check(GroupAiFormationRules.IdleHandRelease(true, false, 60f) == null && GroupAiFormationRules.IdleHandRelease(true, true, 0f) == null
                 && GroupAiFormationRules.IdleHandRelease(false, true, 0f) == "foe-gone" && GroupAiFormationRules.IdleHandRelease(false, false, 5f) == "no-fight"
                 && GroupAiFormationRules.IdleHandRelease(false, false, 4.9f) == null,
@@ -51,7 +46,6 @@ internal static class GroupAiChaseSection
         Check(GroupAiRoleRules.GathersBack(true, false, false) && !GroupAiRoleRules.GathersBack(true, false, true) && !GroupAiRoleRules.GathersBack(true, true, false)
                 && !GroupAiRoleRules.GathersBack(false, false, false),
             "chase: a gathering leader is not sent back while the player's order of it stands");
-        // One remembered pointer per unit read Core's first of two orders in a tick as the player's.
         var own = new OwnTasks();
         own.Add(new IntPtr(11), 5f);
         own.Add(new IntPtr(12), 5f);
@@ -61,7 +55,6 @@ internal static class GroupAiChaseSection
         for (var i = 1; i <= OwnTasks.Cap + 1; i++) own.Add(new IntPtr(100 + i), 6f);
         Check(own.Count == OwnTasks.Cap && !own.Take(new IntPtr(101), 6f) && own.Take(new IntPtr(102), 6f) && own.Take(new IntPtr(100 + OwnTasks.Cap + 1), 6f),
             "chase: Core's own tasks keep at most their cap, the oldest goes first");
-        // A pointer whose order never passed goes after a second, so the game handing it out again later is the player's.
         own.Clear();
         own.Add(new IntPtr(21), 7f);
         own.Add(new IntPtr(22), 7f);
@@ -94,7 +87,6 @@ internal static class GroupAiChaseSection
         Check(!Stuck(slow) && slow.Last - slow.Since >= StuckSeconds, "chase: a few decisions over 2 seconds are not stuck");
         Check(!Stuck(Step(Watching(), "rain", "foe", (1, 2), 3.2f)) && !Stuck(Step(Watching(), "rain", "other", (1, 1), 3.2f)) && !Stuck(Step(Watching(), "shot", "foe", (1, 1), 3.2f)),
             "chase: a step, another target or another skill starts the count over");
-        // A running cast or channel makes no decisions: the gap ends the count.
         Check(!Stuck(Step(Watching(), "rain", "foe", (1, 1), 4.1f)), "chase: a long cast between two choices starts the count over");
         Check(RefusalLine("u", "Ranged", "SKILL_ArrowRain", "foe", "far", 5, 7, 9, 4, 12)
                 == "CORE_AI_CAST_REJECTED unit=u role=Ranged skill=SKILL_ArrowRain target=foe reason=far distance=5 range=7 fromMiddle=9 count=4 tick=12",
@@ -108,10 +100,8 @@ internal static class GroupAiChaseSection
             "chase: the lines name unit, role, step, reason and cells");
     }
 
-    // A fresh order on "foe".
     private static PlayerOrder Ordering() => NextOrder(null, true, "foe", false, false, false);
 
-    // One choice from 1 s to 3 s of game time at cell 1,1.
     private static CastWatch Watching()
     {
         CastWatch watch = null;

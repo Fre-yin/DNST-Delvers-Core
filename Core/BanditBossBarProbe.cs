@@ -11,11 +11,6 @@ using EntitySummaryAffecterUI = Il2CppRefactor.UI.EntitySummaryAffecterUI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe (the bandits' boss bar in the game's own BossHUDView, four segments with the effects
-// under each): once a session, the tree of the game's boss HUD (it lies inactive in the scene) with every node's RectTransform,
-// its Image settings and layout components and the effect row's icon count, so the segments are built in the game's style, not
-// guessed. CORE_BANDIT_BOSSBAR at=probe, capped. Observing only: the boss bar itself is BanditBossBar. The tint's scan calls Run
-// every quarter second; it looks for the HUD only while the group BossBar (CoreProbes.BossBar) is on.
 internal static class BanditBossBarProbe
 {
     private const int MaxNodes = 60;

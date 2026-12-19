@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiPolicy, the healer: her rule order, the seed burst with its diagnosis line, the emergency target, Lifebloom on an
-// ally and the refresh candidate, the off-GCD Lifebloom decision, and the seed and single ally casts. The fields, the
-// shared helpers (InReach, Log, Tick) and the aliases of the game's types stay in GroupAiPolicy.cs.
 internal static partial class GroupAiPolicy
 {
     private static Choice Heal(GroupAiSituation s)
@@ -31,7 +28,6 @@ internal static partial class GroupAiPolicy
             var seed = Seed(s, anchor ?? SeedAnchor(s, 2f), "heal-seed");
             if (seed != null) return seed;
         }
-        // A share of 2 counts every unit: keep a seed on the enemy with the most party members around.
         var upkeep = Seed(s, SeedAnchor(s, 2f), "heal-seed-upkeep");
         if (upkeep != null) return upkeep;
         if (GroupAiRules.HealWaits(s.AnyAllyBelow(GroupAiRules.HealShare), HealSecondsUntilFree(s)))
@@ -41,7 +37,6 @@ internal static partial class GroupAiPolicy
         return Damage(s, "heal-damage", GroupAiRules.DamageReserve);
     }
 
-    // What the last seed burst check found, for its diagnosis line (GroupAiRules.SeedCheckLine).
     private sealed class SeedCheck
     {
         internal int Stage;
@@ -83,7 +78,6 @@ internal static partial class GroupAiPolicy
             var seed = buildings[i];
             if (seed == null || seed.IsDead || seed.Key != SeedBuilding) continue;
             check.Seeds++;
-            // The summoner from the backing field; seed.Summoner through the wrapper never matched.
             var summoner = CoreGame.SummonerGuid(seed.Cast<IEntity>());
             if (check.Summoner == null || summoner == s.Guid) check.Summoner = summoner;
             if (summoner != s.Guid) continue;
@@ -94,7 +88,6 @@ internal static partial class GroupAiPolicy
             if (check.Distance == null || distance < check.Distance) check.Distance = distance;
             if (!InReach(s, distance, upgrade.Data.Range)) continue;
             check.Reach(3);
-            // The shares with look ahead and buffer on the emergency line (GroupAiLow).
             float? lowest = null;
             if (GroupAiRules.NextToSeed(at.x, at.y, s.Self.Position.x, s.Self.Position.y)) lowest = GroupAiLow.Share(s.Self.Unit, s.Self.Share, LowLine.Emergency);
             foreach (var ally in s.Allies)
@@ -115,8 +108,6 @@ internal static partial class GroupAiPolicy
         return SeedChecked(s, check, null);
     }
 
-    // The diagnosis line, when the stage changed for this caster and at most once per 2 game seconds. Written past
-    // the rule line cap, which the decision lines fill early in a long block.
     private static Choice SeedChecked(GroupAiSituation s, SeedCheck check, Choice choice)
     {
         var stage = GroupAiRules.SeedCheckStages[check.Stage];
@@ -129,8 +120,6 @@ internal static partial class GroupAiPolicy
         return choice;
     }
 
-    // The lowest party member below EmergencyShare, the healer herself included (GroupAiRules.EmergencyPick), with look ahead and
-    // buffer on the emergency line (GroupAiLow).
     private static GroupAiSituation.Figure EmergencyTarget(GroupAiSituation s)
     {
         GroupAiSituation.Figure lowest = null;
@@ -150,7 +139,6 @@ internal static partial class GroupAiPolicy
         };
     }
 
-    // When each heal comes free: the game's cooldown of the slot, for Lifebloom also its two charges.
     private static List<double> HealSecondsUntilFree(GroupAiSituation s)
     {
         var seconds = new List<double>();
@@ -164,8 +152,6 @@ internal static partial class GroupAiPolicy
         return seconds;
     }
 
-    // Lifebloom on an ally in range: an emergency spends the last charge, otherwise one charge is
-    // kept. Not while the ally already has full stacks with time left.
     private static Choice Bloom(GroupAiSituation s, GroupAiSituation.Figure ally, string rule, bool emergency)
     {
         var slot = s.Find(LifebloomRules.SkillKey);
@@ -181,7 +167,6 @@ internal static partial class GroupAiPolicy
         return NewChoice(slot.Key, ally.Unit.Cast<IEntity>(), rule);
     }
 
-    // A hurt ally whose Lifebloom is about to run out.
     private static GroupAiSituation.Figure RefreshCandidate(GroupAiSituation s)
     {
         foreach (var ally in s.Allies)
@@ -201,7 +186,6 @@ internal static partial class GroupAiPolicy
         var lowest = s.LowestAlly;
         Choice choice = null;
         var urgent = EmergencyTarget(s);
-        // The healer with the role tank: Lifebloom off the global cooldown only for the tanks and the critical (TankHeal).
         if (TankHealer(s))
         {
             if (!TankHealAllows(s, urgent)) urgent = null;
@@ -217,7 +201,6 @@ internal static partial class GroupAiPolicy
         pending[s.Guid] = choice;
         Log(GroupAiRules.OffGcdRuleLine(s.Guid, choice.Rule, choice.Skill, choice.Target.Guid.ToString(), lowest?.Guid ?? "-"));
         DelversHost.Info(LifebloomRules.OgcdLine(s.Guid, Lifebloom.ChargesOf(CoreGame.GuidOf(s.Owner)), source));
-        // A support or tank healer's Lifebloom on a critical member is the role's burst too (GroupAiPolicy.RoleFirst).
         var player = GroupAiRoles.PlayerOf(s.Guid);
         if (player is TacticalRole.Support or TacticalRole.Tank && urgent != null && choice.Target.Guid.ToString() == urgent.Guid
             && IsCritical(urgent))
@@ -241,7 +224,6 @@ internal static partial class GroupAiPolicy
         return NewChoice(slot.Key, anchor, rule);
     }
 
-    // The enemy with the most party members below the share right next to it; the nearer one on a tie.
     private static IEntity SeedAnchor(GroupAiSituation s, float share)
     {
         GroupAiSituation.Figure best = null;

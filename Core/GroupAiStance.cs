@@ -2,17 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The party healer's distance and swing. She keeps about
-// groupai.healer.distance (7) cells from the nearest foe, steps in to at most groupai.healer.castDistance (5) for the
-// seed or Lifebloom when the comrade is out of reach and goes back right after the cast, and into danger only in
-// the author's emergency (GroupAiRules.HealerEmergency) when no heal reaches the comrade from the safe zone. Walls and dead
-// ends come from EscapeRules (an unsafe way out when surrounded).
-// (a player's action interrupts the AI until 3 s without one): a player's order is seen where the game takes
-// it (GroupAiDirectOrderPatch on TaskSystem.DirectOrder, a task Core did not send), the one source; quiet until
-// StanceQuietSeconds after the last one. A forced target is no order: the game sets one only with an enemy's taunt. The
-// game's own tasks (fleeing, walking for a skill, idle) never count, the stance overrides them.
-// Movement goes through the party's move order (GroupAiZones.OrderMove, followed by GroupAiMoveWatch), at most one per
-// StanceOrderSeconds; the game keeps its own choice of skill for that decision, as with a dodge.
 internal static class GroupAiStance
 {
     private const string SeedSkill = "SKILL_StrangeSeed";
@@ -25,7 +14,6 @@ internal static class GroupAiStance
         internal float LastPlayerOrder = float.MinValue;
         internal string QuietReason = "-";
         internal bool WasIn;
-        // Since when she is out of combat (game seconds), float.NaN while in combat.
         internal float OutOfCombatSince = float.NaN;
         internal bool FightEnded;
     }
@@ -34,7 +22,6 @@ internal static class GroupAiStance
 
     internal static void Reset() => states.Clear();
 
-    // A player's order on the unit within StanceQuietSeconds (any role); the counter tank and the ranged reach wait.
     internal static bool PlayerQuiet(string guid)
         => guid != null && states.TryGetValue(guid, out var state) && GroupAiRules.StancePlayerQuiet(GameClock.Now, state.LastPlayerOrder);
 
@@ -46,7 +33,6 @@ internal static class GroupAiStance
         return state;
     }
 
-    // A player's order on a party unit (GroupAiDirectOrderPatch), Core's own tasks excluded there.
     internal static void NotePlayerOrder(UnitEntity unit, string task, string via = null)
     {
         if (unit == null) return;
@@ -56,7 +42,6 @@ internal static class GroupAiStance
         GroupAiPolicy.Log(GroupAiRules.StanceOrderLine(unit.Guid.ToString(), "player", task, null, CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0, via ?? "-"));
     }
 
-    // True when a move order was given; the caller then leaves the decision to the game.
     internal static bool TryMove(GroupAiSituation s, string lastRule)
     {
         if (s.Role != GroupAiRole.Heal || s.Enemies.Count == 0) return false;
@@ -71,7 +56,6 @@ internal static class GroupAiStance
         var nearest = int.MaxValue;
         foreach (var enemy in s.Enemies) nearest = Math.Min(nearest, enemy.Distance);
 
-        // The comrade she wants to heal: one in the author's emergency first, else the lowest below HealShare.
         GroupAiSituation.Figure wanted = null;
         var wantedEmergency = false;
         foreach (var ally in s.Allies)
@@ -81,21 +65,16 @@ internal static class GroupAiStance
             wantedEmergency = true;
         }
         if (wanted == null && s.LowestAlly != null && s.LowestAlly.Share < GroupAiRules.HealShare && s.LowestAlly.Distance > 0) wanted = s.LowestAlly;
-        // In formation she heals from her place; only the author's emergency moves her (GroupAiFormation).
         var holds = GroupAiFormation.Holds(s.Owner);
         if (!wantedEmergency && holds) return false;
         var reach = HealReach(s);
         var castPending = wanted != null && reach > 0 && wanted.Distance > reach;
-        // A heal decided after her march in, not the one before it: the march leaves the last rule as it was.
         var justCast = state.WasIn && IsHealRule(lastRule) && GroupAiPolicy.LastRuleAt(s.Guid) > state.LastOrder;
-        // Under an enemy's taunt the target stays forced; out of every reach she closes in, never nearer than 3.
         var taunter = taunted ? s.Enemies.Find(e => e.Guid == forced) : null;
         var maxReach = MaxReach(s);
         var tauntApproach = taunter != null && GroupAiRules.StanceTauntApproach(true, taunter.Distance, maxReach);
         var waitsToCast = state.WasIn && wanted != null && reach > 0 && !castPending && !justCast;
         var mode = GroupAiRules.HealerStance(nearest, distance, castPending, justCast, castPending && wantedEmergency, quiet, tauntApproach, waitsToCast);
-        // Held in formation, the emergency lets her walk to the comrade out of her reach, nothing else: with him already in reach
-        // the stance fell to "back" and she fled from her place at full health (three escapes one cell off it).
         if (!GroupAiRules.StanceMovesHeld(holds, mode)) return false;
         if (mode is "none" or "hold" || !GameClockRules.Elapsed(now, state.LastOrder, GroupAiRules.StanceOrderSeconds))
         {
@@ -139,7 +118,6 @@ internal static class GroupAiStance
         return true;
     }
 
-    // Every game tick (GroupAiBanditTickPatch): the fight's end.
     internal static void OnGameTick()
     {
         if (states.Count == 0) return;
@@ -148,7 +126,6 @@ internal static class GroupAiStance
         {
             var state = pair.Value;
             if (state.Unit == null) continue;
-            // The fight ends once she is down or out of combat for a while; the focus starts anew.
             var down = state.Unit.IsDead || GroupAiBandits.IsDowned(state.Unit);
             var info = CoreGame.Component<CombatInfoComponent>(state.Unit.Cast<IEntity>());
             var inCombat = !down && info?.GetCombatState() == CombatState.InCombat;
@@ -165,7 +142,6 @@ internal static class GroupAiStance
         }
     }
 
-    // The forced target's GUID (null for none) and whether an enemy's taunt (AFFECTER_Taunt) lies on her.
     private static string Forced(UnitEntity unit, out bool taunted)
     {
         var forced = CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetForceAttackTarget();
@@ -173,7 +149,6 @@ internal static class GroupAiStance
         return forced?.Guid.ToString();
     }
 
-    // The longest reach among her skills on the bar, for an attack on a taunter.
     private static int MaxReach(GroupAiSituation s)
     {
         var reach = 0;
@@ -182,7 +157,6 @@ internal static class GroupAiStance
         return reach;
     }
 
-    // A comrade in the author's emergency (GroupAiRules.HealerEmergency), for the healer's priority casts (GroupAiPriority).
     internal static bool AllyInEmergency(GroupAiSituation s)
     {
         foreach (var ally in s.Allies)
@@ -194,7 +168,6 @@ internal static class GroupAiStance
         => GroupAiRules.HealerEmergency(CoreGame.Stat(unit, StatType.HealthBody), CoreGame.Stat(unit, StatType.HealthHead),
             CoreGame.Stat(unit, StatType.MaxHealthHead), Wounds.Buffer(CoreGame.GuidOf(unit)), CoreGame.Stat(unit, StatType.MaxHealthTotal));
 
-    // The reach of her free heals that can be cast at a comrade's place: Lifebloom and the seed.
     private static int HealReach(GroupAiSituation s)
     {
         var reach = 0;
@@ -223,7 +196,6 @@ internal static class GroupAiStance
         }
     }
 
-    // CORE_AI_STANCE on a change of mode and on every order, with her share of health at that moment.
     private static void Note(GroupAiSituation s, State state, string mode, int nearest, string to, string reason)
     {
         if (to == null && state.Mode == mode) return;

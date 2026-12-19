@@ -12,8 +12,8 @@ Bitte zuerst prüfen, ob es die Schnittstelle schon gibt: Leitfaden `CORE-ADDON-
 Please check first whether the interface exists: `CORE-ADDON-LEITFADEN.md`, `CORE-ADDON-AI-GUIDE.md` and the changelog.
 
 ## Version / Version
-Core-Paket und API-Version, Loader und Version (z. B. Core 0.5.0, API 1.11.0, BepInEx 6).
-Core package and API version, loader and version (e.g. Core 0.5.0, API 1.11.0, BepInEx 6).
+Core-Paket und API-Version, Loader und Version (z. B. Core 0.5.4, API 1.13.0, BepInEx 6).
+Core package and API version, loader and version (e.g. Core 0.5.4, API 1.13.0, BepInEx 6).
 
 ## Dein Paket / Your addon
 Name und Paket-ID. Was soll der Spieler tun können, und was soll dann passieren?

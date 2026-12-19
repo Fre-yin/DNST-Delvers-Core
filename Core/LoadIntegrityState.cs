@@ -48,15 +48,12 @@ internal sealed class LoadIntegrityState
         LoadSequence++;
     }
 
-    // A failed read of exactly the file being loaded (CoreSaveStore.ReadFailureOf) counts as the
-    // first failure of this load. Returns true when it was reported.
     internal bool Begin(string campaign, bool readFailed)
     {
         Begin(campaign);
         return readFailed && ReportFailure(LoadFailureSources.CoreRead);
     }
 
-    // Returns true only for the first failure of the current load.
     internal bool ReportFailure(string source)
     {
         if (!IsLoadInProgress) return false;
@@ -67,7 +64,6 @@ internal sealed class LoadIntegrityState
         return first;
     }
 
-    // Returns true exactly once, when both completion signals have been seen.
     internal bool ObserveCompletionSignal(LoadCompletionSignal signal)
     {
         if (!IsLoadInProgress) return false;
@@ -103,7 +99,6 @@ internal sealed class LoadIntegrityState
         if (IsSaveAllowed) return new SaveBlockDecision(false, null, false, false, TargetCampaign);
         var shouldLog = !saveBlockReported;
         saveBlockReported = true;
-        // A save during a healthy load is routine; only a real block is shown to the player.
         return new SaveBlockDecision(true, SaveBlockReason, shouldLog, !IsLoadInProgress, TargetCampaign);
     }
 

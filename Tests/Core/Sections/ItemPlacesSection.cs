@@ -3,9 +3,6 @@ using System.Text.Json;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// An own item key outside the item records (CoreSaveItems.Places): a unit's item quick slot, the entries of a storage
-// rule's item list and Extended Hotbar's two extra item slots. Writing cuts them out of the game's part (no stand-in, so no second entry of a native key), Core's block
-// notes them, reading puts them back where they stood. A real native item in the same places stays what it is.
 internal static class ItemPlacesSection
 {
     const string OwnKey = BandageText.HerbalItemKey;
@@ -56,7 +53,6 @@ internal static class ItemPlacesSection
         CoreSaveItems.RegisterLegacy(OwnKey, LegacyStandIn);
     }
 
-    // A save text with its three kinds of place: two units' item quick slots, one rule's item list, and the hotbar mod's block.
     static string Small(string slotA, string slotB, string items, string hotbar = StandIn)
         => "{\n  \"PlayerUnitsSaveData\": {\n    \"QuickSlots\": {\n"
             + "      \"" + SmallUnitA + "\": {\n        \"QuickSlots\": [\n          \"SKILL_A\",\n          \"\"\n        ],\n        \"ItemQuickSlotKey\": " + slotA + "\n      },\n"
@@ -70,8 +66,6 @@ internal static class ItemPlacesSection
 
     static string Q(string key) => "\"" + key + "\"";
 
-    // A form the shape rules do not know (here an object before the quick slot) falls back to the
-    // stand-in, as before, and is counted, so the save writes a warning instead of losing the places silently.
     static void UnknownShape()
     {
         const string unit = "00000000-0000-4000-8000-0000000000a1";
@@ -117,7 +111,6 @@ internal static class ItemPlacesSection
 
     static void CutAndRestoreKeepEverythingElse()
     {
-        // Several own entries, an own key twice, a list that is cut empty, a compact list.
         var other = "ITEM_DelversCoreLightBandage";
         CoreSaveItems.Register(other, "ITEM_Ointment");
         try
@@ -188,7 +181,6 @@ internal static class ItemPlacesSection
 
     static void BlockFields()
     {
-        // The names and the shape of the new block fields are fixed: a save already written carries them.
         var places = new CoreSaveItems.Places();
         places.QuickSlots[Guid.Parse(SmallUnitA)] = OwnKey;
         places.Storage[Guid.Parse(SmallRule)] = new List<CoreSaveItems.StorageEntry> { new(OwnKey, false, 4) };
@@ -230,8 +222,6 @@ internal static class ItemPlacesSection
             "item places: no places remove the fields, and a field of a newer Core stays");
     }
 
-    // Extended Hotbar's extension in the form its codec writes (compact, Version 1): both slots of one unit own, another unit's
-    // native items untouched; reading fills only a slot that is empty again, and a form of a newer hotbar falls back as before.
     static void HotbarSlots()
     {
         var light = "ITEM_DelversCoreLightBandage";
@@ -270,7 +260,6 @@ internal static class ItemPlacesSection
         }
     }
 
-    // The fixture with plain line breaks; null when the file is not found.
     static string ReadFixture()
     {
         var core = FindCoreSourceDirectory();
@@ -279,8 +268,6 @@ internal static class ItemPlacesSection
         return File.Exists(path) ? File.ReadAllText(path).Replace("\r\n", "\n") : null;
     }
 
-    // The fixture's game part with an own key on the first unit's item quick slot (it held the first aid kit) and in the storage
-    // rule's list (after the wild herb), and a real native cloth on the third unit's item quick slot (it held none).
     static string WithOwnKeys(string game)
     {
         var withSlot = ReplaceOnce(game, "\"ItemQuickSlotKey\": \"ITEM_AidKit\"", "\"ItemQuickSlotKey\": " + Q(OwnKey));
@@ -314,7 +301,6 @@ internal static class ItemPlacesSection
             "item places: in the fixture's text reading puts both own keys back exactly, and the native cloth stays cloth");
     }
 
-    // The value of the third unit's ItemQuickSlotKey in the text (as written there).
     static string ThirdUnitSlot(string text)
     {
         var from = text.IndexOf("\"" + ThirdUnit + "\": {\n        \"QuickSlots\"", StringComparison.Ordinal);
@@ -324,7 +310,6 @@ internal static class ItemPlacesSection
         return text.Substring(key, end - key);
     }
 
-    // Through the store: the game's own save writes the notes into Core's block, and the next read puts the keys back.
     static void FixtureThroughTheStore(string fixture)
     {
         var campaign = CoreSaveBlock.CampaignOf(fixture);
@@ -354,7 +339,6 @@ internal static class ItemPlacesSection
                 && Squash(CoreSaveBlock.Remove(writtenAgain)) == Squash(gamePart),
             "item places: reading the written save gives the own keys back where they were, and another cycle changes nothing");
 
-        // A rewrite of the file (the game renames save files without a campaign save) keeps the notes.
         CoreSaveStore.ResetLifecycle();
         var rewriteRead = CoreSaveStore.Remember(written, SavePath);
         var rewritten = CoreSaveStore.Decorate(SavePath + ".tmp", rewriteRead);
@@ -371,7 +355,6 @@ internal static class ItemPlacesSection
 
     static string Squash(string text) => new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray());
 
-    // How many JSON strings, property names and values, are exactly this key.
     static int KeyCount(string json, string key)
     {
         var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));
@@ -381,7 +364,6 @@ internal static class ItemPlacesSection
         return count;
     }
 
-    // How many properties repeat a name already used in the same object.
     static int DuplicateKeys(string json)
     {
         var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));

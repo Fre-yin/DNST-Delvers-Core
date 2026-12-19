@@ -10,15 +10,6 @@ using TaskBase = Il2CppRefactor.Task.Task_Base;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of GroupAiChaseRules for party members with the group AI: at the game's skill move step (GroupAiFormationHoldPatch)
-// whether the member walks toward its target out of reach (Holds), and at its idle step (GroupAiFormationIdlePatch) where it stands
-// without a formation (IdleTarget). A held walk is kept for CancelSeconds, so the next decision picks another skill or a target in
-// reach (MarkRefused, Blocks); NoteChoice does the same for a choice that stays without a cast. CORE_AI_CHASE and CORE_AI_IDLE_GATHER
-// per change of a member's step, CORE_AI_CAST_REJECTED per change of skill, target or reason and every RefusalReportSeconds with the
-// refusals since, all capped. The player's attack orders (NoteOrder, from GroupAiDirectOrderPatch, which also ends Core's open move
-// order) are the one source of "the player ordered this target" for Holds, GroupAiFormation.CancelsMove, the hold patch before Core's
-// move order, the formation's placing by hand and its free members (HasOrder), and the gathering tank's way back; an order ends with
-// its target's death, the player's next order or the end of a fight the member fought (GroupAiChaseRules.NextOrder).
 internal static class GroupAiChase
 {
     private sealed class RefusalReport
@@ -44,12 +35,9 @@ internal static class GroupAiChase
     private static (int X, int Y)? middleCell;
     private static long middleTick = -1, foesTick = -1;
     private static readonly Dictionary<string, UnitEntity> foes = new(StringComparer.Ordinal);
-    // Ordered runs up to three times at one move step (the hold patch, CancelsMove, Holds): its answer per member and target, once a
-    // tick, and anew whenever an order changes.
     private static readonly Dictionary<(IntPtr Unit, IntPtr Target), bool> orderedSeen = new();
     private static long orderedTick = -1;
 
-    // At the start of a campaign and on every change of Core's settings (GroupAiPolicy.ResetCampaign).
     internal static void Reset()
     {
         refusals.Clear();
@@ -68,7 +56,6 @@ internal static class GroupAiChase
         refusalLines = 0;
     }
 
-    // A party member with the group AI; summons are GroupAiSummonCast's and stay out.
     private static bool Steered(UnitEntity owner)
         => owner != null && owner.Faction == FactionType.Player && GroupAiSettings.Enabled && !Summoned(owner);
 
@@ -128,8 +115,6 @@ internal static class GroupAiChase
         report.Count = 0;
     }
 
-    // A player's order on a party unit (GroupAiDirectOrderPatch, Core's own tasks excluded there): an attack task on a foe becomes the
-    // member's order, any other task ends it. Whatever was refused on the ordered target before goes.
     internal static void NoteOrder(UnitEntity unit, TaskBase task)
     {
         if (unit == null) return;
@@ -144,21 +129,16 @@ internal static class GroupAiChase
         watches.Remove(guid);
     }
 
-    // Every game tick for a unit the player gave orders (GroupAiStance.OnGameTick): its combat and the end of its fight.
     internal static void NoteFight(string unit, bool inCombat, bool fightOver)
     {
         if (unit != null && orders.TryGetValue(unit, out var current))
             Keep(unit, GroupAiChaseRules.NextOrder(current, false, null, false, inCombat, fightOver));
     }
 
-    // A skill's range from the game's skill table, 1 when unknown (Holds, GroupAiFormation's reach checks).
     internal static int SkillRange(string key) => DataSheetManager.Instance?.GetSkillData(key)?.Range ?? 1;
 
-    // Whether a player's attack order of the member stands, without looking up its target (GroupAiFormation, GroupAiRoleMoves;
-    // OrderedTarget drops an order on a dead target at the formation's next look).
     internal static bool HasOrder(Guid unit) => orders.Count > 0 && orders.ContainsKey(unit.ToString("D"));
 
-    // The foe the player ordered this member at, while it lives; null for none.
     internal static IEntity OrderedTarget(UnitEntity unit)
     {
         if (unit == null) return null;
@@ -170,7 +150,6 @@ internal static class GroupAiChase
         return next == null ? null : foe.Cast<IEntity>();
     }
 
-    // The ordered foe's unit, looked up once a tick.
     private static UnitEntity FoeOf(string target)
     {
         var tick = Tick();
@@ -212,21 +191,17 @@ internal static class GroupAiChase
         else orders[unit] = order;
     }
 
-    // The member's walk toward this target was held within CancelSeconds: the target choice takes one in reach instead.
     internal static bool Cancelled(UnitEntity unit, IEntity target)
         => unit != null && target != null && refusals.TryGetValue(unit.Guid.ToString(), out var refusal)
            && GroupAiChaseRules.Fresh(refusal, GameClock.Now) && refusal.Target == target.Guid.ToString();
 
-    // The skill was refused within CancelSeconds (GroupAiPriority: a priority cast waits like a held member's).
     internal static bool SkillRefused(string unit, string skill)
         => refusals.TryGetValue(unit, out var refusal) && GroupAiChaseRules.SkillRefused(refusal, skill, GameClock.Now);
 
-    // Whether a skill of this range may not go at this foe now (GroupAiFocus, GroupAiPolicy.Target).
     internal static bool Blocks(string unit, string target, int distance, int range)
         => refusals.TryGetValue(unit, out var refusal)
            && GroupAiChaseRules.Blocks(refusal, target, GroupAiChaseRules.InReach(distance, range), GameClock.Now);
 
-    // Before the rules: a refused skill that reaches no other foe is not free for this decision, on any of the ways a skill is chosen.
     internal static void MarkRefused(GroupAiSituation s)
     {
         if (s == null || !refusals.TryGetValue(s.Guid, out var refusal)) return;
@@ -237,8 +212,6 @@ internal static class GroupAiChase
         if (GroupAiChaseRules.SlotRefused(refusal, slot.Key, slot.Data?.Range ?? 1, foes, GameClock.Now)) slot.State = GroupAiChaseRules.RefusedState;
     }
 
-    // After every retarget of a decision: the choice on a foe, counted while it comes back unchanged (GroupAiChaseRules.Step). Only a
-    // skill with a cooldown counts: one that went off is not chosen again until that ends.
     internal static void NoteChoice(UnitEntity owner, ActiveSkill_Base skill, IEntity target)
     {
         if (!Steered(owner) || skill == null || target == null || !IsFoe(target) || Ordered(owner, target)) return;
@@ -252,11 +225,9 @@ internal static class GroupAiChase
         var at = inMap.GetLogicalPosition(target.Guid);
         var middle = Middle();
         Refuse(guid, GroupAiRoles.Known(guid)?.ToString(), skill.Key, target.Guid.ToString(), GroupAiChaseRules.StuckReason,
-            GroupAiRules.Distance(from.x, from.y, at.x, at.y), skill.Range, middle == null ? -1 : GroupAiRules.Distance(at.x, at.y, middle.Value.X, middle.Value.Y));
+            GroupAiRules.Distance(from.x, from.y, at.x, at.y), skill.BaseRange, middle == null ? -1 : GroupAiRules.Distance(at.x, at.y, middle.Value.X, middle.Value.Y));
     }
 
-    // The idle target of a member without a formation: its own cell, or the group's middle when it stands too far off; null leaves
-    // the game's wander (no group AI).
     internal static (int X, int Y)? IdleTarget(UnitEntity owner, IInMapDataSupplier inMap)
     {
         if (!Steered(owner) || inMap == null) return null;
@@ -276,7 +247,6 @@ internal static class GroupAiChase
         return self;
     }
 
-    // The middle of the standing party members on the shown map, once a tick.
     private static (int X, int Y)? Middle()
     {
         var inMap = CoreGame.InMap;

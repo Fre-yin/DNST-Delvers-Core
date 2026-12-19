@@ -1,4 +1,3 @@
-// Offline tests of the Core rules. Each subsystem has its own section under Sections; a failed check is reported and the run goes on.
 var sections = new (string Name, Action Run)[]
 {
     ("HostBinding", HostBindingSection.Run),

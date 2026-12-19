@@ -2,12 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The camp's guardian stones give their aura (CampGuardianStoneRules). On the camp's floor, every 10 s of game time, also while the
-// player looks at another map (the dungeon map ticks on): the stones
-// are found once per floor visit, in the camp's box from Core's block (CoreSaveData.CampBox, so also after a load), and each
-// pulse looks at them again at their cells, so a destroyed stone gives nothing. Each living party member closer than 7 to a
-// stone gets AFFECTER_LesserGuardianAura for 10 s through the game's own apply. CORE_CAMP_GUARDIAN_STONES once per floor,
-// CORE_CAMP_GUARDIAN_AURA per aura given, capped.
 internal static class CampGuardianStones
 {
     private static CoreSaveData readFrom;
@@ -53,7 +47,6 @@ internal static class CampGuardianStones
         if (stones.Count > 0) Pulse(inMap);
     }
 
-    // Reloads the camp's box after the camp was furnished (its block changed).
     internal static void Reload() => readFrom = null;
 
     private static List<(Il2CppSystem.Guid, Vector2Int)> Find(IInMapDataSupplier inMap, (int MinX, int MinY, int MaxX, int MaxY) camp)
@@ -69,7 +62,6 @@ internal static class CampGuardianStones
         return found;
     }
 
-    // A living neutral guardian stone standing on the cell, else null; a stone of the party's own stays out.
     private static BuildingEntity StoneAt(IInMapDataSupplier inMap, Vector2Int cell)
     {
         var entities = inMap.GetAllEntitiesOnPosition(cell);

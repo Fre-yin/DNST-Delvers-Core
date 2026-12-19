@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Units the group AI leaves out entirely (the Toolkit's dummy, a stunned and
-// immortal fifth party member): no hostile, no ally, no capable unit, and Core decides nothing for them.
-// Set by ExcludeFromGroupAiForTest; holds for the session.
 internal static class GroupAiExcluded
 {
     private static readonly HashSet<string> guids = new(StringComparer.OrdinalIgnoreCase);

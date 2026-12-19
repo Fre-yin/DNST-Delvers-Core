@@ -1,14 +1,9 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The pages of the Delvers menu in the title screen. Core shows the menu; every mod of ours
-// offers its settings there. One page per pack, in the order of
-// registration, Core's own page first. A page is a function returning its rows: the menu asks
-// it again whenever the page is opened and refreshes the rows' values while it is shown.
 internal sealed class DelversMenuRegistry : ICoreRegistry
 {
     private readonly LeaseRegistry<string, Page> pages = new(DuplicateRegistration.Reject, keys: StringComparer.Ordinal);
 
-    // Rises with every registration and release; an open menu then rebuilds its tabs.
     internal int Revision => pages.Revision;
 
     internal IDisposable Register(string packId, string title,

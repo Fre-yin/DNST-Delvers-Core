@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Load integrity: destructive load signals, notice texts, save block state and completion.
 internal static class LoadIntegritySection
 {
     internal static void Run()

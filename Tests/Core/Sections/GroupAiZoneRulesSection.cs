@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The zone book of GroupAiZones, the cells of an enemy area and the choices of the zone lock, as rules without the game.
 internal static class GroupAiZoneRulesSection
 {
     const string Players = "players";
@@ -71,8 +70,6 @@ internal static class GroupAiZoneRulesSection
             "zone book: an execution that starts when the caster's zone has ended opens a new zone");
     }
 
-    // The end of a zone is (startedAt + last) + 0.3 as floats. startedAt + (last + 0.3) is another sum: for some pairs it differs in the
-    // last bit, and the zone's until= in the log lines must stay the first one, so a HoldUntil built over HoldFor fails here.
     static void HoldEnd()
     {
         var chain = Area("SKILL_PhantomChain");
@@ -221,7 +218,6 @@ internal static class GroupAiZoneRulesSection
                 && GroupAiZoneRules.NearestInReach(10, 10, 1, new List<(int X, int Y)>()) == -1
                 && GroupAiZoneRules.NearestInReach(10, 10, 0, new List<(int X, int Y)> { (10, 40) }) == 0,
             "zone lock: the nearest unit within the skill's range plus one cell, the first of equals; none when all are out of reach; no range, any");
-        // A knight's chain area around 449,155, the party's melee unit at 445,150 on its way to the knight at 449,154.
         var chain = Area("SKILL_PhantomChain");
         var book = new GroupAiZoneRules.Book();
         book.MarkArea(Players, ExecA, "knight", chain, GroupAiZoneRules.CenterKeys(chain, 449, 154, 1, 1), 20f, null, null, "e");

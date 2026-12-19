@@ -31,6 +31,7 @@
     <Compile Include="../../Core/SteamGuardText.cs" Link="SteamGuardText.cs" />
     <Compile Include="../../Core/EnemySkillTestRules.cs" Link="EnemySkillTestRules.cs" />
     <Compile Include="../../Core/GroupAiAreaRules.cs" Link="GroupAiAreaRules.cs" />
+    <Compile Include="../../Core/GameVfxIds.cs" Link="GameVfxIds.cs" />
     <Compile Include="../../Core/GroupAiZoneRules.cs" Link="GroupAiZoneRules.cs" />
     <Compile Include="../../Core/PackRegistry.cs" Link="PackRegistry.cs" />
     <Compile Include="../../Core/TestCampaignSwitches.cs" Link="TestCampaignSwitches.cs" />
@@ -176,6 +177,7 @@
     <Compile Include="../../Core/ApocalypseSlowRules.cs" Link="ApocalypseSlowRules.cs" />
     <Compile Include="../../Core/PatchPlanRules.cs" Link="PatchPlanRules.cs" />
     <Compile Include="../../Core/CoreProbeRules.cs" Link="CoreProbeRules.cs" />
+    <Compile Include="../../Core/TacticalFormationKeyRules.cs" Link="TacticalFormationKeyRules.cs" />
     <Compile Include="../../Core/TacticalFormationRules.cs" Link="TacticalFormationRules.cs" />
     <Compile Include="../../Core/TacticalFormationGrid.cs" Link="TacticalFormationGrid.cs" />
     <Compile Include="../../Core/TacticalFormationText.cs" Link="TacticalFormationText.cs" />

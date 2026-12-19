@@ -29,11 +29,9 @@ internal static class EnemyAbilities
         internal bool? Forced;
     }
 
-    // The game's icons the two effects show (ReviveEffectsIcon).
     internal const string SilenceIconKey = "AFFECTER_Panic";
     internal const string SleepIconKey = "AFFECTER_Sleep";
     private const float SkipLogSeconds = 60f;
-    // The sleep effect goes through the tick queue; for this long a sleeper may not show it yet.
     private const double PendingSleepSeconds = 1.0;
     private static readonly Dictionary<EnemyAbilityRules.Kind, TestSetting> tests = new();
     private static readonly Dictionary<EnemyAbilityRules.Kind, int> hits = new();
@@ -53,7 +51,6 @@ internal static class EnemyAbilities
         waking.Clear();
     }
 
-    // Once: how many units each ability lists, and which of them the game does not know.
     internal static void ReportUnits()
     {
         if (unitsReported) return;
@@ -73,8 +70,6 @@ internal static class EnemyAbilities
         DelversHost.Info($"CORE_ENEMY_ABILITIES bleed={Count(counts, EnemyAbilityRules.Kind.Bleed)} silence={Count(counts, EnemyAbilityRules.Kind.Silence)} sleep={Count(counts, EnemyAbilityRules.Kind.Sleep)} missing={string.Join(",", missing)} bandits={CoreUnitRules.Units.Length}");
     }
 
-    // The forest bandits' bleeding belongs to their fight (a war of attrition):
-    // it works wherever they appear, without the option for the other enemies.
     internal static void OnAfterProcess(IExecutionData data)
     {
         if (data == null || !EnemyAbilityRules.MayRoll(ApocalypseRules.EnemyAbilities, CoreUnits.Active)) return;
@@ -97,14 +92,12 @@ internal static class EnemyAbilities
             return;
         }
         var setting = tests.TryGetValue(kind, out var found) ? found : null;
-        // The author's Serrated Blade (BanditSerrated): the blade's one bleeding roll is 75 % for 3 stacks instead of the bandits' common one.
         var serrated = EnemyAbilityRules.UsesSerrated(kind, attacker.Key == BanditSerratedRules.BladeUnitKey) ? BanditSerrated.Extra : null;
         if (serrated != null) BanditSerrated.ProbeUnit(attacker);
         var chance = EnemyAbilityRules.ChanceOf(setting?.Chance, serrated, trigger);
         var roll = CoreRandom.Next01(CoreRandomRules.EnemyAbilities, CoreGame.GuidOf(attacker));
         hits[kind] = (hits.TryGetValue(kind, out var hitCount) ? hitCount : 0) + 1;
         var fires = EnemyAbilityRules.Fires(roll, chance, setting?.Forced);
-        // Every bleeding roll, a miss too, so the quota is measured per hit, capped per session.
         if (kind == EnemyAbilityRules.Kind.Bleed && rollLines < EnemyAbilityRules.RollLogCap)
         {
             rollLines++;
@@ -141,8 +134,6 @@ internal static class EnemyAbilities
         }
     }
 
-    // Why a hit rolls nothing: an attacker under the abyss rebound makes nobody bleed, a target
-    // already silenced or asleep gets no new roll, and stun immunity keeps a target awake.
     private static string SkipReason(EnemyAbilityRules.Kind kind, UnitEntity attacker, AffecterComponent targetAffecters)
     {
         switch (kind)
@@ -168,7 +159,6 @@ internal static class EnemyAbilities
         }
     }
 
-    // At most one line per kind and reason in SkipLogSeconds.
     private static void LogSkip(EnemyAbilityRules.Kind kind, string reason)
     {
         var key = EnemyAbilityRules.Describe(kind) + "/" + reason;
@@ -180,8 +170,6 @@ internal static class EnemyAbilities
         }
     }
 
-    // Damage on a sleeping party member removes the sleep, once per sleep. A sleeper whose effect is
-    // gone is forgotten after PendingSleepSeconds.
     internal static void OnStatusApplied(StatusApplyData data)
     {
         if (sleepers.Count == 0 || data == null || !(data.Amount < 0f) || (data.StatType != StatType.HealthHead && data.StatType != StatType.HealthBody)) return;
@@ -211,7 +199,6 @@ internal static class EnemyAbilities
 
     internal static void SetStacks(EnemyAbilityRules.Kind kind, int? stacks) => Setting(kind).Stacks = stacks;
 
-    // The self-test's status line: the chance and stacks in use, the forced roll, hits and procs.
     internal static string Status(EnemyAbilityRules.Kind kind)
     {
         var setting = tests.TryGetValue(kind, out var found) ? found : null;

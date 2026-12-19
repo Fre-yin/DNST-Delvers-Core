@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: the player's roles from the formation window: which rules a role decides by, the tank's guard and
-// gathering, the damage dealer's roaming, the support's seed and the healer with the role tank.
 internal static class GroupAiPlayerRolesSection
 {
     internal static void Run()
@@ -16,6 +14,22 @@ internal static class GroupAiPlayerRolesSection
         WaterMage();
         FightStart();
         Lines();
+        UnderTac();
+    }
+
+    static void UnderTac()
+    {
+        Check(GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Tank, true, true, false)
+                && GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Damage, true, true, false)
+                && GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Support, true, true, false)
+                && !GroupAiRoleRules.ActsUnderTac(true, true, TacticalRole.Tank, true, true, false)
+                && !GroupAiRoleRules.ActsUnderTac(false, false, TacticalRole.Tank, true, true, false)
+                && !GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Neutral, true, true, false)
+                && !GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Tank, false, true, false)
+                && !GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Tank, true, false, false)
+                && !GroupAiRoleRules.ActsUnderTac(false, true, TacticalRole.Tank, true, true, true)
+                && GroupAiRoleRules.RolesRead(true, false) && GroupAiRoleRules.RolesRead(false, true) && !GroupAiRoleRules.RolesRead(false, false),
+            "roles under the formation: they act without the group AI only for a member with a role on auto skill, not holding its position, near a foe, off the cooldown");
     }
 
     static void FightStart()
@@ -50,10 +64,44 @@ internal static class GroupAiPlayerRolesSection
                 && GroupAiRoleRules.Effective(GroupAiRole.Shield, TacticalRole.Support, false, false) == GroupAiRole.Melee
                 && GroupAiRoleRules.Effective(GroupAiRole.Caster, TacticalRole.Support, false, true) == GroupAiRole.Caster,
             "roles: a support heals with a kit of heals, otherwise it deals damage");
-        Check(GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_GuardiansTaunt") && GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_IronClad")
-                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_Slay") && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Neutral, "SKILL_GuardiansTaunt")
-                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Tank, "SKILL_ShieldUp") && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, null),
+        Check(GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_GuardiansTaunt", 1f) && GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_IronClad", 1f)
+                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_Slay", 1f) && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Neutral, "SKILL_GuardiansTaunt", 1f)
+                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Tank, "SKILL_ShieldUp", 1f) && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, null, 1f),
             "roles: Core's own choice for a damage dealer skips tank skills, other roles keep them");
+        Check(GroupAiRoleRules.IronCladSkill == "SKILL_IronClad" && GroupAiRoleRules.IronCladShare == 0.3f
+                && GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_IronClad", 0.3f)
+                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_IronClad", 0.29f)
+                && GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_ShieldUp", 0.1f)
+                && GroupAiRoleRules.DamageIronClad(TacticalRole.Damage, "SKILL_IronClad", 0.29f)
+                && !GroupAiRoleRules.DamageIronClad(TacticalRole.Damage, "SKILL_IronClad", 0.3f)
+                && !GroupAiRoleRules.DamageIronClad(TacticalRole.Tank, "SKILL_IronClad", 0.1f)
+                && !GroupAiRoleRules.DamageIronClad(TacticalRole.Damage, "SKILL_ShieldUp", 0.1f)
+                && GroupAiRoleRules.TankIronClad(0.29f) && !GroupAiRoleRules.TankIronClad(0.3f) && !GroupAiRoleRules.TankIronClad(1f)
+                && GroupAiRoleRules.TankKeepsIronClad(TacticalRole.Tank, "SKILL_IronClad", 0.3f)
+                && !GroupAiRoleRules.TankKeepsIronClad(TacticalRole.Tank, "SKILL_IronClad", 0.29f)
+                && !GroupAiRoleRules.TankKeepsIronClad(TacticalRole.Support, "SKILL_IronClad", 1f)
+                && !GroupAiRoleRules.TankKeepsIronClad(TacticalRole.Tank, "SKILL_ShieldUp", 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_IronClad", false, 0.2f)
+                && GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_IronClad", false, 0.5f),
+            "damage and tank: Iron Clad below 30 % health, kept above it");
+        Check(GroupAiRoleRules.ProvokeSkill == "SKILL_VileInsult" && GroupAiRoleRules.SkipsForDamage(TacticalRole.Damage, "SKILL_VileInsult", 1f)
+                && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Tank, "SKILL_VileInsult", 1f) && !GroupAiRoleRules.SkipsForDamage(TacticalRole.Support, "SKILL_VileInsult", 1f)
+                && GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_VileInsult", false, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_VileInsult", true, 1f),
+            "roles: Provoke is a tank skill, a damage dealer skips it unless it is a priority cast");
+        Check(GroupAiRoleRules.GuardTaunt(true, true, true, true) == GroupAiRoleRules.TankTaunt.Area
+                && GroupAiRoleRules.GuardTaunt(true, false, true, true) == GroupAiRoleRules.TankTaunt.Single
+                && GroupAiRoleRules.GuardTaunt(false, true, true, true) == GroupAiRoleRules.TankTaunt.Single
+                && GroupAiRoleRules.GuardTaunt(false, false, true, false) == GroupAiRoleRules.TankTaunt.None
+                && GroupAiRoleRules.GuardTaunt(true, false, false, true) == GroupAiRoleRules.TankTaunt.None,
+            "tank: Guardian's Taunt first when it reaches an attacker, else Provoke on one in its range");
+        Check(GroupAiRoleRules.TauntsCooling(true, false, false, false) && GroupAiRoleRules.TauntsCooling(true, false, true, false)
+                && GroupAiRoleRules.TauntsCooling(false, false, true, false) && !GroupAiRoleRules.TauntsCooling(true, false, true, true)
+                && !GroupAiRoleRules.TauntsCooling(true, true, true, false) && !GroupAiRoleRules.TauntsCooling(false, false, false, false),
+            "tank: waits only while every taunt it has cools down; a tank with none steps in");
+        Check(GroupAiRoleRules.GatherReach(true, 5, true, 5) == 5 && GroupAiRoleRules.GatherReach(false, 5, true, 4) == 4
+                && GroupAiRoleRules.GatherReach(false, 0, true, 0) == 1 && GroupAiRoleRules.GatherReach(true, 0, false, 0) == 1,
+            "tank: gathers into the reach of the free taunt, Guardian's Taunt first");
         Check(GroupAiRoleRules.Critical(0.29f, false) && GroupAiRoleRules.Critical(0.9f, true) && !GroupAiRoleRules.Critical(0.3f, false)
                 && !GroupAiRoleRules.Critical(0.8f, false),
             "roles: the critical range is below 30 % or lying at near-death");
@@ -78,10 +126,8 @@ internal static class GroupAiPlayerRolesSection
     static void TankGather()
     {
         Func<int, int, bool> open = (_, _) => true;
-        // Taunt reach 2 (Manhattan): from (0,0) toward a foe at (6,0) the first cell in reach is (4,0).
         Check(GroupAiRoleRules.GatherCell((0, 0), (6, 0), 2, (0, 0), open) == (4, 0),
             "tank: walks toward the attacker until the taunt reaches it");
-        // The leader stands at (-2,0): the grid's edge is 4 cells from it, so the walk stops at (2,0).
         Check(GroupAiRoleRules.GatherCell((0, 0), (9, 0), 2, (-2, 0), open) == (2, 0) && GroupAiRoleRules.GridReach == 4,
             "tank: gathers at most to the edge of the tactical grid measured from the leader");
         Check(GroupAiRoleRules.GatherCell((4, 0), (9, 0), 2, (0, 0), open) == null,
@@ -90,6 +136,16 @@ internal static class GroupAiPlayerRolesSection
             "tank: a taken cell in reach leaves it on the last free cell before it");
         Check(GroupAiRoleRules.GatherCell((0, 0), (2, 0), 2, (0, 0), open) == null,
             "tank: no walk when the taunt already reaches");
+        Check(GroupAiRoleRules.StepInCell((0, 0), (3, 0), (4, 1), (0, 0), open) == (3, 1),
+            "tank without taunt: steps in next to the attacker, between it and the attacked member");
+        Check(GroupAiRoleRules.StepInCell((0, 0), (3, 0), (4, 1), (0, 0), (x, y) => (x, y) != (3, 1)) == (4, 0),
+            "tank without taunt: a taken cell passes to the next one beside the member");
+        Check(GroupAiRoleRules.StepInCell((2, 0), (3, 0), (4, 1), (0, 0), open) == null,
+            "tank without taunt: no walk when already next to the attacker");
+        Check(GroupAiRoleRules.StepInCell((0, 0), (9, 0), (10, 0), (0, 0), open) == (4, 0),
+            "tank without taunt: walks to the grid's edge when the attacker stands beyond it");
+        Check(GroupAiRoleRules.TankIdleLine("a", "no-victim", 7) == "CORE_AI_ROLE_TANK unit=a action=none why=no-victim tick=7",
+            "tank: the line naming why it did nothing");
         Check(!GroupAiRoleRules.GatherEnds(true, 10f, 9f, 8f) && GroupAiRoleRules.GatherEnds(true, 12f, 9f, 8f)
                 && !GroupAiRoleRules.GatherEnds(true, 12f, 9f, 10f) && GroupAiRoleRules.GatherEnds(false, 9.1f, 9f, 9f),
             "tank: goes back after 3 s without an attack since it set out, or when the fight ends");
@@ -117,6 +173,21 @@ internal static class GroupAiPlayerRolesSection
         Check(GroupAiRoleRules.SeedDue(false, false, 0f) && GroupAiRoleRules.SeedDue(true, true, 2f) && !GroupAiRoleRules.SeedDue(true, true, 2.1f)
                 && !GroupAiRoleRules.SeedDue(true, false, 0f),
             "support: a new seed when hers is gone or has at most 2 s left, not earlier and not while its time is unknown");
+        Check(GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_GuardiansTaunt", false, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_GuardiansTaunt", true, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(true, true, TacticalRole.Damage, "SKILL_GuardiansTaunt", false, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, false, TacticalRole.Damage, "SKILL_GuardiansTaunt", false, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Tank, "SKILL_GuardiansTaunt", false, 1f)
+                && !GroupAiRoleRules.DropsUnderTac(false, true, TacticalRole.Damage, "SKILL_BasicSwordAttack", false, 1f),
+            "damage under Tac: the game's taunt gives way unless it is a priority cast; not with the group AI, without Tac, for a tank or for other skills");
+        Check(GroupAiRoleRules.CriticalSeed(true, 0) && GroupAiRoleRules.CriticalSeed(true, 1) && !GroupAiRoleRules.CriticalSeed(true, 2)
+                && !GroupAiRoleRules.CriticalSeed(false, 0) && GroupAiRoleRules.CriticalSeedStack == 2,
+            "support without single heal: seeds beside a critical member, a second seed over one already in hers, never a third");
+        Check(GroupAiRoleRules.SecondSeedFoe(new[] { (5, 5), (7, 5) }, new[] { (5, 4) }) == 1
+                && GroupAiRoleRules.SecondSeedFoe(new[] { (5, 5), (6, 5) }, new[] { (8, 8) }) == 0
+                && GroupAiRoleRules.SecondSeedFoe(new[] { (4, 4), (6, 6) }, new[] { (5, 5) }) == 0
+                && GroupAiRoleRules.SecondSeedFoe(new (int, int)[0], new[] { (5, 5) }) == -1,
+            "support: the second seed goes at the foe beside the member farthest from her first seed, the first on a tie");
         Check(GroupAiRoleRules.SeedRenewal(false, false, 0f, null) == GroupAiRoleRules.SeedStep.Seed
                 && GroupAiRoleRules.SeedRenewal(true, true, 5f, 0.2f) == GroupAiRoleRules.SeedStep.None
                 && GroupAiRoleRules.SeedRenewal(true, false, 0f, 0.2f) == GroupAiRoleRules.SeedStep.None,
@@ -153,7 +224,6 @@ internal static class GroupAiPlayerRolesSection
                 && GroupAiWaterRules.Support(true, false, 2, true) == GroupAiWaterRules.Step.None
                 && GroupAiWaterRules.Support(true, false, 1, false) == GroupAiWaterRules.Step.None,
             "water mage, support: the wave sacrifices a bubbleling for a member below 50 %, else it keeps two bubblelings");
-        // Damage(bubblings, toads, toadFree, summonFree, glacierFree, glacierReach, diveFree, diveFoes)
         Check(GroupAiWaterRules.Damage(1, 0, true, true, true, true, true, 3) == GroupAiWaterRules.Step.Toad
                 && GroupAiWaterRules.Damage(0, 0, true, true, true, true, true, 3) == GroupAiWaterRules.Step.Bubbling
                 && GroupAiWaterRules.Damage(1, 0, false, true, true, true, false, 0) == GroupAiWaterRules.Step.Bubbling

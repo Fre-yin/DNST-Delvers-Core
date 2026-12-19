@@ -30,17 +30,6 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// / (way B: the game's skills stay, Core acts only for a Core summoner or caster, so
-// Frieren's seed and the players' Life Burst are untouched):
-// - the seed's aura (Passive_StrangeSeedHeal, its target predicate <HealRoutine>b__9_0: alive and not hostile to the seed
-//   building) heals, for a Core summoner, the units not hostile to the summoner. CORE_SEED_AURA_FILTER once per summoner:
-//   changed=1 the first time the filter turned the game's answer, changed=0 after FilterQuietChecks answers without.
-// - the Life Burst (Passive_LifeBurst._ActivateLifeBurst_d__5) of a Core owner heals bandits.lifeburst.share (12 %) of the
-//   healed comrade's max health instead of the game's 200 % magic attack: the heal the routine yields is replaced.
-// - the mucus sprayer's hits (Passive_MucusSprayerAttack._DamageRoutine_d__11, its context's target) are logged for a
-//   Core summoner (CORE_MUCUS_SPRAYER_HIT).
-// - probe (group Seeds), once per seed and capped: when the game draws a seed's area (VFXView.CreateVFX, StrangeSeedArea or
-//   StrangeSeedEvolving), the seed's summoner and side and the trees of the seed building and of the area's VFX.
 internal static class GroupAiHealerSeed
 {
     private const int FilterQuietChecks = 200;
@@ -72,15 +61,9 @@ internal static class GroupAiHealerSeed
         BanditSeedTally.Reset();
     }
 
-    // The seed's life: each seed's aura passive, seen at its Regen, for the seed's remaining life (GroupAiHealerSeedRules.Left).
     private const int AuraCap = 64;
     private static readonly Dictionary<string, SeedAura> auras = new(StringComparer.Ordinal);
 
-    // Plan (b) step 3 (the game offers the aura only player units, a bandit never
-    // reaches its predicate): for a Core summoner the aura heals nobody natively (OnAuraTarget answers false) and Core heals
-    // instead, once per step of the aura's counter: every living Core unit on the aura's area that is no foe of the summoner,
-    // by the game's own formula (AFFECTER_StrangeSeedAura._Heal_d__2: the summoner's magic attack x the aura's FloatValues[1]
-    // x 0.01), published as the game's heal with the aura as its source, as Lifebloom does. CORE_SEED_HEAL per heal, capped.
     private static readonly Dictionary<string, int> lastCounter = new(StringComparer.Ordinal);
     private static IExecutionPublisher auraPublisher;
     private static float auraValue = -1f;
@@ -99,14 +82,11 @@ internal static class GroupAiHealerSeed
         lastCounter[key] = counter;
         if (!known)
         {
-            // The measurement of the seed's life and healing (BanditSeedTally) starts at its first step.
             var bornAt = aura._position;
             BanditSeedTally.Seen(key, summoner, CoreGame.TryMapOfUnit(summoner, out var bornOn) ? bornOn : CoreGame.CurrentMap, bornAt.x, bornAt.y);
             return;
         }
         var inMap = CoreGame.InMap;
-        // (no-map:dead=1): the game's seed heals on while its summoner can be found, dead or not (Regen only
-        // needs GetSummonerUnit and its status); a dead herbalist has no map of her own, so the shown map stands in.
         var map = CoreGame.CurrentMap;
         var onMap = CoreGame.TryMapOfUnit(summoner, out var found);
         if (onMap) map = found;
@@ -115,7 +95,6 @@ internal static class GroupAiHealerSeed
             Skip(key, "no-map:dead=" + (summoner.IsDead ? 1 : 0));
             return;
         }
-        // The aura's cells; without any (no CORE_SEED_HEAL at all), the seed's cell and its eight neighbours.
         var cells = new HashSet<(int, int)>();
         var area = aura._area;
         for (var i = 0; area != null && i < area.Count; i++) cells.Add((area[i].x, area[i].y));
@@ -142,8 +121,6 @@ internal static class GroupAiHealerSeed
             if (unit == null || unit.IsDead || !CoreFaction.IsBandit(unit)) continue;
             core++;
             var at = inMap.GetLogicalPosition(unit.Guid);
-            // (CORE_SEED_AREA): the game counts every bandit as a foe of the herbalist (IsHostile true for all,
-            // one stood on the area and was skipped). The bandits are her comrades, their summons with them (CoreFaction).
             if (!cells.Contains((at.x, at.y))) continue;
             var done = PublishHeal(map, unit, summoner, amount);
             healed++;
@@ -159,8 +136,6 @@ internal static class GroupAiHealerSeed
         }
     }
 
-    // Once per seed (Core seeds whose step healed nobody, and Frieren's first CompareSeeds for comparison): the area's cells
-    // and the Core units' cells with whether they count as foes of the summoner. CORE_SEED_AREA, capped.
     private static readonly HashSet<string> areaLogged = new(StringComparer.Ordinal);
     private static int comparedAreas;
 
@@ -180,7 +155,6 @@ internal static class GroupAiHealerSeed
         DelversHost.Info(GroupAiHealerSeedRules.AreaLine(seed, core, cells, units));
     }
 
-    // The heal value: the aura passive's own Values[1] (its Values[2] is the seed's life), else the affecter data's.
     private static float HealValue(SeedAura aura)
     {
         var values = aura?.Values;
@@ -189,7 +163,6 @@ internal static class GroupAiHealerSeed
         return AuraValue();
     }
 
-    // Why a step of a Core seed healed nobody, once per seed and reason.
     private static readonly HashSet<string> skips = new(StringComparer.Ordinal);
 
     private static void Skip(string seed, string reason)
@@ -244,8 +217,6 @@ internal static class GroupAiHealerSeed
         auras[key] = aura;
     }
 
-    // Probe, group Seeds: the area of a seed that is not a Core summoner's (Frieren's, the first CompareSeeds of them), logged once
-    // for comparison (AreaOnce). Runs from Regen, so the flag is the first thing it asks.
     private static void CompareAreaWithGame(SeedAura aura, IEntity seed)
     {
         if (!CoreProbes.Seeds) return;
@@ -257,7 +228,6 @@ internal static class GroupAiHealerSeed
         AreaOnce(seed.Guid.ToString(), false, native, CoreGame.InMap, null);
     }
 
-    // The cells of a seed's aura (SeedStay); before its aura was seen, or without cells, the seed's cell and its eight neighbours.
     internal static List<(int X, int Y)> AuraCells(string seed, int x, int y)
     {
         var cells = new List<(int X, int Y)>();
@@ -270,7 +240,6 @@ internal static class GroupAiHealerSeed
         return cells;
     }
 
-    // The seconds the seed has left, with the raw life and counter; 0 while its aura was not seen yet.
     internal static float SecondsLeft(string seed, out float life, out float counter)
     {
         life = counter = -1f;
@@ -282,9 +251,6 @@ internal static class GroupAiHealerSeed
         return GroupAiHealerSeedRules.Left(life, counter);
     }
 
-    // The Life Burst: once per Core unit carrying it, whether the game lists and registered it as her passive. Registering the
-    // passive is work and runs whatever the group says; the lines about it (CORE_LIFEBURST_PROBE, CORE_LIFEBURST_REGISTER) are probe
-    // lines of the group Seeds. The warning that the check itself failed stays.
     private static readonly HashSet<string> burstChecked = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, int> burstTries = new(StringComparer.Ordinal);
     private const int BurstTries = 3;
@@ -295,9 +261,6 @@ internal static class GroupAiHealerSeed
         if (unit == null || burstChecked.Contains(unit.Guid.ToString())) return;
         GroupAiHealerMagicProbe.Run(unit);
         var entity = unit.Cast<IEntity>();
-        // Walking GetAllPassiveSkills (a lazy IL2CPP sequence) at the start of a fight threw "Collection was
-        // modified" and the probe never logged. SkillComponent.HasSkill asks the same without walking anything; a failed
-        // check is tried again at the next decision, up to BurstTries times.
         bool listed;
         string registered = null, passive = null, result = "none";
         try
@@ -310,10 +273,6 @@ internal static class GroupAiHealerSeed
                 registered = isRegistered ? "1" : "0";
                 var has = HasPassive(container, entity);
                 passive = has ? "1" : "0";
-                // C(c): the passive missing on a registered unit is registered once, with the game's
-                // own Register (it warns and adds nothing when the key is there); never RegisterEntity, which makes the unit's
-                // passive table anew. The game drops it with the unit (CleanupEntityBeforeDispose); after a load the check
-                // runs again for the campaign.
                 result = GroupAiHealerSeedRules.RegisterDecision(isRegistered, has);
                 if (result == "register")
                 {
@@ -338,7 +297,6 @@ internal static class GroupAiHealerSeed
         if (CoreProbes.Seeds) DelversHost.Info(GroupAiHealerSeedRules.LifeBurstProbeLine(unit.Guid.ToString(), listed, registered, passive, result));
     }
 
-    // Whether the unit's own passive table (PassiveActionContainer._passiveActions[guid]) holds the Life Burst.
     private static bool HasPassive(PassiveActionContainer container, IEntity entity)
     {
         var table = container._passiveActions;
@@ -347,10 +305,6 @@ internal static class GroupAiHealerSeed
         return own != null && own.ContainsKey(GroupAiHealerSeedRules.LifeBurstSkill);
     }
 
-    // The Life Burst: the game asks it whether a death starts it (TryActivateLifeBurst); logged for a Core owner.
-    // True when the game may go on; false for a dead Core owner: the herbalist of run 1 still trying in
-    // runs 2 and 3. Her corpse stays (CorpseKeep), so the game never disposes the unit and never drops her passives
-    // (CleanupEntityBeforeDispose); Core unregisters the Life Burst itself, once, and the try ends.
     internal static bool OnLifeBurstTry(LifeBurstPassive passive, IEntity target)
     {
         var owner = passive?.Owner?.TryCast<UnitEntity>();
@@ -371,9 +325,6 @@ internal static class GroupAiHealerSeed
             tryLines++;
             DelversHost.Info(GroupAiHealerSeedRules.LifeBurstTryLine(owner.Guid.ToString(), target?.Guid.ToString() ?? "-", target?.Key, Tick()));
         }
-        // The game's neighbours come from the seed's side and were players every time (10 x dropped). For
-        // her own seed Core heals instead and the game's burst does not run: every living Core unit on the seed's cell and
-        // its eight neighbours, bandits.lifeburst.share of its max health, once per seed.
         if (target == null || target.Key != GroupAiHealerSeedRules.SeedBuilding || CoreGame.SummonerGuid(target) != owner.Guid.ToString()) return true;
         OwnLifeBurst(owner, target);
         return false;
@@ -417,7 +368,6 @@ internal static class GroupAiHealerSeed
         if (healed == 0 && burstLines++ < GroupAiBandits.LogCap) DelversHost.Info(GroupAiHealerSeedRules.LifeBurstNoneLine(owner.Guid.ToString(), key, Tick()));
     }
 
-    // The unit that summoned a building, when it is one of Core's.
     private static UnitEntity CoreSummoner(IEntity building)
     {
         if (building == null) return null;
@@ -437,7 +387,6 @@ internal static class GroupAiHealerSeed
             return;
         }
         var native = result;
-        // Plan (b) step 3: a Core summoner's seed heals through Core (HealStep), the game's heal of this aura stays off.
         var filtered = false;
         result = filtered;
         var key = summoner.Guid.ToString();
@@ -462,8 +411,6 @@ internal static class GroupAiHealerSeed
         var heal = routine.__2__current?.TryCast<HealExecutionData>();
         var target = heal?.Target?.TryCast<UnitEntity>();
         if (target == null) return;
-        // The burst healed the player her seed sat on (the game picks the neighbours from the seed's side,
-        // which is the players'). For a Core owner a heal on a unit not of Core's yields nothing (Execution.None).
         if (!GroupAiHealerSeedRules.LifeBurstKeeps(true, CoreFaction.IsBandit(target)))
         {
             routine.__2__current = Execution.None();
@@ -484,7 +431,6 @@ internal static class GroupAiHealerSeed
         var summoner = CoreSummoner(routine.__4__this?.Owner);
         if (summoner == null) return;
         var target = routine.context?.TargetEntity?.TryCast<UnitEntity>();
-        // The hit's effect (VFX 129) at this unit is the bandits' (BanditTint).
         BanditTint.NoteHit(target);
         if (sprayerLines >= GroupAiBandits.LogCap) return;
         var side = target == null ? "-" : CoreFactionRules.SideText(CoreFaction.IsBandit(target));
@@ -591,7 +537,6 @@ internal static class GroupAiHealerSprayerPatch
     }
 }
 
-// The seed probe's entry into the game's VFX creation: it carries OnSeedArea only, so it is a probe class of the group Seeds.
 [ProbeGroup(CoreProbeRules.Seeds)]
 [HarmonyPatch(typeof(VFXView), nameof(VFXView.CreateVFX))]
 internal static class GroupAiHealerSeedProbePatch

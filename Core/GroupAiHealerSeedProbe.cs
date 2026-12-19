@@ -19,15 +19,6 @@ using SummonedBuildingResolver = Il2CppRefactor.Combat.AffecterRelated.SummonedB
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe, plan (b): the seed keeps the game's side (a side switch after the game registered
-// the building broke CombatDataHandler, 65db29b reverted); Core's aura filter lets comrades of a Core summoner through,
-// yet no heal from such a seed. Per seed the probe counts allow (GroupAiHealerSeed.OnAuraTarget), yield
-// (a postfix on AFFECTER_StrangeSeedAura._Heal_d__2.MoveNext that yields a heal) and applied (the heal after the game ran
-// it, TickEvent.CallOnAfterProcess), with Frieren's first seeds for comparison (CORE_SEED_HEAL_PROBE). And once per seed
-// a Core summoner's comrade on the seed's own cell, which the aura pushes away (CORE_SEED_PUSH side=bandit).
-// Observing only; capped. Its two patch classes carry the group Seeds and are patched only while it is on (CoreProbes). The two
-// entries called from Core's own patches (OnAllow from the seed's aura filter, OnAfterProcess from Lifebloom's heal hook) ask the
-// flag CoreProbes.Seeds first, so a group that is off costs a field read.
 internal static class GroupAiHealerSeedProbe
 {
     private sealed class Counts
@@ -51,7 +42,6 @@ internal static class GroupAiHealerSeedProbe
         compared = lines = 0;
     }
 
-    // The seed's counts, made on first sight; null for a seed not watched (Frieren's beyond the first CompareSeeds).
     private static Counts Of(IEntity seed, UnitEntity summoner)
     {
         if (!CoreProbes.Seeds || seed == null) return null;
@@ -112,8 +102,6 @@ internal static class GroupAiHealerSeedProbe
         Note(seed.Guid.ToString(), counts);
     }
 
-    // The units on the seed's own cell, which the aura pushes away: logged once per seed when one of them is a comrade of
-    // the Core summoner.
     internal static void OnAuraRoutine(SeedAuraRoutine routine)
     {
         var units = routine?._units_5__2;

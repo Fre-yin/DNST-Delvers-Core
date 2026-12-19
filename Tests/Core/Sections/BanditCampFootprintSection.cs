@@ -1,13 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The mirrored camp building's footprint (BanditCampFootprintRules): its cells mirrored inside their common box, with the
-// numbers of the Modding Toolkit's path check on the mirrored camp.
 internal static class BanditCampFootprintSection
 {
     internal static void Run()
     {
-        // A wall piece three cells high with a foot to the right, at anchor (28, 3): blocked (28,3) (28,4) (28,5) (29,3).
         var blocked = new List<(int X, int Y)> { (28, 3), (28, 4), (28, 5), (29, 3) };
         var occupied = new List<(int X, int Y)> { (28, 3), (28, 4), (28, 5), (29, 3) };
         var hidden = new List<(int X, int Y)>();
@@ -20,7 +17,6 @@ internal static class BanditCampFootprintSection
         var symmetric = new List<(int, int)> { (5, 0), (6, 0), (5, 1), (6, 1) };
         Check(BanditCampFootprintRules.Mirror(new[] { symmetric })[0].OrderBy(c => c).SequenceEqual(symmetric.OrderBy(c => c)),
             "camp footprint: a symmetric footprint keeps its cells");
-        // Only the camp's marked buildings, by GUID and on a dungeon map: another building with the same key elsewhere stays.
         var camp = Guid.NewGuid();
         var marked = new HashSet<Guid> { camp };
         Check(BanditCampFootprintRules.Applies(camp, true, false, marked) && !BanditCampFootprintRules.Applies(Guid.NewGuid(), true, false, marked)

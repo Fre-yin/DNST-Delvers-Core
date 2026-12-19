@@ -1,10 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of BanditSeedTallyRules, a lasting balance log in the release, not a probe: it costs a
-// look every LookSeconds only while a Core seed stands and needs no patch. A measurement only: GroupAiHealerSeed reports each Core seed's first step (Seen) and its
-// heals (Step), BanditProtect.OnDamage the hits on Core bandits (NoteHit), and once per LookSeconds of game time, only while a
-// Core seed is known, the tick looks which seeds still stand (CORE_SEED_TALLY_END for the others) and which noted bandits were
-// low and outside every aura (CORE_SEED_TALLY_HIT). No new patch: the heal step, the damage hook and the bandits' tick are Core's.
 internal static class BanditSeedTally
 {
     private const int SeedCap = 64;
@@ -39,7 +34,6 @@ internal static class BanditSeedTally
         Log(BanditSeedTallyRules.BeginLine(seed, who, GroupAiHealerSeed.AuraCells(seed, x, y), Tick()));
     }
 
-    // The herbalist chose to grow the seed (BanditHealerSeed): its end is an upgrade.
     internal static void Upgrading(string seed)
     {
         if (seed != null && seeds.TryGetValue(seed, out var entry)) entry.Tally.Upgraded = true;
@@ -50,7 +44,6 @@ internal static class BanditSeedTally
         if (seed != null && seeds.TryGetValue(seed, out var entry)) entry.Tally.Step(units, amount);
     }
 
-    // A landed hit on a unit, from the damage hook; only noted, looked at in the tick.
     internal static void NoteHit(UnitEntity target)
     {
         if (seeds.Count == 0 || target == null || hits.Count >= HitCap || target.Key == HealerKey || !CoreUnitRules.IsCoreUnit(target.Key)) return;
@@ -76,7 +69,6 @@ internal static class BanditSeedTally
         }
     }
 
-    // The known seeds that still stand, with their map and cell; a seed whose map is no longer loaded has ended.
     private static Dictionary<string, (MapType Map, int X, int Y)> Standing()
     {
         var result = new Dictionary<string, (MapType, int, int)>(StringComparer.Ordinal);
@@ -100,7 +92,6 @@ internal static class BanditSeedTally
         return result;
     }
 
-    // Case 1 of the annoyed herbalist: a noted bandit low and outside every standing seed's aura on its map.
     private static void LookAtHits(Dictionary<string, (MapType Map, int X, int Y)> standing)
     {
         foreach (var pair in hits)

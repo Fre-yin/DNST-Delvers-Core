@@ -10,12 +10,6 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe 1a (GroupAiAreaProbeRules): every red area the game creates (VFXView.CreateVFX with an id ending in "Area"),
-// its cell (from a party unit's cell and world position) and the party units standing in it, then its duration
-// (SetVFXDuration), the same area on the same cell once per 3 s (skipped= counts the rest); every other VFX id once when
-// first seen, so Toolkit can tell whether a death explosion draws an area.
-// Observing only; capped per campaign. Its two patch classes, the creation and the duration hook, carry the group Areas and are
-// patched only while that group is on (CoreProbes); with the group off no VFX call reaches the probe.
 internal static class GroupAiAreaProbe
 {
     private static readonly Dictionary<string, string> areas = new(StringComparer.Ordinal);
@@ -97,7 +91,6 @@ internal static class GroupAiAreaProbeCreatePatch
     }
 }
 
-// The duration hook: a probe like the creation hook, patched with it while the group Areas is on.
 [ProbeGroup(CoreProbeRules.Areas)]
 [HarmonyPatch(typeof(VFXView), nameof(VFXView.SetVFXDuration))]
 internal static class GroupAiAreaProbeDurationPatch

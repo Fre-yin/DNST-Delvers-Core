@@ -8,17 +8,8 @@ using VolumeProfile = UnityEngine.Rendering.VolumeProfile;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe for the display of Apocalypse's slow motion (sketch B with the rim of B2).
-// It reads only, as CORE_SLOWUI_* lines, also returned as a short summary (SlowUiProbeForTest):
-// - the clock panel's tree (SubUI_CampaignClockUI): rects in screen pixels from the top left, anchors,
-//   sprites with their borders, colours, texts, layouts and masks, Core's own parts included;
-// - the canvas and its scaler (what a reference pixel is on this screen);
-// - which children the panel's fields point to (day bar, speed buttons, time, weather icon) and the
-//   speed buttons' sprites;
-// - the game's vignettes (PostProcessingManager.volumeVignette) and Core's copy of one (RimName).
 internal static class ApocalypseSlowProbe
 {
-    // Core's copy of the game's vignette, a sibling of the game's own (ApocalypseSlowDisplay).
     internal const string RimName = "DelversCore_SlowRim";
 
     private const int NodeCap = 120;
@@ -78,7 +69,6 @@ internal static class ApocalypseSlowProbe
         return summary.ToString();
     }
 
-    // The first vignette component of a volume profile, null when it has none.
     internal static Vignette VignetteOf(VolumeProfile profile)
     {
         var components = profile?.components;
@@ -164,7 +154,6 @@ internal static class ApocalypseSlowProbe
             (int)Math.Round(Mathf.Clamp01(c.r) * 255f), (int)Math.Round(Mathf.Clamp01(c.g) * 255f),
             (int)Math.Round(Mathf.Clamp01(c.b) * 255f), (int)Math.Round(Mathf.Clamp01(c.a) * 255f));
 
-    // Log values without blanks, so a reader can split the line at spaces.
     private static string Clean(string text)
     {
         if (string.IsNullOrEmpty(text)) return "-";

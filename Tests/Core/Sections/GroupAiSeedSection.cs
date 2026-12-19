@@ -1,13 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: the herbalist's seed.
 internal static class GroupAiSeedSection
 {
     internal static void Run()
     {
-        // The herbalist's seed next to comrades below 0.9, the upgrade at 5 s left, the bandits'
-        // Life Burst 12 % of the target's max health; her kit carries the three skills.
         var herbalist = CoreUnitRules.Units.First(unit => unit.Role == "healer");
         Check(herbalist.Skills.Contains(GroupAiHealerSeedRules.SeedSkill) && herbalist.Skills.Contains(GroupAiHealerSeedRules.SprayerSkill)
                 && herbalist.Skills.Contains(GroupAiHealerSeedRules.LifeBurstSkill) && herbalist.Skills[0] == "SKILL_BasicMagicMissile"
@@ -69,8 +66,6 @@ internal static class GroupAiSeedSection
         SeedStay();
     }
 
-    // "Im Samen bleiben": in at 0.30, out at 0.50, one order, attack in reach or hold; the bandits'
-    // Life Burst at the same 0.30 with the sprayer.
     private static void SeedStay()
     {
         var area = new List<(int X, int Y)>(GroupAiHealerSeedRules.AroundCells(5, 5));

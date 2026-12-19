@@ -10,17 +10,6 @@ using VFXView = Il2CppRefactor.FX.VFXView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bandit buildings' health bar in game (BanditBarRules). BanditTint hands over each bandit seed and sprayer it tracks
-// and each one that is gone.
-// - The look is the enemy unit's own (a thin line was not):
-//   the panel of a living bandit's HUD (Panel_Health: frame and background, with its bars) is copied once into a hidden
-//   template; each building gets a copy of it with only the body row shown (the head rows and the shield are switched off),
-//   its own material copies, and the unit HUD's SortingGroup (HUD layer; its id may be negative, a flag says it was read). The
-//   frame is shortened to that one row (TrimToOneRow).
-// - The place: right above the building's visible shape, the top of its sprite's outline (the 64x64 frame is mostly empty;
-//   D107BA17: two cells too high), with BanditBarRules.TopOffset in between, centred on it.
-// - Every frame (after the animations, with BanditTint) the body bar follows Durability / MaxDurability.
-// CORE_BANDIT_BUILDING_BAR at=source|made|gone|state, capped.
 internal static class BanditBar
 {
     private sealed class Bar
@@ -116,7 +105,6 @@ internal static class BanditBar
         if (dead != null) foreach (var id in dead) bars.Remove(id);
     }
 
-    // Centred over the building's shape, the panel's lower edge TopOffset above its top.
     private static void Place(Bar bar)
     {
         var shape = ShapeTop(bar);
@@ -160,7 +148,6 @@ internal static class BanditBar
         return new Vector2(b.center.x, top.y);
     }
 
-    // The panel of a living bandit's HUD, copied once into a hidden template.
     private static bool FindTemplate()
     {
         var alive = CoreGame.InMap?.GetAliveUnitsOnMap();
@@ -182,8 +169,6 @@ internal static class BanditBar
             }
             else
             {
-                // The bandits carry the boss marker and their HUD has no group then (group=-, the bar
-                // unseen): the game's HUD layer by name.
                 var layer = SortingLayer.NameToID("HUD");
                 if (SortingLayer.IsValid(layer))
                 {
@@ -212,7 +197,6 @@ internal static class BanditBar
         return false;
     }
 
-    // The bar's panel: the parent of the body bar up to the HUD that carries a sprite of its own (Panel_Health in the probe).
     private static Transform PanelOf(Transform bar, Transform hud)
     {
         for (var at = bar.parent; at != null && at != hud; at = at.parent)
@@ -246,7 +230,6 @@ internal static class BanditBar
                 r.gameObject.SetActive(false);
                 continue;
             }
-            // Own material copies: the template's renderers still point at the source unit's runtime materials.
             if (r.sharedMaterial != null) r.material = new Material(r.sharedMaterial);
             if (r.name == fillName) bar.Fill = r;
             else if (r.name == backName) bar.Back = r;
@@ -261,9 +244,6 @@ internal static class BanditBar
             + " trimmed=" + trimmed.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    // One row for the durability. The panel (9-sliced) loses the distance between the
-    // head and the body row in height; the rows move along so the body row keeps its place inside the frame. Returns the height
-    // taken off (0 when the panel is not sliced or the rows are not found).
     private static float TrimToOneRow(Transform panel, SpriteRenderer frame)
     {
         if (frame == null || frame.drawMode == SpriteDrawMode.Simple || hidden.Count == 0) return 0f;
@@ -279,14 +259,11 @@ internal static class BanditBar
         if (!(rows > 0f) || !(rows < frame.size.y)) return 0f;
         var scale = Math.Abs(panel.lossyScale.y) < 1e-6f ? 1f : panel.lossyScale.y;
         frame.size = new Vector2(frame.size.x, frame.size.y - rows / scale);
-        // The frame shrinks around its centre: down by half the rows, the children up by the same, so the body row stays put.
         panel.position -= new Vector3(0f, rows / 2f, 0f);
         for (var i = 0; i < panel.childCount; i++) panel.GetChild(i).position += new Vector3(0f, rows / 2f, 0f);
         return rows;
     }
 
-    // Probe (bars made, none seen): the bar's real state a second after it was made, once per bar. It asks the
-    // group OneShot first (CoreProbes) and writes nothing while it is off; the bar itself does not depend on it.
     private static void LogState(string id, Bar bar)
     {
         if (!CoreProbes.OneShot) return;

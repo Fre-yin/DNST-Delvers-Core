@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Names and descriptions of the two effects of the enemy abilities (EnemyAbilityRules.SilenceKey,
-// SleepKey). The effects read them by key, so the rows go into the game's text table
-// (UniqueCandidateLocalization).
 internal static class EnemyAbilityText
 {
     internal static readonly UniqueCandidateTranslations SilenceName = new(

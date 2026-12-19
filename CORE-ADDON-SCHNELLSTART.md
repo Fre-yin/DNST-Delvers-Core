@@ -9,9 +9,9 @@ Was das Paket am Ende kann: Es lädt mit dem Spiel, prüft, ob Delvers Core da i
 ## 1. Was du brauchst
 
 - Windows 10 oder 11, 64 Bit.
-- Dungeon Settlers in der Version DS_B.0.4.29. Bei einer anderen Spielversion bleibt Core aus und meldet das im Log.
+- Dungeon Settlers in der Version DS_B.0.4.41. Bei einer anderen Spielversion bleibt Core aus und meldet das im Log.
 - BepInEx 6 für Unity IL2CPP x64 (getestet mit 6.0.0-be.788), installiert im Spielordner. Starte das Spiel einmal mit BepInEx, bis das Hauptmenü erscheint, und beende es wieder. Erst dann gibt es den Ordner `BepInEx\interop`.
-- Delvers Core 0.5.0, installiert wie im README beschrieben. Im Spiel steht dann in den Optionen der letzte Reiter „Delvers“.
+- Delvers Core 0.5.4, installiert wie im README beschrieben. Im Spiel steht dann in den Optionen der letzte Reiter „Delvers“.
 - Das .NET SDK 6 oder neuer von [dotnet.microsoft.com](https://dotnet.microsoft.com/download). Prüfe die Installation in einer Eingabeaufforderung:
 
   ```

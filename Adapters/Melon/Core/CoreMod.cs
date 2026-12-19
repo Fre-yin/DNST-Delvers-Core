@@ -2,7 +2,7 @@ using HarmonyLib;
 using MelonLoader;
 
 [assembly: MelonInfo(typeof(DungeonSettlersDelvers.Core.MelonLoader.CoreMod),
-    "Dungeon Settlers Delvers: Core", "0.5.3", "Fre-yin")]
+    "Dungeon Settlers Delvers: Core", "0.5.4", "Fre-yin")]
 [assembly: MelonGame(null, "DungeonSettlers")]
 [assembly: HarmonyDontPatchAll]
 
@@ -27,7 +27,6 @@ public sealed class CoreMod : MelonMod
         {
             DelversHost.Unbind(host);
             host = null;
-            // Masked twice: our line, and the rethrow the loader prints without our host.
             LoggerInstance.Error(DelversLogPrivacy.Mask("Core initialization failed before it became ready: " + ex));
             throw new InvalidOperationException(DelversLogPrivacy.Mask("Core initialization failed: " + ex.Message));
         }

@@ -11,28 +11,6 @@ using SpawnSimulator = Il2CppRefactor.Combat.ExecutionProcess.SpawnSimulator;
 
 namespace DungeonSettlersDelvers.Core;
 
-// SummonSideRules in the game (a bandit's bubbleling behaves as a party water mage's does): a summon of a
-// Core owner takes the owner's side, keeps it through saving and loading, and dies with its owner. Player summons stay the game's.
-// The side never changes after the map registered the unit: CombatDataHandler removes a dead unit under the pair it reads then,
-// and a pair changed in between broke the next spawn (Core's fix A, 65db29b, reverted).
-// - Faction: SpawnSimulator.CalculateApply(data, faction) gets the faction the game worked out (AdditionalSpawnInfo, else the table
-//   row); its only caller passes it as a plain argument, so a prefix sets the owner's (data.User, the caster). CalculateFaction
-//   itself has no caller, the game inlines it.
-// - Sub faction: the game reads it from UnitEntity.Data, the table row. After EntityDataContainer.CreateUnit, the first step of
-//   UnitSpawner.SpawnNonPlayableUnit (InitializeBasic and the registration come after it), the new summon's Data
-//   points at a copy of the row with the owner's faction and sub faction, made once per key and side; the readonly backing field
-//   is written in place with the GC's write barrier, as DelversSummons reads its summoner.
-// - Loading: the save keeps the faction, the row comes from the key again. UnitDataContainer.Deserialize only builds the units
-//   (UnitEntity..ctor, the dictionary; no registration); the map registers them later, EntityDataContainer.ReloadAllEntity →
-//   EntityLoadHelper.LoadUnit → EntityDataContainer.OnSpawnUnit, the only load path into it. A postfix on Deserialize gives
-//   the summons of a Core owner the row copy before that. The owner is in the same container and already carries its Core key
-//   (CoreSaveStore turns the stand-in keys back before the game reads the save); its side is its row's.
-// - Death: the game kills a summoner's summons (EntityEventHandler.KillSummonedUnits, "SummonerDead") on a death only for a unit
-//   of the Player faction (OnEvent(DeadUnitRequested)). For a Core owner Core calls that same method after the
-//   game's death handling.
-// - Saving: the game leaves dead Ally summons out of the save (UnitDataContainer.Serialize); a Core owner's summon is
-//   Enemy and would stay in it, dead, read again at every load. A postfix takes the dead summons of Core owners out of the save
-//   data the same way (UnitSaveDataDictionary, UnitSummonerDictionary); the running game keeps them as the game keeps its own.
 internal static class SummonSide
 {
     private const string DataField = "<Data>k__BackingField";
@@ -133,7 +111,6 @@ internal static class SummonSide
         if (lines++ < SummonSideRules.LogCap) DelversHost.Info(line);
     }
 
-    // A copy of the table row with the owner's side, kept for the session so the unit's Data stays alive.
     private static UnitTableData RowFor(UnitTableData data, FactionType faction, SubFactionType sub)
     {
         var id = data.Key + "|" + (int)faction + "|" + (int)sub;
@@ -141,7 +118,6 @@ internal static class SummonSide
         var klass = Il2CppClassPointerStore<UnitTableData>.NativeClassPtr;
         var size = (int)IL2CPP.il2cpp_class_instance_size(klass);
         var copy = IL2CPP.il2cpp_object_new(klass);
-        // The fields only, after the object header (class and monitor).
         var header = 2 * IntPtr.Size;
         var bytes = new byte[size - header];
         Marshal.Copy(data.Pointer + header, bytes, 0, bytes.Length);

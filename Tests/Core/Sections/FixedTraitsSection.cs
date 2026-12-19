@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Fixed traits of a pack profile.
 internal static class FixedTraitsSection
 {
     static readonly string[] FixedOrder = { "AFFECTER_Elf", "AFFECTER_ExampleBackground", "AFFECTER_ExampleIndividual" };
@@ -14,7 +13,6 @@ internal static class FixedTraitsSection
 
     static void MissingTraitsInOrder()
     {
-        // Fixed traits: a save written while a pack was inactive keeps only the profile.
         Check(FixedTraitRules.WithMissing(new[] { "AFFECTER_BlessOfWorldTree", "AFFECTER_FireplaceWarmth" }, FixedOrder)
                 .SequenceEqual(FixedOrder.Concat(new[] { "AFFECTER_BlessOfWorldTree", "AFFECTER_FireplaceWarmth" })),
             "a wiped unit regains every fixed trait first, in registered order");

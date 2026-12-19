@@ -1,13 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The permanent traits a death removes (race, background, personality, inscription, physical,
-// soul; the game takes them with -999 stacks), kept per party member in Core's save data so a
-// revive can give them back. Taken:
-// - after every load, and before every save the game writes (autosaves run at every map change,
-//   so every dungeon floor gets one);
-// - when near-death (AFFECTER_Deadly) first shows on a unit: the traits are still complete then.
-// A list taken while a unit is already in near-death never replaces one that exists
-// (ReviveRules.ShouldReplaceSnapshot); dead units are never read. After the toolkit's UnitRevive.
 internal static class ReviveSnapshots
 {
     internal const string DeadlyKey = "AFFECTER_Deadly";
@@ -23,7 +15,6 @@ internal static class ReviveSnapshots
 
     internal static void ResetCampaign() => nearDeath.Clear();
 
-    // Every living party member on every loaded map; returns how many snapshots changed.
     internal static int TakeAll(string reason)
     {
         var data = CoreSaveStore.Current;
@@ -45,8 +36,6 @@ internal static class ReviveSnapshots
         return changed;
     }
 
-    // Once a second while a campaign runs: a unit that has just come into near-death gets its
-    // snapshot now, before its death takes the traits.
     internal static void CheckNearDeath()
     {
         var data = CoreSaveStore.Current;

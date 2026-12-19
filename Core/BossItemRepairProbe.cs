@@ -12,10 +12,6 @@ using DirectTaskHelper = Il2CppRefactor.Main.Event.DirectTaskHelper;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Probe of the group Items (probes.items, off by default; CoreProbeRules): the game's repair path for the boss parts and the
-// blood wood shield: the order (DirectTaskHelper.OrderPersonal), the task's item check (CheckRepairableItem.CheckItems) and its
-// two tests (NeedAtLeastOneUnitRepair, CanRepairOnce), each with key and result. Watches only, capped at ProbeCap lines; it
-// showed in October 2026 why the boss parts were not repaired (RepairTask needs the RECIPE_ row, BossItemRules.RepairRecipeKey).
 internal static class BossItemRepairProbe
 {
     private const int ProbeCap = 200;

@@ -10,19 +10,9 @@ using PathView = Il2CppRefactor.UI.Path.PathView;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The look of the path lines with the formation on (TacticalFormationPathRules): the game draws a line per figure
-// with the LineRenderer of a PathElement, which PathView hands out through GetElement for the drawn path, the temporary one and the
-// loaded one, and keeps in a pool for other figures. After GetElement only the renderer's width, colours and material are set; the
-// element, its points and every order stay the game's. Per element the game's own values and a dashed copy of its material are made
-// once, on first use, and the game's values come back whenever the rule gives the game's line. Who leads and follows is only read
-// (TacticalFormationPathRules.Read), nothing of the formation is written. A change that draws no path anew (the option or a member
-// switched off, another set, the leader gone) is caught from Core's late frame: the cached elements look again every half second. The cache
-// holds the renderer it was made for and is dropped when that renderer is gone or another one stands in the element, and on every
-// load (ResetSummons), which first gives every living element the game's look back and destroys the dashed copies.
 internal static class TacticalFormationPathLook
 {
     private const float LookSeconds = 0.5f;
-    // No rule gives it: set while values are being written.
     private const TacticalFormationPathRules.Line Unknown = (TacticalFormationPathRules.Line)(-1);
 
     private sealed class Look
@@ -96,8 +86,6 @@ internal static class TacticalFormationPathLook
         Apply(look);
     }
 
-    // Every frame from Core's late frame (DelversCoreRuntime.LateFrame), at once back without a cached element: every element in sight
-    // looks again, at most every half second, each on its own, and the entries of elements that are gone leave the cache.
     internal static void LookAgain()
     {
         if (looks.Count == 0 || Time.unscaledTime - lookedAt < LookSeconds) return;
@@ -111,7 +99,6 @@ internal static class TacticalFormationPathLook
                 (gone ??= new List<IntPtr>()).Add(pair.Key);
                 continue;
             }
-            // Only a line in sight: a pooled element takes its look again at its next GetElement.
             if (!pair.Value.Renderer.gameObject.activeInHierarchy) continue;
             try { Apply(pair.Value); }
             catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_PATH_LOOK_AGAIN_FAILED stage=element: " + ex.Message); }
@@ -125,7 +112,6 @@ internal static class TacticalFormationPathLook
         if (line == look.Shown) return;
         var renderer = look.Renderer;
         Restore(look);
-        // Unknown until every value is written: a throw below leaves no rule matching, so the next look writes all again.
         look.Shown = Unknown;
         if (line == TacticalFormationPathRules.Line.Leader)
         {
@@ -148,14 +134,12 @@ internal static class TacticalFormationPathLook
                 renderer.textureMode = LineTextureMode.Tile;
             }
         }
-        // Set only once every value is written, so a throw leaves the next try open.
         look.Shown = line;
     }
 
     private static void Restore(Look look)
     {
         var renderer = look.Renderer;
-        // The material first: should a later setter throw, the renderer never keeps the dashed copy that Drop then destroys.
         renderer.sharedMaterial = look.Material;
         renderer.textureMode = look.Mode;
         renderer.widthMultiplier = look.Width;
@@ -163,7 +147,6 @@ internal static class TacticalFormationPathLook
         renderer.endColor = look.End;
     }
 
-    // The active set's middle and its followers there now, read once per frame and only read (TacticalFormationPathRules.Read).
     private static void ReadParty()
     {
         if (readFrame == Time.frameCount) return;
@@ -190,7 +173,6 @@ internal static class TacticalFormationPathLook
 
     private static Color Faint(Color c) => new(c.r, c.g, c.b, c.a * TacticalFormationPathRules.FollowerAlpha);
 
-    // A dash and a gap, repeated along the line (LineTextureMode.Tile).
     private static Texture2D Dash()
     {
         if (dash != null) return dash;

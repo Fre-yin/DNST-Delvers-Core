@@ -2,8 +2,6 @@ using System.Globalization;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Group AI: the base rules of GroupAiRules that had no check of their own (roles, cells on the grid, reserves, area flags,
-// the status line), pinned as they decide today.
 internal static class GroupAiRulesSection
 {
     internal static void Run()
@@ -23,7 +21,6 @@ internal static class GroupAiRulesSection
 
     static void RoleDetection()
     {
-        // A heal makes a healer, a shield skill a shield; otherwise the basic attack decides (ranged before magic before melee).
         Check(Role(new[] { "SKILL_DelversLifebloom" }) == GroupAiRole.Heal && Role(new[] { "SKILL_StrangeSeed" }) == GroupAiRole.Heal
                 && Role(new[] { "SKILL_HealingTouchAttack" }) == GroupAiRole.Heal,
             "role: each heal skill on the bar makes a healer");
@@ -32,10 +29,10 @@ internal static class GroupAiRulesSection
         Check(Role(new[] { "SKILL_Mend" }, ally: "SKILL_Mend") == GroupAiRole.Heal && Role(new[] { "SKILL_Mend" }) == GroupAiRole.Melee,
             "role: a skill the game marks as an ally skill makes a healer");
         Check(Role(new[] { "SKILL_ShieldUp" }) == GroupAiRole.Shield && Role(new[] { "SKILL_GuardiansTaunt" }) == GroupAiRole.Shield
-                && Role(new[] { "SKILL_IronClad" }) == GroupAiRole.Shield && Role(new[] { "SKILL_BraceStance" }) == GroupAiRole.Shield
+                && Role(new[] { "SKILL_IronClad" }) == GroupAiRole.Shield && Role(new[] { "SKILL_BraceStance" }) != GroupAiRole.Shield
+                && !GroupAiRules.ShieldSkills.Contains("SKILL_BraceStance")
                 && Role(new[] { "SKILL_ShieldHandling" }) == GroupAiRole.Shield && Role(new[] { "SKILL_GuardBarrier" }) == GroupAiRole.Shield,
-            "role: each shield skill on the bar makes a shield");
-        // Counter-case: a bar with a heal and a shield skill is a healer, in either order.
+            "role: each shield skill on the bar makes a shield, Brace Stance is none");
         Check(Role(new[] { "SKILL_ShieldUp", "SKILL_DelversLifebloom" }) == GroupAiRole.Heal
                 && Role(new[] { "SKILL_DelversLifebloom", "SKILL_ShieldUp" }) == GroupAiRole.Heal
                 && Role(new[] { "SKILL_ShieldUp", "SKILL_Mend" }, ally: "SKILL_Mend") == GroupAiRole.Heal,
@@ -48,9 +45,9 @@ internal static class GroupAiRulesSection
             "role: the basic attack decides without heal or shield: ranged, then magic, else melee");
         Check(Role(new string[] { null, "SKILL_ShieldUp", null }) == GroupAiRole.Shield && Role(new string[] { null, null }) == GroupAiRole.Melee,
             "role: empty bar slots are skipped");
-        Check(GroupAiRules.HealSkills.Count == 3 && GroupAiRules.ShieldSkills.Count == 6
+        Check(GroupAiRules.HealSkills.Count == 3 && GroupAiRules.ShieldSkills.Count == 5
                 && !GroupAiRules.HealSkills.Overlaps(GroupAiRules.ShieldSkills),
-            "role: three heal skills and six shield skills, none in both lists");
+            "role: three heal skills and five shield skills, none in both lists");
     }
 
     static void SkillNames()
@@ -65,7 +62,6 @@ internal static class GroupAiRulesSection
 
     static void CastCells()
     {
-        // The unit walks straight towards the target (diagonal first, as far as it helps) until the skill's range reaches it.
         Check(GroupAiRules.CastCell(0, 0, 10, 0, 3) == (7, 0) && GroupAiRules.CastCell(0, 0, -6, 0, 2) == (-4, 0)
                 && GroupAiRules.CastCell(0, 0, 0, 9, 4) == (0, 5),
             "cast cell: a straight line stops where the range reaches the target");
@@ -84,7 +80,6 @@ internal static class GroupAiRulesSection
 
     static void DodgeCells()
     {
-        // The nearest usable cell in rings of Chebyshev distance 1 to maxRing; a ring is scanned from the top row down, left to right.
         Check(!Dodge(5, 5, false, 0, 0, (cx, cy) => false, 3, out var nx, out var ny) && nx == 5 && ny == 5,
             "dodge cell: no usable cell gives false and leaves the unit's own cell");
         Check(Dodge(5, 5, false, 0, 0, (cx, cy) => true, 3, out var ax, out var ay) && ax == 4 && ay == 6,
@@ -105,7 +100,6 @@ internal static class GroupAiRulesSection
 
     static void DodgeCellsWithAnchor()
     {
-        // A melee unit with an anchor (its target) prefers a cell next to the anchor, even from a farther ring.
         Func<int, int, bool> twoCells = (cx, cy) => (cx, cy) == (2, 0) || (cx, cy) == (-1, 0);
         Check(Dodge(0, 0, true, 3, 0, twoCells, 3, out var nearX, out var nearY) && nearX == 2 && nearY == 0,
             "dodge cell: with an anchor a cell of ring 2 next to it beats a cell of ring 1 without");
@@ -119,7 +113,6 @@ internal static class GroupAiRulesSection
             "dodge cell: several cells next to the anchor in one ring, the first scanned wins");
         Check(Dodge(0, 0, true, 9, 9, (cx, cy) => (cx, cy) == (-1, 0) || (cx, cy) == (-2, 0), 3, out var ex, out var ey) && ex == -1 && ey == 0,
             "dodge cell: no cell next to the anchor, the nearest ring decides as without");
-        // Next to the anchor means Chebyshev distance 1; the anchor's own cell does not count.
         Check(Dodge(0, 0, true, 3, 0, (cx, cy) => (cx, cy) == (3, 0) || (cx, cy) == (-1, 0), 3, out var hx, out var hy) && hx == -1 && hy == 0,
             "dodge cell: the anchor's own cell is not next to the anchor");
     }
@@ -144,7 +137,6 @@ internal static class GroupAiRulesSection
 
     static void ReservesAndShares()
     {
-        // Energy must stay at or above reserve times maximum after the cost; a free skill is always possible.
         Check(GroupAiRules.HasReserve(8f, 20f, 3f, 0.25f) && !GroupAiRules.HasReserve(8f, 20f, 4f, 0.25f)
                 && GroupAiRules.HasReserve(0f, 20f, 0f, 0.25f) && GroupAiRules.HasReserve(0f, 20f, -1f, 0.25f) && !GroupAiRules.HasReserve(0f, 20f, 1f, 0f),
             "reserve: the cost leaves at least the reserve of the maximum, a skill without cost always passes");

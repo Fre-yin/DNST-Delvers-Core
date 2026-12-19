@@ -1,16 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-// The source rules of the offline tests: one table for Core, Frieren, Adapters and SelfTest, one reader that applies it to every
-// folder it finds, and the checks that keep table, reader and doc in step. Compiled into both test projects, so a public export
-// with only one of the packages still checks what it has.
-
 internal enum SourceRuleKind { Line, NativeList, NoticeKey }
 
-// One rule: what it looks for, in which folders, which files may break it, and the two snippets of its self-probe.
-// TrapNumber is the row of the trap list (0: no row in it), Stage the evidence stage of the trap's origin (S, A, D, M or E).
-// ExemptionKey is the name a "trap-ok" marker uses for this rule. AllowedHits is a ratchet for a rule that is not clean yet: that many
-// hits still stand, one more is a failure, and the number goes down with the change that removes a hit (0: no hit stands).
 internal sealed record SourceRule(string Id, string CheckName, SourceRuleKind Kind, string Pattern, string[] Folders, string[] AllowedFiles,
     int TrapNumber, char Stage, string ExemptionKey, string BadSnippet, string GoodSnippet, int AllowedHits = 0)
 {
@@ -25,12 +17,10 @@ internal static class SourceFolders
     internal const string SelfTest = "SelfTest";
     internal const string ProjectRules = "ProjectRules.cs";
 
-    // The four folders a canonical project must have; a public export has some of them.
     internal static readonly string[] Directories = { Core, Frieren, Adapters, SelfTest };
     internal static readonly string[] All = { Core, Frieren, Adapters, SelfTest, ProjectRules };
 }
 
-// The table. The test names are those of the earlier checks; a rule's name followed by the hits in brackets is the line a run prints.
 internal static class SourceRules
 {
     static readonly string[] Everywhere = SourceFolders.All;
@@ -39,10 +29,6 @@ internal static class SourceRules
 
     internal static readonly SourceRule[] All =
     {
-        // A native list of IL2CPP structs is filled through DelversNativeList.AddValue; Add and Insert only for element types known not
-        // to be structs (NativeListRule.NotStructs). The pattern is the call after the list's name; an assignment through the list's
-        // indexer passes the boxed object the same way and is a hit too (NativeListRule.Indexer). The self-test file that shows the
-        // wrapper's own Add on a struct list is the one file allowed to call it.
         new("native-list", "native lists of IL2CPP structs are filled through DelversNativeList.AddValue, never List.Add, Insert or the indexer",
             SourceRuleKind.NativeList, "(?:Add|Insert)", Everywhere, new[] { "NativeListChecks.cs" }, 1, 'M', "native list",
             "using ItemList = Il2CppSystem.Collections.Generic.List<Il2CppSystem.ValueTuple<string, int>>;\n"
@@ -67,50 +53,31 @@ internal static class SourceRules
         new("stripped-unity", "trap: no Unity method the game's build has stripped, ColorUtility.ToHtmlStringRGBA is missing",
             SourceRuleKind.Line, @"\bColorUtility\s*\.\s*ToHtmlStringRGBA\s*\(", Everywhere, NoFiles, 7, 'M', "stripped method",
             "var text = ColorUtility.ToHtmlStringRGBA(tint);\n", "var text = ColourText(red, green, blue, alpha);\n"),
-        // Frieren's form: every identifier __<number> counts, whatever the method is called, because probes are also bound by hand.
         new("index-binding", "every Core Harmony patch binds game arguments by name",
             SourceRuleKind.Line, @"\b__\d+\b", Everywhere, NoFiles, 8, 'M', "index argument",
             "private static void Postfix(Unit __instance, int __0) { }\n",
             "private static void Postfix(Unit __instance, int amount, ref int __result) { }\n"),
-        // A lambda of these kinds needs System.Runtime.CompilerServices.NullableAttribute, which the IL2CPP reference set lacks: the game
-        // build stops with CS0656, the offline build against net6 does not notice. Write a loop (yield) instead. Other lambdas, also
-        // over tuples or lists of tuples, build fine. Only Core is covered because only there it is shown.
         new("nullable-lambda", "trap: no lambda that needs NullableAttribute (SelectMany, ToDictionary, a MatchEvaluator), the IL2CPP references lack it",
             SourceRuleKind.Line, @"\.\s*(SelectMany|ToDictionary)\s*\([^;]*=>|\bRegex\s*\.\s*Replace\s*\([^;]*=>|\bnew\s+MatchEvaluator\b",
             CoreOnly, NoFiles, 9, 'S', "nullable lambda",
             "var byKey = items.ToDictionary(item => item.Key);\n", "var any = items.Any(item => item != null);\n"),
-        // Core puts every attribute patch on at mod start, before the game's boot has loaded SystemVar and the tables; resolving the
-        // target runs the type's initializer then, and it fails for the whole session. The pattern names the game types whose
-        // initializer reads that data; such a patch is put on by hand (LatePatchGate).
         new("early-type-init", "trap: no attribute patch on a game type whose type initializer reads SystemVar or a table, put it on by hand later",
             SourceRuleKind.Line, @"\[\s*HarmonyPatch\s*\(\s*typeof\s*\(\s*(?:[\w.]+\.)?DamageSimulator\s*\)", Everywhere, NoFiles, 10, 'M', "early type init",
             "[HarmonyPatch(typeof(DamageSimulator), nameof(DamageSimulator.CalculateResult))]\n",
             "new Harmony(owner).Patch(original, prefix: new HarmonyMethod(prefix));\n"),
-        // A string list of a unit row is never empty: the game writes "NULL" for none and its spawn reads DefaultTraits[0] without a
-        // length check. Every such list of a row goes through CoreUnitRules.RowValues, which puts "NULL" in for an empty one.
         new("empty-row-list", "trap: a unit row's string list goes through RowValues, the game's spawn reads its first entry",
             SourceRuleKind.Line, @"\.\s*(DefaultTraits|DefaultSkills|OnDeathItemsAndDrops|FirstKillItemsAndDrops)\s*=\s*new\s+Il2CppStringArray\s*\((?!\s*(CoreUnitRules\s*\.\s*)?RowValues\s*\()",
             Everywhere, NoFiles, 11, 'A', "empty row list",
             "row.DefaultTraits = new Il2CppStringArray(traits);\n", "row.DefaultTraits = new Il2CppStringArray(CoreUnitRules.RowValues(traits));\n"),
-        // The hold margin of an enemy area's zone (0.3 s past the last query) is GroupAiAreaRules.HoldMargin, added by HoldUntil as
-        // (start + last) + margin. Another spelling can differ in the last bit of the float, and the zone's until= in the log lines moves.
-        // The pattern: a sum with the literal 0.3f, or a Hold... name set to it, anywhere but in that file.
         new("hold-margin", "the hold margin of an area's zone is written only in GroupAiAreaRules, everyone else calls HoldUntil",
             SourceRuleKind.Line, @"\+\s*0\.3f\b|\bHold\w*\s*=\s*0\.3f\b", CoreOnly, new[] { "GroupAiAreaRules.cs" }, 0, '-', "hold margin",
             "var until = startedAt + last + 0.3f;\n", "var until = GroupAiAreaRules.HoldUntil(startedAt, last);\n"),
-        // The rules below have no row in the trap list.
-        // A probe is switched by its diagnostics group (CoreProbeRules, off by default), not by a compile-time constant that stays true in
-        // a release. The rule is clean (no allowed hits): every probe sits behind its group, and a new constant of this kind is a failure.
         new("diagnostic-switch", "no const bool ...Diagnostic in Core, a probe is switched by its diagnostics group",
             SourceRuleKind.Line, @"\bconst\s+bool\s+\w*Diagnostic\b", CoreOnly, NoFiles, 0, '-', "diagnostic switch",
             "internal const bool Diagnostic = true;\n", "internal static bool Active => CoreProbes.Commands;\n", 0),
         new("inventory-reader", "no Core code builds its own equipment or inventory reader",
             SourceRuleKind.Line, @"\bnew\s+(Equipment|Inventory)Reader\b|\bAddEvents\s*\(", Everywhere, NoFiles, 0, '-', "inventory reader",
             "var reader = new InventoryReader(component);\n", "var count = inventory.Count;\n"),
-        // A key Core shows through the game's common notice is one of Core's registered text rows (the probe registers Known.Key).
-        // Chance that changes the game comes from CoreRandom (one stream per function, the multiplayer bridge or the seed): a
-        // System.Random of its own, or the game's UnityEngine.Random driven from a mod, rolls other numbers on every player
-        // (Amfi's multiplayer docs). A seeded draw the game makes itself, kept on purpose, carries a trap-ok marker.
         new("own-random", "trap: chance only through CoreRandom, no System.Random and no UnityEngine.Random of a mod",
             SourceRuleKind.Line, @"\bnew\s+(System\s*\.\s*)?Random\s*\(|\b(System\s*\.\s*)?Random\s+\w+\s*=|UnityEngine\s*\.\s*Random\s*\.\s*(Range|value|InitState|state|insideUnitCircle|insideUnitSphere|onUnitSphere|rotation)\b",
             new[] { SourceFolders.Core, SourceFolders.Frieren }, NoFiles, 12, 'E', "own random",
@@ -124,16 +91,13 @@ internal static class SourceRules
     internal static SourceRule ById(string id) => All.Single(rule => rule.Id == id);
 }
 
-// A hit of a rule: the lines it spans (a call may break across lines) and a detail for the report.
 internal sealed record SourceHit(SourceFile File, int FirstLine, int LastLine, string Detail)
 {
     internal string Label => File.RelativePath + ":" + FirstLine + (Detail.Length > 0 ? " " + Detail : "");
 }
 
-// What a rule may need besides the file it reads.
 internal sealed record SourceContext(string RegisteredNoticeRows);
 
-// A source file with its text in three forms of the same length: raw, without comments, and without comments and strings.
 internal sealed class SourceFile
 {
     internal SourceFile(string folder, string relativePath, string text)
@@ -156,7 +120,6 @@ internal sealed class SourceFile
     internal string[] RawLines { get; }
     internal string WithStrings { get; }
     internal string Code { get; }
-    // using X = ...; of the file, and after loading also the global ones of the whole tree.
     internal Dictionary<string, string> Aliases { get; set; }
 
     internal int LineOf(int index)
@@ -168,15 +131,12 @@ internal sealed class SourceFile
     }
 }
 
-// Comments and strings out of C# source, aliases out of the using lines.
 internal static class SourceText
 {
     static readonly Regex AliasLine = new(@"(?m)^[ \t]*(?<global>global[ \t]+)?using[ \t]+(?<name>\w+)[ \t]*=[ \t]*(?<target>[^;]+);");
 
     internal static string WithoutComments(string source) => Strip(source.Replace("\r\n", "\n"), blankStrings: false);
 
-    // Comments become blanks, and with blankStrings the content of strings and chars too; line breaks and the length stay, so an index
-    // and a line number mean the same in every form. The code in the holes of an interpolated string stays.
     internal static string Strip(string text, bool blankStrings)
     {
         var chars = text.ToCharArray();
@@ -249,7 +209,6 @@ internal static class SourceText
 
     static void LexChar(char[] c, ref int i, bool blank)
     {
-        // One character or an escape such as '\'' or '\u0041'; anything longer is not a char literal.
         var end = i + (i + 1 < c.Length && c[i + 1] == '\\' ? 3 : 2);
         while (end < c.Length && c[end] != '\'' && c[end] != '\n' && end - i < 12) end++;
         if (end >= c.Length || c[end] != '\'') { i++; return; }
@@ -269,8 +228,6 @@ internal static class SourceText
     }
 }
 
-// The marker "// trap-ok: <reason>" or "// trap-ok: <trap or check name>: <reason>" on a line takes the line out of a rule, but only
-// with a reason of its own words. The reason names no reference document, no unpublished work and no private path.
 internal static class TrapOk
 {
     const int MinReasonWords = 3;
@@ -282,21 +239,18 @@ internal static class TrapOk
         new(@"\bL-\d+\b"), new(@"[A-Za-z]:[\\/]"), new(@"(?i)\b\d{2}-[\w-]+\.md\b"), new(@"(?i)\bINDEX\.md\b"),
     };
 
-    // The text after "trap-ok:" of a line, or null when it has no marker.
     internal static string TextOf(string line)
     {
         var match = Marker.Match(line);
         return match.Success ? match.Groups["text"].Value.Trim() : null;
     }
 
-    // Splits the text into the trap or check name it starts with (null in the plain form) and the reason.
     internal static (string Key, string Reason) Split(string text)
     {
         var keyed = Keyed.Match(text);
         return keyed.Success && IsKnownKey(keyed.Groups["key"].Value) ? (keyed.Groups["key"].Value.Trim(), keyed.Groups["reason"].Value) : (null, text);
     }
 
-    // Null when the marker is well formed, else what is wrong with it.
     internal static string Problem(string text)
     {
         if (Regex.Matches(Split(text).Reason, @"[\p{L}\p{N}]+").Count < MinReasonWords) return "gives no reason of its own words";
@@ -325,13 +279,8 @@ internal static class TrapOk
     static bool IsKnownKey(string key) => Regex.IsMatch(key.Trim(), @"^Falle \d+$") || SourceRules.All.Any(rule => KeyMatches(key.Trim(), rule));
 }
 
-// A native list: a declaration of Il2CppSystem.Collections.Generic.List<T>, also through a using alias, and what it is filled with.
 internal static class NativeListRule
 {
-    // Element types that are not IL2CPP structs: Add and Insert copy them correctly. A new element type has to be sorted in here.
-    // Vector2Int is two ints, a plain struct without a reference field; the self-test file fills a native list of it and reads it back.
-    // The last line holds the reference types Frieren fills lists with: string and Sprite are classes and IExecutionData is an interface.
-    // KeyInputType is an enum, an int in the interop (ShiftTwin fills the item slots of a key with it).
     static readonly HashSet<string> NotStructs = new(StringComparer.Ordinal)
     {
         "Il2CppSystem.Object", "IEntity", "Vector2", "Vector2Int", "int", "IApplyData", "ItemTableData", "UnitTableData", "RecipeTableData",
@@ -339,9 +288,6 @@ internal static class NativeListRule
         "string", "Sprite", "IExecutionData"
     };
 
-    // An assignment through the indexer, list[i] = value: Il2CppInterop's setter passes the boxed object like Add, and the list holds
-    // garbage (the game's own FormationOrder written back froze the game in the next tick). A read, list[i].X or
-    // a comparison list[i] == x, is no hit.
     internal const string Indexer = @"\[[^\]\n]*\]\s*=(?![=>])";
 
     const string ListHead = @"(?:global::)?Il2CppSystem\s*\.\s*Collections\s*\.\s*Generic\s*\.\s*List\s*<";
@@ -350,8 +296,6 @@ internal static class NativeListRule
     static readonly Regex AfterType = new(@"\G\s+(?<name>\w+)\s*(?<end>[,)=;{])");
     static readonly Regex Assigned = new(@"\b(?<name>\w+)\s*(?:\?\?)?=\s*new\s+(?<type>(?:global::)?[\w.]+)(?<open>\s*<)?");
 
-    // A declared list: its name, element type, the place it is declared, a method parameter or not, and whether it is a member
-    // set in an object initializer.
     sealed record Declaration(string Name, string Element, int At, bool Parameter, bool Initializer);
 
     internal static IEnumerable<SourceHit> Find(SourceRule rule, SourceFile file)
@@ -385,7 +329,6 @@ internal static class NativeListRule
         foreach (var declaration in TypedByAlias(file, nativeAliases)) yield return declaration;
     }
 
-    // name = new List<T>(...), name ??= new Alias(...), also as a member in an object initializer (Tiles = new List<T>()).
     static IEnumerable<Declaration> Assignments(SourceFile file, Dictionary<string, string> nativeAliases)
     {
         var code = file.Code;
@@ -404,7 +347,6 @@ internal static class NativeListRule
         }
     }
 
-    // Il2CppSystem.Collections.Generic.List<T> name followed by one of , ) = ; {
     static IEnumerable<Declaration> TypedByName(SourceFile file)
     {
         foreach (Match head in Head.Matches(file.Code))
@@ -415,7 +357,6 @@ internal static class NativeListRule
         }
     }
 
-    // Alias name followed by the same.
     static IEnumerable<Declaration> TypedByAlias(SourceFile file, Dictionary<string, string> nativeAliases)
     {
         foreach (var alias in nativeAliases)
@@ -426,7 +367,6 @@ internal static class NativeListRule
     static Declaration Typed(Match match, string element, int at)
         => new(match.Groups["name"].Value, element, at, ",)".Contains(match.Groups["end"].Value[0]), false);
 
-    // The text between the angle brackets that open at index open; after is the index behind the closing one.
     static string Arguments(string text, int open, out int after)
     {
         var depth = 0;
@@ -443,7 +383,6 @@ internal static class NativeListRule
         return "";
     }
 
-    // After new List<T>(...) comes , or } when the list is a member of an object initializer, else ; or something else.
     static bool IsInitializerMember(string code, int index)
     {
         var at = SkipSpace(code, index);
@@ -469,8 +408,6 @@ internal static class NativeListRule
         return text.Length - 1;
     }
 
-    // From the declaration to the end of the block it is declared in; a parameter to the end of its method; a member of an object
-    // initializer to the end of the block around the statement.
     static (int Start, int End) ScopeOf(string code, Declaration declaration)
     {
         if (!declaration.Initializer) return (declaration.At, ScopeEnd(code, declaration.At, declaration.Parameter));
@@ -496,7 +433,6 @@ internal static class NativeListRule
         return code.Length;
     }
 
-    // The index of the opening brace that encloses index, skipping the innermost skip ones; -1 when there is none.
     static int EnclosingBrace(string code, int index, int skip)
     {
         var depth = 0;
@@ -513,10 +449,8 @@ internal static class NativeListRule
     }
 }
 
-// The reader: applies a rule to a file.
 internal static class SourceRuleReader
 {
-    // Every hit of the rule in the file, exempted or not.
     internal static IEnumerable<SourceHit> Find(SourceRule rule, SourceFile file, SourceContext context)
         => rule.Kind switch
         {
@@ -525,7 +459,6 @@ internal static class SourceRuleReader
             _ => LineHits(rule, file),
         };
 
-    // The hits the files leave after the markers took their lines out.
     internal static List<SourceHit> Violations(SourceRule rule, IEnumerable<SourceFile> files, SourceContext context)
     {
         var violations = new List<SourceHit>();
@@ -535,21 +468,18 @@ internal static class SourceRuleReader
         return violations;
     }
 
-    // Hits of a rule in a snippet of source, markers taken into account.
     internal static int HitCount(string ruleId, string source)
     {
         var rule = SourceRules.ById(ruleId);
         return Violations(rule, new[] { new SourceFile(rule.Folders[0], "Probe.cs", source) }, ProbeContext).Count;
     }
 
-    // The lines a rule hits in a snippet.
     internal static List<int> HitLines(string ruleId, string source)
     {
         var rule = SourceRules.ById(ruleId);
         return Violations(rule, new[] { new SourceFile(rule.Folders[0], "Probe.cs", source) }, ProbeContext).Select(hit => hit.FirstLine).ToList();
     }
 
-    // Each identifier __<number> of the source, the arguments a Harmony patch binds by position.
     internal static List<string> IndexBoundArguments(string source)
     {
         var rule = SourceRules.ById("index-binding");
@@ -573,7 +503,6 @@ internal static class SourceRuleReader
     }
 }
 
-// The source folders of the project the tests run in, read once.
 internal sealed class SourceTree
 {
     static readonly Lazy<SourceTree> current = new(Load);
@@ -590,9 +519,7 @@ internal sealed class SourceTree
 
     internal static SourceTree Current => current.Value;
 
-    // The directory with the source folders, or null when none is found above the test program.
     internal string Root { get; }
-    // The canonical project has Delvers.Canonical.props; a public export does not.
     internal bool Canonical => Root != null && File.Exists(Path.Combine(Root, "Delvers.Canonical.props"));
     internal SourceContext Context { get; }
 
@@ -602,11 +529,8 @@ internal sealed class SourceTree
 
     internal int Count(IEnumerable<string> folders) => folders.Sum(folder => Files(folder).Count);
 
-    // The registered text rows of Core, which a notice key has to be one of.
     string NoticeRows() => Files(SourceFolders.Core).FirstOrDefault(file => file.Name == "CoreTextRows.cs")?.WithStrings ?? "";
 
-    // The root is the first directory above the test program that holds a project of one of the packages, so a public export with
-    // only Core, or only Frieren, finds it as well.
     static string FindRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
@@ -641,7 +565,6 @@ internal sealed class SourceTree
             .ToList();
     }
 
-    // A global using alias holds for every file, so a file that uses it without declaring it still resolves it.
     static void ShareGlobalAliases(List<SourceFile> all)
     {
         var global = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -657,7 +580,6 @@ internal sealed class SourceTree
     }
 }
 
-// The checks around the table, run by Core's and by Frieren's tests in the same form. check(condition, name) is the test's own Check.
 internal static class SourceRuleChecks
 {
     internal static void Run(Action<bool, string> check, Func<SourceRule, bool> extra = null, IReadOnlyDictionary<string, string> names = null)
@@ -687,7 +609,6 @@ internal static class SourceRuleChecks
             "source rule table: every rule has its own id, folders and snippets, every trap number once, an evidence stage S, A, D, M or E");
     }
 
-    // The canonical project has all four folders; an export has some, and each one it lacks is named as skipped, never a failure.
     static void FoldersAreFound(Action<bool, string> check, SourceTree tree)
     {
         var counts = SourceFolders.All.Select(folder => (Folder: folder, Count: tree.Files(folder).Count)).ToList();
@@ -706,11 +627,8 @@ internal static class SourceRuleChecks
         check(Within(rule, hits.Count) && (extra?.Invoke(rule) ?? true), name + " (" + HitsText(rule, hits) + ")");
     }
 
-    // A rule holds with as many hits as it allows; a rule without allowed hits holds with none.
     internal static bool Within(SourceRule rule, int hits) => hits <= rule.AllowedHits;
 
-    // The hits as a run prints them: every one by place; for a rule with allowed hits the count against the allowed number, and the
-    // places only when there are too many.
     internal static string HitsText(SourceRule rule, List<SourceHit> hits)
     {
         var places = string.Join(", ", hits.Select(hit => hit.Label));
@@ -718,7 +636,6 @@ internal static class SourceRuleChecks
         return hits.Count + " of " + rule.AllowedHits + " allowed" + (Within(rule, hits.Count) ? "" : ": " + places);
     }
 
-    // The bad snippet is found, the good one is not; a rule that finds nothing in its bad snippet guards nothing.
     static bool Probe(SourceRule rule)
     {
         var bad = new SourceFile(rule.Folders[0], "Probe.cs", rule.BadSnippet);
@@ -739,21 +656,18 @@ internal static class SourceRuleChecks
 
     static bool MarkerNeedsReason()
     {
-        // The marker texts are put together at run time, so that no line of this file is itself a marker with a forbidden word.
         return MarkedHits(" entity object: the caller checks the activation first") == 0
             && MarkedHits(" the caller checks the activation first") == 0
             && MarkedHits("") == 1
             && MarkedHits(" entity object:") == 1
             && MarkedHits(" entity object: fine") == 1
             && MarkedHits(" IsHostile: the caller checks the activation first") == 1
-            && MarkedHits(" entity object: see 01-" + "combat.md for the reason") == 1
+            && MarkedHits(" entity object: see 01-" + "notes.md for the reason") == 1
             && MarkedHits(" entity object: read from C" + ":/notes about it") == 1;
     }
 
-    // The hits of an entity object call whose line ends in a trap marker with the given text.
     static int MarkedHits(string markerText) => SourceRuleReader.HitCount("entity-object", "a.GetEntityObject(1); // trap" + "-ok:" + markerText);
 
-    // Also a marker on a line no rule hits has to be well formed, else it would silently excuse the next change to that line.
     static void MarkersAreWellFormed(Action<bool, string> check, SourceTree tree)
     {
         var problems = new List<string>();
@@ -764,14 +678,13 @@ internal static class SourceRuleChecks
         check(problems.Count == 0, "every trap-ok marker gives a reason of its own words, naming no reference document, no unpublished work and no private path (" + string.Join(", ", problems) + ")");
     }
 
-    // Each row of the trap list in FALLEN-CORE.md has a rule with its number, stage and test name, and each rule with a number has its row.
     static void TrapListMatchesTable(Action<bool, string> check, SourceTree tree)
     {
-        const string name = "every trap of FALLEN-CORE.md has its source rule with the same number, stage and test name, and every numbered rule its row";
-        var path = tree.Root == null ? null : Path.Combine(tree.Root, "FALLEN-CORE.md");
+        const string name = "every row of the trap list has its source rule with the same number, stage and test name, and every numbered rule its row";
+        var path = tree.Root == null ? null : Directory.EnumerateFiles(tree.Root, "*-CORE.md").FirstOrDefault();
         if (path == null || !File.Exists(path))
         {
-            check(true, name + " (übersprungen: FALLEN-CORE.md fehlt)");
+            check(true, name + " (übersprungen: keine Liste vorhanden)");
             return;
         }
         var rows = Regex.Matches(File.ReadAllText(path),

@@ -21,14 +21,6 @@ using SprayerFxCall = Il2CppRefactor.FX.AffecterFX_MucusSprayer._OnVFX_d__1;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Third attempt (probes 9078c30 to the context probe, self-test): the game binds the seed's area and the
-// sprayer's spray to a placeholder entity (key NULL; FXCallExecutionData.User and its context's user, SetVFXOwner's owner) and
-// leaves them under VFXPoolRoot, so neither the owner nor the hierarchy says whose they are. The exact link is the passive of
-// each building (Owner = the building): its routine yields the FXCallExecutionData (Passive_StrangeSeedHeal.<HealRoutine>,
-// Passive_MucusSprayerAttack.<AttackRoutine>, Execution.FXCall), the game hands that very object to the FX coroutine
-// (AffecterFX_StrangeSeedAura.<OnFXCall>.data, AffecterFX_MucusSprayer.OnVFX(data)), and the coroutine's CreateVFX step names the
-// effect's Guid. Execution object -> building -> effect Guid; the effect is tinted when the game creates it (BanditTint.OnVfx),
-// only for a confirmed bandit building. No position. CORE_SEED_TINT_SOURCE once per effect kind and building, capped.
 internal static class BanditTintSource
 {
     private const int Cap = 256;
@@ -43,7 +35,6 @@ internal static class BanditTintSource
         effects.Clear();
     }
 
-    // A building's passive routine yielded an FX call: remember whose it is.
     internal static void OnYield(IExecutionData current, IEntity owner)
     {
         if (current == null || owner == null || current.TryCast<FXCallExecutionData>() == null) return;
@@ -51,14 +42,12 @@ internal static class BanditTintSource
         executions[current.Pointer] = owner.Guid.ToString();
     }
 
-    // The seed's area coroutine reached its CreateVFX step (state 1) with the effect's Guid.
     internal static void OnAreaStep(IExecutionData data, Il2CppSystem.Guid fx)
     {
         if (data == null || !executions.TryGetValue(data.Pointer, out var building)) return;
         Remember(fx.ToString(), building);
     }
 
-    // The sprayer's spray: the call carries the execution, the coroutine it returns the effect's Guid.
     internal static void OnSprayCall(IExecutionData data, Il2CppSystem.Object coroutine)
     {
         if (data == null || coroutine == null || !executions.TryGetValue(data.Pointer, out var building)) return;
@@ -79,7 +68,6 @@ internal static class BanditTintSource
         effects[fx] = building;
     }
 
-    // The building an effect belongs to, taken once (BanditTint.OnVfx), or null.
     internal static string Take(string fx)
     {
         if (fx == null || !effects.TryGetValue(fx, out var building)) return null;

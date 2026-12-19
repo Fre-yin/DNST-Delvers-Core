@@ -7,19 +7,6 @@ using Volume = UnityEngine.Rendering.Volume;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Draws Apocalypse's slow motion (rules: ApocalypseSlowRules; sketch B with the
-// rim of B2) on the game's clock panel (SubUI_CampaignClockUI) and through a copy of the game's vignette.
-// - Only while the no-pause rule applies (ApocalypseTime.Applies) and apocalypse.slow.bar is on;
-//   otherwise nothing is built, and what was built is hidden.
-// - Built from the panel's own parts: the bar is two flat rects in the HUD's colours under the speed
-//   buttons, the glow is the game's selected button sprite, the rim a copy of the game's vignette volume
-//   with a copy of its profile. Nothing native is moved, scaled or replaced; sprites and colours it
-//   touches are given back.
-// - Its routine runs in real time while something moves and ends once all is calm, so a full charge
-//   costs nothing per frame. The bar and rim settings are read once per campaign; the no pause rule is read at every step
-//   (ApocalypseTime.Applies through ApocalypseRules.NoPause), so its menu switch works at once.
-// - The game's SetSpeedChangeOnUI plays a click: Core never calls it and keeps the sprites itself.
-// ApocalypseSlowProbe shows where the parts sit (SlowUiProbeForTest).
 internal static class ApocalypseSlowDisplay
 {
     private const string BarName = "DelversCore_SlowBar";
@@ -83,8 +70,6 @@ internal static class ApocalypseSlowDisplay
         errors = 0;
     }
 
-    // A campaign was loaded or created (ApocalypseTime.ResetCampaign): calm state, the game's looks
-    // back, the settings read anew.
     internal static void ResetCampaign()
     {
         try
@@ -128,14 +113,12 @@ internal static class ApocalypseSlowDisplay
         SetGlow(true, run);
     }
 
-    // The player pressed with too little charge (ApocalypseTime).
     internal static void Denied()
     {
         sinceDenied = 0f;
         Wake();
     }
 
-    // Slow motion started or ended, or the charge changed outside the routine (ApocalypseTime).
     internal static void Wake()
     {
         if (routineRunning || !Showing) return;
@@ -148,8 +131,6 @@ internal static class ApocalypseSlowDisplay
         }
     }
 
-    // Draws the current state once and starts the routine if anything moves; hides all when the rule
-    // or the setting is off.
     private static void Refresh()
     {
         if (!Showing)
@@ -194,7 +175,6 @@ internal static class ApocalypseSlowDisplay
         }
     }
 
-    // Advances the clocks by seconds of real time and draws bar, glow, tint and rim.
     private static void Draw(float seconds)
     {
         var slow = ApocalypseTime.Slow;
@@ -215,8 +195,6 @@ internal static class ApocalypseSlowDisplay
         SetRim(fade, run);
     }
 
-    // ---- the bar ----
-
     private static void DrawBar(float share)
     {
         if (!EnsureBar()) return;
@@ -232,7 +210,6 @@ internal static class ApocalypseSlowDisplay
         backImage.color = ColourOf(backColour, 1f);
         fill.anchorMax = new Vector2(share, 1f);
         fill.offsetMax = Vector2.zero;
-        // The light band, cut to the filled part.
         var filled = bar.rect.width * share / unitsPerRef;
         var showShimmer = false;
         if (mode == ApocalypseSlowRules.Mode.Running && filled > 0f)
@@ -255,9 +232,6 @@ internal static class ApocalypseSlowDisplay
         if (!bar.gameObject.activeSelf) bar.gameObject.SetActive(true);
     }
 
-    // The bar under the speed buttons: a child of their own panel (Panel_Speed, no layout group), stretched
-    // over its width, BarGap reference pixels below it and BarHeight high. Positions
-    // read at Initialize came before the clock's layout, and the bar sat under the date.
     private static bool EnsureBar()
     {
         if (bar != null) return true;
@@ -312,7 +286,6 @@ internal static class ApocalypseSlowDisplay
         return image;
     }
 
-    // White with the band's strength as alpha, across its full width.
     private static Texture2D ShimmerTexture()
     {
         if (shimmerTexture != null) return shimmerTexture;
@@ -332,10 +305,6 @@ internal static class ApocalypseSlowDisplay
         return shimmerTexture;
     }
 
-    // ---- the pause button ----
-
-    // While slow motion runs the pause button looks selected and glows in the beat, framed in gold, and
-    // the speed buttons look unselected. Afterwards the game's sprites come back.
     private static void SetGlow(bool on, float t)
     {
         var pause = clock != null ? clock._pauseButtonImage : null;
@@ -383,15 +352,11 @@ internal static class ApocalypseSlowDisplay
         }
     }
 
-    // Pause, normal, fast, very fast.
     private static Image[] SpeedImages()
         => clock == null
             ? new Image[4]
             : new[] { clock._pauseButtonImage, clock._normalSpeedButtonImage, clock._fastSpeedButtonImage, clock._veryFastSpeedButtonImage };
 
-    // The glow: the selected sprite once more over the button, white and see-through, below the button's
-    // own children. The frame: four 1 px edges with one free pixel to the button, except below (the free
-    // row there is the bar's gap).
     private static void EnsureGlow(Image pause)
     {
         if (glow == null)
@@ -412,7 +377,6 @@ internal static class ApocalypseSlowDisplay
         }
         if (frameEdges[0] != null) return;
         var u = UnitsPerRef(pause.transform);
-        // (anchorMin, anchorMax, offsetMin, offsetMax), offsets in reference pixels: top, bottom, left, right.
         var edges = new (Vector2 AnchorMin, Vector2 AnchorMax, Vector2 OffsetMin, Vector2 OffsetMax)[]
         {
             (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(-2f, 1f), new Vector2(2f, 2f)),
@@ -431,8 +395,6 @@ internal static class ApocalypseSlowDisplay
             frameEdges[i] = image;
         }
     }
-
-    // ---- clock icon and time ----
 
     private static void Tint(float amount)
     {
@@ -457,8 +419,6 @@ internal static class ApocalypseSlowDisplay
         if (icon != null) icon.color = iconColour * Color.Lerp(Color.white, tan, amount);
     }
 
-    // ---- the rim ----
-
     private static void SetRim(float amount, float t)
     {
         var weight = ApocalypseSlowRules.RimWeight(amount, t);
@@ -479,7 +439,7 @@ internal static class ApocalypseSlowDisplay
 
     // A copy of the game's vignette object with a copy of its profile (the game's own stay as they are):
     // the vignette in the rim's colour and strength, its priority the first game vignette's plus 1. That
-    // equals the game's second vignette (2.0), so which one wins while both are on is open (the author's check).
+    // equals the game's second vignette (2.0), so while both are on the order between them is not set here.
     private static Volume CreateRim()
     {
         try
@@ -509,8 +469,6 @@ internal static class ApocalypseSlowDisplay
             var own = copy.GetComponent<Volume>();
             var profile = UnityEngine.Object.Instantiate(native.sharedProfile);
             profile.name = ApocalypseSlowProbe.RimName;
-            // Instantiate copies the profile, not its components: without copies of its own the rim's colour and
-            // strength went into the game's vignette (09A8AB/0.88 became E8C27A/0.42).
             var components = profile.components;
             for (var i = 0; components != null && i < components.Count; i++)
                 if (components[i] != null) components[i] = UnityEngine.Object.Instantiate(components[i]);
@@ -542,8 +500,6 @@ internal static class ApocalypseSlowDisplay
         }
     }
 
-    // ---- helpers ----
-
     private static void Hide()
     {
         SetGlow(false, 0f);
@@ -552,7 +508,6 @@ internal static class ApocalypseSlowDisplay
         if (bar != null && bar.gameObject.activeSelf) bar.gameObject.SetActive(false);
     }
 
-    // References into a HUD that is gone or replaced.
     private static void Forget()
     {
         bar = fill = shimmerRect = null;
@@ -567,7 +522,6 @@ internal static class ApocalypseSlowDisplay
 
     private static Color ColourOf(ApocalypseSlowRules.Rgb rgb, float alpha) => new(rgb.R, rgb.G, rgb.B, alpha);
 
-    // Local units of t per reference pixel of the root canvas.
     private static float UnitsPerRef(Transform t)
     {
         var canvas = clock != null ? clock.GetComponentInParent<Canvas>() : null;

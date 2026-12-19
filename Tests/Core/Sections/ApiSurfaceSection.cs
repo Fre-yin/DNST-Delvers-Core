@@ -2,14 +2,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using static TestKit;
 
-// The public surface of Core as a list (Tests/Core/PublicApi.txt): every public type and every public member of a public
-// type, with parameter types, return type and the modifiers a pack can see. A pack binds to these by name or by signature,
-// so a member that appears, disappears or changes shape shows up here and the list changes in the same commit. The list
-// records what is public now; it does not say what stays.
 internal static class ApiSurfaceSection
 {
     const string ListFile = "PublicApi.txt";
-    // A member the toolkit binds by name; the reader must find it in Core's real sources.
     const string KnownMember = "DelversCoreRuntime.CoreOption(string) : bool | static";
 
     internal static void Run()
@@ -19,8 +14,6 @@ internal static class ApiSurfaceSection
         SurfaceMatchesTheList();
     }
 
-    // A probe source with every shape the reader handles, and text that only looks public (comments, strings, internal
-    // types and members): the reader gives exactly the expected lines.
     static void ReaderFindsWhatItShould()
     {
         var problems = new List<string>();
@@ -34,7 +27,6 @@ internal static class ApiSurfaceSection
         Detail("the reader reported a problem", problems);
     }
 
-    // A public form the reader does not know is reported, never skipped.
     static void ReaderReportsWhatItCannotRead()
     {
         var problems = new List<string>();
@@ -68,8 +60,6 @@ internal static class ApiSurfaceSection
         HeaderFollowsTheList(listPath, core, listed);
     }
 
-    // The header line names the API version and the checksum of the lines. A list that changes without its header, or an
-    // ApiVersion that changes without it, fails here: the version goes up with every change of the public surface.
     static void HeaderFollowsTheList(string listPath, string core, List<string> listed)
     {
         var header = File.ReadAllLines(listPath).Select(line => Regex.Match(line, HeaderPattern)).FirstOrDefault(match => match.Success);
@@ -86,21 +76,17 @@ internal static class ApiSurfaceSection
     const string HeaderPattern = @"^# Core API (\d+\.\d+\.\d+), checksum ([0-9A-F]{8})\b";
     const string ApiVersionPattern = @"public static readonly string ApiVersion = ""(\d+\.\d+\.\d+)"";";
 
-    // SHA256 over the lines joined by line feeds, the first 8 hex digits in capitals; line ends of the file do not count.
     internal static string Checksum(IEnumerable<string> lines)
         => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", lines))), 0, 4);
 
-    // What a failed check names, one line each under the FAIL line (nothing is printed when there is nothing to name).
     static void Detail(string what, IEnumerable<string> lines)
     {
         foreach (var line in lines) Console.WriteLine("  " + what + ": " + line);
     }
 
-    // The lines of the list; a line starting with # is a comment.
     static List<string> ReadList(string path) => File.ReadAllLines(path)
         .Where(line => line.Trim().Length > 0 && !line.StartsWith("#", StringComparison.Ordinal)).ToList();
 
-    // Every public line of every source file in Core, sorted. A type split over several files gives its type line once.
     static List<string> SurfaceOf(string core, List<string> problems)
     {
         var lines = new HashSet<string>(StringComparer.Ordinal);
@@ -159,21 +145,14 @@ internal static class NotExposed { public static void Run() { } }
     };
 }
 
-// Reads the public declarations out of the text of a C# source with patterns, not with a compiler: comments, strings and
-// directive lines are cut out, the braces give the nesting, and each declaration is read from its header. What it does not
-// know (indexers, operators, records, unbalanced braces) is reported as a problem. A later check of the built assembly's
-// metadata replaces it.
 sealed class PublicApiReader
 {
-    // The modifiers a pack can see, in the order they are written in a line.
     static readonly string[] ShownModifiers = { "static", "const", "readonly", "volatile", "abstract", "sealed", "virtual", "override", "event" };
     static readonly string[] AccessModifiers = { "public", "private", "protected", "internal" };
     static readonly string[] OtherModifiers = { "partial", "unsafe", "async", "extern", "new" };
     static readonly string[] TypeKinds = { "class", "struct", "interface", "enum", "record" };
     static readonly string[] AccessorNames = { "get", "set", "init" };
 
-    // One declaration of a scope: its header and how it ended. End is ';', '{' (a body follows, from Start to Finish),
-    // '=' (an initializer) or '>' (an expression body, "=>").
     readonly struct Declaration
     {
         internal Declaration(string header, char end, int start, int finish)
@@ -202,7 +181,6 @@ sealed class PublicApiReader
         text = Plain(source);
     }
 
-    // The public lines of one source, in the order they stand. Problems are added to the list with the origin's name.
     internal static List<string> Read(string source, string origin, List<string> problems)
     {
         var reader = new PublicApiReader(source, origin, problems);
@@ -211,8 +189,6 @@ sealed class PublicApiReader
     }
 
     void Problem(string message) => problems.Add(origin + ": " + message);
-
-    // ---- scopes and declarations ----
 
     void ReadScope(int from, int to, string owner, bool inInterface)
     {
@@ -283,7 +259,6 @@ sealed class PublicApiReader
         else ReadValue(rest, Shown(modifiers).ToList(), declaration, owner);
     }
 
-    // "Name(parameters)" with its return type in front (none: a constructor).
     void ReadMethod(string rest, IEnumerable<string> words, string owner)
     {
         var open = MatchingOpen(rest);
@@ -303,7 +278,6 @@ sealed class PublicApiReader
         else Problem("a method without a return type that is no constructor: " + rest);
     }
 
-    // A property, a field, a constant or an event: "Type Name" with the accessors of a property.
     void ReadValue(string rest, List<string> words, Declaration declaration, string owner)
     {
         var (before, name) = SplitName(rest);
@@ -317,7 +291,6 @@ sealed class PublicApiReader
         entries.Add(Qualified(owner, name) + " : " + Normalize(before) + Suffix(words));
     }
 
-    // The accessors a pack can call: get, set and init without a narrower access word in front.
     IEnumerable<string> Accessors(Declaration property)
     {
         var found = new List<string>();
@@ -334,10 +307,6 @@ sealed class PublicApiReader
         return AccessorNames.Where(found.Contains);
     }
 
-    // ---- splitting a scope into declarations ----
-
-    // The declarations of a scope: headers up to ';', a block, '=' or '=>'. Attributes in front are left out; blocks and
-    // initializers are skipped, not read.
     List<Declaration> Split(int from, int to)
     {
         var found = new List<Declaration>();
@@ -372,7 +341,6 @@ sealed class PublicApiReader
                 found.Add(new Declaration(header.ToString(), '{', i + 1, close));
                 header.Clear();
                 i = close + 1;
-                // A property with an initializer: "{ get; } = value;".
                 var after = i;
                 while (after < to && char.IsWhiteSpace(text[after])) after++;
                 if (after < to && text[after] == '=') i = EndOfStatement(after, to) + 1;
@@ -400,7 +368,6 @@ sealed class PublicApiReader
         return found;
     }
 
-    // The index of the bracket that closes the one at open; -1 when there is none before to.
     int Closing(int open, char opening, char closing, int to)
     {
         var depth = 0;
@@ -412,7 +379,6 @@ sealed class PublicApiReader
         return -1;
     }
 
-    // The ';' that ends the statement starting at from, outside every bracket; to when there is none.
     int EndOfStatement(int from, int to)
     {
         var depth = 0;
@@ -424,8 +390,6 @@ sealed class PublicApiReader
         }
         return to;
     }
-
-    // ---- header words, names and parameters ----
 
     static List<string> TakeModifiers(ref string rest)
     {
@@ -441,7 +405,6 @@ sealed class PublicApiReader
 
     static string FirstWord(string rest) => Regex.Match(rest, @"^\w+").Value;
 
-    // The modifiers of the list a pack can see, in a fixed order.
     static IEnumerable<string> Shown(List<string> modifiers) => ShownModifiers.Where(modifiers.Contains);
 
     static string Suffix(IEnumerable<string> words)
@@ -452,7 +415,6 @@ sealed class PublicApiReader
 
     static string Qualified(string owner, string name) => owner == null ? name : owner + "." + name;
 
-    // "type name" to the type in front and the name (with its generic parameters, if it has any).
     static (string Before, string Name) SplitName(string declaration)
     {
         var end = declaration.Length;
@@ -474,7 +436,6 @@ sealed class PublicApiReader
         return (declaration.Substring(0, start).TrimEnd(), declaration.Substring(start, end - start) + Normalize(declaration.Substring(end)));
     }
 
-    // The index of the parenthesis that opens the list closed by the last character; -1 when there is none.
     static int MatchingOpen(string rest)
     {
         var depth = 0;
@@ -486,7 +447,6 @@ sealed class PublicApiReader
         return -1;
     }
 
-    // "Type name = default, Type name" to "Type = default, Type": the types and what an optional parameter defaults to.
     static string Parameters(string list)
     {
         var parts = new List<string>();
@@ -505,7 +465,6 @@ sealed class PublicApiReader
         return string.Join(", ", parts);
     }
 
-    // The parts of a list between the commas that stand outside every bracket (including generic arguments).
     static List<string> SplitTop(string list)
     {
         var parts = new List<string>();
@@ -557,7 +516,6 @@ sealed class PublicApiReader
 
     static string Collapse(string text) => Regex.Replace(text, @"\s+", " ").Trim();
 
-    // A type or a default value written the same way whatever the spacing of the source.
     static string Normalize(string text)
     {
         var collapsed = Collapse(text);
@@ -565,10 +523,6 @@ sealed class PublicApiReader
         return Regex.Replace(collapsed, @"\s*,\s*", ", ");
     }
 
-    // ---- the source without comments, strings and directives ----
-
-    // Comments, directive lines and the content of strings and characters are cut out; a string stays as "" and a character
-    // as '', so no brace, semicolon or word of public inside them is read as code.
     static string Plain(string source)
     {
         var plain = new StringBuilder(source.Length);
@@ -618,7 +572,6 @@ sealed class PublicApiReader
         return end < 0 ? source.Length : end;
     }
 
-    // Whether a string literal starts at i (with its $ and @ prefixes); quote is the index of its opening quotation mark.
     static bool StringStart(string source, int i, out int quote, out bool verbatim, out bool interpolated)
     {
         verbatim = false;
@@ -633,7 +586,6 @@ sealed class PublicApiReader
         return quote < source.Length && source[quote] == '"';
     }
 
-    // i stands at the opening quotation mark and ends after the closing one.
     static void SkipString(string source, ref int i, bool verbatim, bool interpolated)
     {
         i++;
@@ -654,7 +606,6 @@ sealed class PublicApiReader
         }
     }
 
-    // The code in an interpolated string's braces; i stands at the opening brace and ends after the closing one.
     static void SkipHole(string source, ref int i)
     {
         var depth = 0;

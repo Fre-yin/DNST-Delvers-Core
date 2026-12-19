@@ -1,10 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The enemy abilities as plain data: which enemies roll bleeding, silence or sleep on a landed hit,
-// and with which chance. Bleeding: rats, goblins and other biters, with their abyss variants;
-// silence: goblin shamans and the white mawmurk, only with the named skill; sleep: the spore units.
-// The forest bandits bleed with the chance and stacks of the settings (BanditBleed). No game types
-// here; EnemyAbilities applies the rolls.
 internal static class EnemyAbilityRules
 {
     internal enum Kind
@@ -17,10 +12,8 @@ internal static class EnemyAbilityRules
     internal readonly struct Trigger
     {
         internal Kind Kind { get; }
-        // Only hits of this skill roll; null for any skill.
         internal string Skill { get; }
         internal double Chance { get; }
-        // Bleeding stacks per proc; 0 for the default (StacksOf).
         internal int Stacks { get; }
 
         internal Trigger(Kind kind, string skill, double chance, int stacks = 0)
@@ -42,15 +35,13 @@ internal static class EnemyAbilityRules
     // The game's cap of bleeding stacks.
     internal const int MaxBleedStacks = 99;
 
-    // An attacker under the abyss rebound rolls no bleeding.
     internal static readonly string[] ReboundKeys = { "AFFECTER_AbyssRebound", "AFFECTER_AbyssRebound2" };
 
     internal static readonly string[] BleedUnits =
     {
-        "GreyRat", "WeakGreyRat", "RedRat", "GreyMonsterRat", "GlothPup", "ElderGloth", "TadpoleEvolve", "WildDog",
-        "MushBiter", "Mawmurk", "SpikeTurtle", "HedgeHog", "NeedleSpider", "Bee", "Staghare", "MetalScarab",
-        "GoblinWorker", "GoblinBrawler", "GoblinRider", "GoblinThrower", "BlueGoblin", "ChainKnightSentinel",
-        "OldDragonClawWarrior", "FireDragonClawWarrior"
+        "GreyRat", "WeakGreyRat", "RedRat", "GreyMonsterRat", "GlothPup", "ElderGloth", "TadpoleEvolve",
+        "Mawmurk", "SpikeTurtle", "Bee", "MetalScarab",
+        "GoblinWorker", "GoblinBrawler", "GoblinRider", "GoblinThrower", "BlueGoblin", "ChainKnightSentinel"
     };
 
     internal static readonly string[] BleedAbyssUnits =
@@ -65,7 +56,6 @@ internal static class EnemyAbilityRules
     // The forest bandits' bleeding, from the settings: chance in percent, stacks per proc.
     internal const string BanditBleedChanceKey = "bandits.bleed.chance";
     internal const string BanditBleedStacksKey = "bandits.bleed.stacks";
-    // 40 % for the guard, archer and herbalist; the blade bleeds with its Serrated Blade (BanditSerratedRules).
     internal const double BanditBleedChance = 0.4;
     internal const int BanditBleedStacks = 2;
     internal const int MaxBanditBleedStacks = 10;
@@ -88,10 +78,8 @@ internal static class EnemyAbilityRules
         Both("SporeInsect", sleep);
         Both("SmallSporeSlime", sleep);
         Both("MediumSporeSlime", sleep);
-        map["UNIT_Cordyceps"] = sleep;
         return map;
 
-        // The unit and its abyss variant.
         void Both(string unit, Trigger value)
         {
             map["UNIT_" + unit] = value;
@@ -128,11 +116,9 @@ internal static class EnemyAbilityRules
 
     internal static bool Matches(Trigger trigger, string skillKey) => trigger.Skill == null || trigger.Skill == skillKey;
 
-    // A hit of a skill, melee or ranged, normal or critical, with damage.
     internal static bool IsLandedHit(bool fromSkill, int attackType, int result, float damage)
         => fromSkill && attackType != 0 && (result == 0 || result == 1) && damage > 0f;
 
-    // One line per bleeding roll, a miss too (hit=0), at most RollLogCap per session.
     internal const int RollLogCap = 5000;
 
     internal static string RollLine(string attacker, string skill, int attackType, int result, double roll, double chance, bool hit, bool serrated)
@@ -140,23 +126,16 @@ internal static class EnemyAbilityRules
             "CORE_ENEMY_ABILITY_ROLL kind=bleed attacker={0} skill={1} attackType={2} result={3} roll={4:0.000} chance={5:0.00} hit={6} serrated={7}",
             attacker, skill, attackType, result, roll, chance, hit ? 1 : 0, serrated ? 1 : 0);
 
-    // Whether any enemy may roll at all: with the option on, or while Core's bandits are in play (their bleeding works without it).
     internal static bool MayRoll(bool option, bool banditsActive) => option || banditsActive;
 
-    // Whether this attacker rolls: with the option on every listed enemy does; without it only a Core bandit, and only while the
-    // bandits are in play.
     internal static bool Rolls(bool option, bool banditsActive, bool attackerIsBandit) => MayRoll(option, banditsActive) && (option || attackerIsBandit);
 
-    // The blade's own bleeding (BanditSerratedRules) replaces the common roll of a bleeding hit by the blade.
     internal static bool UsesSerrated(Kind kind, bool attackerIsBlade) => kind == Kind.Bleed && attackerIsBlade;
 
-    // The chance of a roll: a self-test value first, then the blade's, then the table's (the bandits' from the settings).
     internal static double ChanceOf(double? test, (double Chance, int Stacks)? serrated, Trigger trigger) => test ?? serrated?.Chance ?? trigger.Chance;
 
-    // The bleeding stacks of a proc, in the same order.
     internal static int StacksPerProc(int? test, (double Chance, int Stacks)? serrated, Trigger trigger) => test ?? serrated?.Stacks ?? StacksOf(trigger);
 
-    // A forced outcome (self-test) wins over the roll.
     internal static bool Fires(double roll, double chance, bool? forced) => forced ?? roll < chance;
 
     internal static int StacksAfter(int before, int stacks) => Math.Min(MaxBleedStacks, Math.Max(0, before) + Math.Max(0, stacks));

@@ -16,7 +16,6 @@ internal static class CampaignPresenceBook
         return pending.TryGetValue(campaign, out var waiting) && waiting.Contains(id);
     }
 
-    // True when the id is newly marked.
     internal static bool Mark(CoreSaveData current, Guid campaign, string id)
     {
         if (campaign == Guid.Empty || string.IsNullOrEmpty(id)) return false;
@@ -27,8 +26,6 @@ internal static class CampaignPresenceBook
         return true;
     }
 
-    // A test campaign forgotten (ForgetTestCampaign, API 1.6.0: its marks go with the test mark): the marks of the bound block and
-    // those waiting in memory. Returns how many went.
     internal static int Forget(CoreSaveData current, Guid campaign)
     {
         var count = pending.TryGetValue(campaign, out var waiting) ? waiting.Count : 0;
@@ -37,7 +34,6 @@ internal static class CampaignPresenceBook
         return count;
     }
 
-    // The campaign's block is bound: what waited for it joins it.
     internal static void Bound(CoreSaveData current)
     {
         if (current == null || !pending.TryGetValue(current.Campaign, out var waiting)) return;

@@ -3,12 +3,11 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of CoreSaveStore. Every hook passes strings or reads a few fields; none has a
-// ref or out parameter of the game (lesson 13 of the addon guide). Each catches its own failures.
+// The game side of CoreSaveStore. Every hook passes strings or reads a few fields; none has a ref or out parameter of the game,
+// because the Il2CppInterop trampoline can crash on those. Each catches its own failures.
 
 internal static class CoreSavePaths
 {
-    // Core's own file per campaign: <persistentDataPath>\DungeonSettlersDelvers\Core\campaigns.
     internal static void EnsureArchive()
         => CoreSaveStore.UseArchive(Path.Combine(Application.persistentDataPath, "DungeonSettlersDelvers", "Core", "campaigns"));
 
@@ -55,8 +54,6 @@ internal static class CoreSaveDataLoadPatch
         catch (Exception ex) { CoreSaveStore.Report("load", ex); }
     }
 
-    // null when the block is bound; else why not. An empty GUID is a failure too: the throwaway
-    // campaign of the load's start would stay Current.
     private static Exception TryBind(CampaignSaveData data)
     {
         try
@@ -72,8 +69,8 @@ internal static class CoreSaveDataLoadPatch
     }
 }
 
-// One level below WriteJsonFileSafely on purpose: if the original fails, the game's own read-back
-// of the temporary file still sees it (research).
+// One level below WriteJsonFileSafely on purpose: if the original fails, the game's own read-back of the temporary file still
+// sees it.
 [HarmonyPatch(typeof(SaveLoadHelper), nameof(SaveLoadHelper.WriteUtf8NoBomText))]
 internal static class CoreSaveDataWritePatch
 {
@@ -87,7 +84,7 @@ internal static class CoreSaveDataWritePatch
 // Marks the game's own campaign saves (manual, autosave, iron mode, quit); anything written
 // outside one is a rewrite of a file on disk.
 [HarmonyPatch(typeof(CampaignSaveLoader), nameof(CampaignSaveLoader.Save),
-    new[] { typeof(string), typeof(bool), typeof(string) })]
+    new[] { typeof(string), typeof(bool), typeof(string), typeof(CampaignSaveLease) })]
 internal static class CoreSaveDataScopePatch
 {
     private static void Prefix()

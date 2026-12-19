@@ -4,18 +4,8 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The honeycomb shield over a pair of health bars (the boss bar's look, then the same on the party's
-// bars): Core's own flat honeycomb tile (ShieldRules.HoneyKind), flush with the bars' outer edges, framed white,
-// growing from the left with the shield's share. Above 100 % a second layer in another colour replaces the first from the left
-// (ShieldRules.ShieldLayers: two layers from the 200 % cap, colours ui.shield.colour.1-2), the frame outside, a wave
-// over the honeycomb (WaveFactor), texts that would lie under it lifted above (Lift). No game image.
 internal sealed class CoreShieldBand
 {
-    // One layer: a root whose place and width follow the share, its white edges outside it, and inside a clipping
-    // area (RectMask2D) with the tiled honeycomb at the band's full width, fixed at the band's left edge. A narrower layer
-    // therefore loses tiles at its edge; the cells keep their size (never squeezed). The honeycomb stays flush with the bars.
-    // The honeycomb of a layer is a row of narrow strips (RawImage over the repeating tile, each with its part of the
-    // pattern), so the wave can set an opacity per strip; the pattern runs on across them.
     internal sealed class Layer
     {
         internal RectTransform Clip;
@@ -29,18 +19,14 @@ internal sealed class CoreShieldBand
 
     private Layer under;
     private Layer top;
-    // The Blood Warden's own section, left of the others (ShieldRules.BloodSections).
     private Layer blood;
     private float full;
     private float leftX;
-    // The band's area in its parent's space (min x, min y, max x, max y), for the texts it overlaps (Lift).
     private (float MinX, float MinY, float MaxX, float MaxY) area;
-    // The party's band: its white frame takes the band's opacity too (the bars must stay readable).
     private bool frameFollows;
 
     internal int Rows { get; private set; }
 
-    // For the wave (CoreShieldWave): the two layers and whether this is a party band (its own settings).
     internal Layer Under => under;
     internal Layer Top => top;
     internal Layer Blood => blood;
@@ -49,8 +35,6 @@ internal sealed class CoreShieldBand
     // False once Unity destroyed the band (a scene change).
     internal bool Alive => top?.Clip != null;
 
-    // Two layers (the one below, the current one by its share) from left to right between bottom and top, in the parent's
-    // space; hidden until Show. cellAlpha: the honeycomb cells' own alpha (null: the tile's own, ShieldRules.HoneyColours).
     internal static CoreShieldBand Create(RectTransform parent, string name, float left, float bottom, float right, float top, float cell,
         byte? cellAlpha = null, bool frameFollows = false)
     {
@@ -66,9 +50,6 @@ internal sealed class CoreShieldBand
         return band;
     }
 
-    // The shield's share of the health (1 = 100 %). The current layer replaces the one below where it lies;
-    // the one below shows only right of it (ShieldRules.LowerSpan), so no two layers lie on top of each other.
-    // bloodShare: the Blood Warden's shield, its own section left of the other shields (ShieldRules.BloodSections).
     internal void Show(float share, float alpha, float bloodShare = 0f)
     {
         if (bloodShare > 0f)
@@ -82,13 +63,11 @@ internal sealed class CoreShieldBand
         Set(blood, -1, 0f, 0f, alpha, true, true);
         var (below, layer, part) = ShieldRules.ShieldLayers(share, ShieldRules.ShieldLayerCount);
         var (offset, remain) = ShieldRules.LowerSpan(full, part);
-        // The frame's line where the current layer ends inside the band (setting ui.shield.divider, the author picks).
         var divider = below < 0 || BanditBossBarRules.ViewOn(CoreSettings.Number(ShieldRules.DividerKey));
         Set(top, layer, 0f, ShieldRules.ShieldWidth(full, part), alpha, true, divider);
         Set(under, below, below >= 0 ? offset : 0f, below >= 0 ? remain : 0f, alpha, offset <= 0f, true);
     }
 
-    // The layer number the blood part is painted with: its own colour, the party's boost as a layer above the first.
     private const int BloodLayer = 1;
 
     internal void Destroy()
@@ -100,14 +79,9 @@ internal sealed class CoreShieldBand
         if (blood?.Clip != null) UnityEngine.Object.Destroy(blood.Clip.gameObject);
     }
 
-    // Texts inside a bar's own container draw below the band, which lies after that container (the head
-    // numbers and the slash of the status window under the honeycomb). Each
-    // such text gets a copy right after the band, at the same place, and the original is switched off; the copy takes over
-    // the original's text and colour at every refresh (SyncLifted). Destroy gives the originals back.
     private readonly List<(TMPro.TMP_Text Original, TMPro.TMP_Text Copy)> lifted = new();
     private const string LiftedSuffix = "_DelversAboveShield";
 
-    // Only the texts whose place overlaps the band (Overlaps), not every text before it.
     internal int Lift()
     {
         var parent = top?.Clip != null ? top.Clip.parent : null;
@@ -119,7 +93,6 @@ internal sealed class CoreShieldBand
             var texts = parent.GetChild(i).GetComponentsInChildren<TMPro.TMP_Text>(true);
             for (var j = 0; texts != null && j < texts.Length; j++)
             {
-                // A copy another band already lifted is never copied again.
                 if (texts[j] == null || texts[j].name.EndsWith(LiftedSuffix, StringComparison.Ordinal)) continue;
                 var c = CoreShieldLayout.Corners(texts[j].rectTransform, parent);
                 if (ShieldRules.Overlaps(c[0].x, c[0].y, c[2].x, c[2].y, area.MinX, area.MinY, area.MaxX, area.MaxY)) found.Add(texts[j]);
@@ -145,7 +118,6 @@ internal sealed class CoreShieldBand
 
     internal void SyncLifted()
     {
-        // A copy whose original the game rebuilt (destroyed) goes too.
         for (var i = lifted.Count - 1; i >= 0; i--)
         {
             if (lifted[i].Original != null) continue;
@@ -171,10 +143,8 @@ internal sealed class CoreShieldBand
         lifted.Clear();
     }
 
-    // The bars the band lies over; it is placed right after them under the common parent (Place).
     private Transform[] bars;
 
-    // Right after the bars (a later bar may have been added after the band), before any text that follows them.
     internal void ToFront() => Place();
 
     private void Place()
@@ -189,8 +159,6 @@ internal sealed class CoreShieldBand
             top?.Clip?.SetAsLastSibling();
             return;
         }
-        // Lower layer first, the blood part, the current one above them, all right after the last child that holds a bar. The
-        // lifted texts follow the current layer (Lift), so every part of the band lies behind the numbers.
         var next = index;
         foreach (var layer in new[] { under, blood, top })
         {
@@ -200,7 +168,6 @@ internal sealed class CoreShieldBand
         }
     }
 
-    // Texts under the parent that still draw below the band (inside a bar's own container): their names for the log.
     internal string TextsBelow()
     {
         var parent = top?.Clip != null ? top.Clip.parent : null;
@@ -215,11 +182,9 @@ internal sealed class CoreShieldBand
         return names.Count == 0 ? "none" : string.Join("+", names);
     }
 
-    // A layer from offset (from the band's left edge) over width; its tiles stay where the band starts.
     private void Set(Layer item, int layer, float offset, float width, float alpha, bool leftEdge, bool rightEdge)
     {
         if (item?.Clip == null || item.Strips == null) return;
-        // No frame stroke for a share too small to show (narrower than the frame on both sides).
         var shown = layer >= 0 && ShieldRules.ShieldShown(width);
         if (item.Clip.gameObject.activeSelf != shown) item.Clip.gameObject.SetActive(shown);
         if (!shown) return;
@@ -229,7 +194,6 @@ internal sealed class CoreShieldBand
         var (r, g, b) = item == blood
             ? ShieldRules.ShieldColour(CoreSettings.Number(ShieldRules.BloodColourKey), ShieldRules.BloodColourDefault)
             : ShieldRules.ShieldColour(CoreSettings.Number(ShieldRules.ShieldColourKey(layer)), ShieldRules.ShieldColourDefault(layer));
-        // The party's band: a layer above the first shows stronger (ui.shield.boost); the boss bar keeps one opacity.
         if (frameFollows) alpha = ShieldRules.LayerOpacity(alpha, layer, CoreSettings.Number(ShieldRules.PartyBoostKey));
         item.Colour = new Color(r, g, b, alpha);
         CoreShieldWave.Paint(this, item, CoreShieldWave.Time());
@@ -242,7 +206,6 @@ internal sealed class CoreShieldBand
         }
     }
 
-    // One layer: the root with its white edges outside, the clipping area and the tiled honeycomb inside at the band's full width.
     private static Layer MakeLayer(RectTransform parent, string name, Sprite honeycomb, float left, float bottom, float top, float cell, float fullWidth, out int rows)
     {
         var clipObject = new GameObject(name);
@@ -272,7 +235,6 @@ internal sealed class CoreShieldBand
         tiles.pivot = new Vector2(0f, 0.5f);
         tiles.anchoredPosition = Vector2.zero;
         tiles.sizeDelta = new Vector2(fullWidth, 0f);
-        // The strips: each shows its part of the repeating tile (uvRect in tiles), whole rows over the height.
         rows = ShieldRules.TileRows(height, cell);
         var tileHeight = height / rows;
         var tileWidth = tileHeight * ShieldRules.HoneyWidth / ShieldRules.HoneyHeight;
@@ -297,7 +259,6 @@ internal sealed class CoreShieldBand
             strips[i] = raw;
             centres[i] = (i + 0.5f) * stripWidth;
         }
-        // Outside the band: the side edges reach over the corners, so the frame closes.
         var border = ShieldRules.ShieldBorder;
         var frame = new[]
         {
@@ -309,7 +270,6 @@ internal sealed class CoreShieldBand
         return new Layer { Clip = clip, Mask = mask, Tiles = tiles, Strips = strips, Centres = centres, Frame = frame };
     }
 
-    // One white strip of a band's frame, just outside the band along one side (pivot on the far side), stretched with it.
     private static Image Edge(RectTransform band, string side, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size)
     {
         var strip = new GameObject("DelversShieldBorder_" + side);
@@ -326,8 +286,6 @@ internal sealed class CoreShieldBand
         return image;
     }
 
-    // Core's own honeycomb tile, drawn once; again when Unity dropped it. A failure on the way destroys the half made texture
-    // and throws on to the caller, which logs it.
     private static readonly Dictionary<int, Sprite> honeycombTiles = new();
 
     internal static Sprite Honeycomb(byte? cellAlpha = null)
@@ -366,10 +324,6 @@ internal sealed class CoreShieldBand
         }
     }
 
-    // The band over a body and a head bar: the outer edges of both, in the space of their common parent; one band over both
-    // and the gap, or one per bar (ShieldRules.ShieldGapKey 0). Null when there is no body bar.
-    // bodyOuter, headOuter: the bars' visible outer rects when the bars given are only their fills (null: the bars themselves).
-    // A band's area with its white frame, for the texts it overlaps (Lift).
     private static (float, float, float, float) AreaOf(float left, float bottom, float right, float top)
         => (left - ShieldRules.ShieldBorder, bottom - ShieldRules.ShieldBorder, right + ShieldRules.ShieldBorder, top + ShieldRules.ShieldBorder);
 
@@ -398,7 +352,6 @@ internal sealed class CoreShieldBand
         if (!overGap)
         {
             headBand = Create(parent, name + "_Head", left, headCorners[0].y, right, headCorners[1].y, cell, cellAlpha, frameFollows);
-            // A band of its own over the head bar lifts the texts it overlaps too.
             headBand.area = AreaOf(left, headCorners[0].y, right, headCorners[1].y);
         }
         var placed = head != null ? new Transform[] { body, head } : new Transform[] { body };

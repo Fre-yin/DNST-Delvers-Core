@@ -16,7 +16,6 @@ internal enum UniqueCandidateLockPolicy
     // Their primary traits hold the story-preset background, which native generation
     // can never roll, so a primary-trait lock blocks before the reroll fails.
     PrimaryTraits,
-    // Pack uniques carry a unique trait that cannot be rerolled, so either lock blocks.
     ProfileOrPrimaryTraits
 }
 

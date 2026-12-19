@@ -2,14 +2,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace DungeonSettlersDelvers.Core;
 
-// First aid (build 3d): the bandages can be made. Light and heavy bandages are
-// cloth work at the basic workstation (from cloth and thick cloth); herbal and salve bandages are made
-// at the alchemist's workstation from a heavy bandage and wild herbs or an ointment. Weaving
-// (RESEARCH_WeaveProcessing) also unlocks the heavy bandage. The new research First Aid (one tech book) unlocks the herbal and the
-// salve bandage; it is the root of the Delvers tree (DelversResearchTree), open from the start (before, it
-// came after basic alchemy and weaving and stood among the game's nodes at 2,14, on the line from cooking to drying). Core's rows join the game's tables before the game parses them (FirstAidRecipePatch,
-// FirstAidResearchPatch); in a save, Core's research and tasks are kept out of the game's part
-// (CoreSaveResearch, CoreSaveTasks). Recipe keys follow the item: ITEM_DelversCoreX -> RECIPE_DelversCoreX.
 internal static class FirstAid
 {
     private readonly struct Recipe
@@ -45,7 +37,6 @@ internal static class FirstAid
     {
         new(Bandages.LightKey, false, 200f, new[] { "ITEM_Textile" }, new[] { 1 }),
         new(Bandages.HeavyKey, false, 400f, new[] { "ITEM_ThickTextile" }, new[] { 1 }),
-        // The herbal bandage upgrades the light one, as the salve upgrades the heavy one.
         new(Bandages.HerbalKey, true, 500f, new[] { Bandages.LightKey, "ITEM_WildHerb" }, new[] { 1, 2 }),
         new(Bandages.SalveKey, true, 500f, new[] { Bandages.HeavyKey, "ITEM_Ointment" }, new[] { 1, 1 })
     };
@@ -113,7 +104,6 @@ internal static class FirstAid
             DelversHost.Info("CORE_FIRSTAID_WEAVING result+=" + Bandages.HeavyKey);
         }
         if (own != null) return;
-        // A game row on the root's place (a later game update) is reported; the root stands there all the same.
         var slot = DelversResearchTree.Place(0, 0);
         var free = !taken.Contains(slot);
         rows.Add(new ResearchTableData

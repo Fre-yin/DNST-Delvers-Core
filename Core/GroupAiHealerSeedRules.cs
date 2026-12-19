@@ -2,11 +2,6 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bandits' herbalist with the Strange Seed, its mucus sprayer and the passive Life
-// Burst. The game's skills stay as they are (way B: row, icon, look, sound); Core only filters the aura's targets and
-// sets the Life Burst's heal for a Core summoner (GroupAiHealerSeed). (bandits.lifeburst.share, the player side
-// unchanged). The seed only when a comrade below
-// SeedShare stands next to the foe it is thrown at; the upgrade to the sprayer once the seed has UpgradeSeconds left.
 internal static class GroupAiHealerSeedRules
 {
     internal const string SeedSkill = "SKILL_StrangeSeed";
@@ -20,10 +15,6 @@ internal static class GroupAiHealerSeedRules
     internal const double LifeBurstShareDefault = 0.12;
     internal const int ProbeCap = 8;
 
-    // Test tool (a bandit seed for the comparison picture, own against bandit): a herbalist's next
-    // decision casts her Strange Seed at a chosen unit's cell (or the nearest hostile), or with upgrade grows her seed into the
-    // sprayer at once. Her normal skill path, so the seed has her as summoner. CORE_TEST_BANDIT_SEED result=queued|nohealer|
-    // cast|noskill|cooldown|range|notarget|noseed.
     internal static string TestSeedLine(string unit, string target, bool upgrade, string result)
         => "CORE_TEST_BANDIT_SEED unit=" + (unit ?? "-") + " target=" + (target ?? "-") + " upgrade=" + (upgrade ? 1 : 0) + " result=" + result;
 
@@ -35,9 +26,6 @@ internal static class GroupAiHealerSeedRules
 
     internal static float LifeBurstHeal(float maxHealth, double share) => maxHealth > 0f ? (float)(maxHealth * share) : 0f;
 
-    // The foe to throw the seed at: the one with the most comrades below SeedShare right next to it (the herbalist
-    // herself counts), the nearer one on a tie; null when no foe has one. Foes as (index, distance to the herbalist,
-    // comrades below next to it).
     internal static int PickAnchor(IReadOnlyList<(int Index, int Distance, int Below)> foes)
     {
         var best = -1;
@@ -57,26 +45,19 @@ internal static class GroupAiHealerSeedRules
 
     internal static bool Below(float share) => share < SeedShare;
 
-    // The upgrade when the own seed has at most UpgradeSeconds left; an unknown time (0 or less) never upgrades.
     internal static bool UpgradeDue(float secondsLeft) => secondsLeft > 0f && secondsLeft <= UpgradeSeconds;
 
-    // The seed's life (left=0.0 always before): the seed dies when its aura passive's _timeCounter reaches its Values[2]
-    // (HealRoutine); the aura itself carries no duration. Left is the difference, 0 when unknown.
     internal const int LifeValueIndex = 2;
 
-    // The first check came before the seed's first Regen (life=-1) and later waits were not logged again.
-    // Each distinct result logs once per seed: range (she is too far), wait:unknown (no life read yet), wait, upgrade.
     internal static string UpgradeResult(bool inRange, bool lifeKnown, bool due)
         => !inRange ? "range" : !lifeKnown ? "wait:unknown" : due ? "upgrade" : "wait";
 
     internal static float Left(float life, float counter) => life > 0f && counter >= 0f ? Math.Max(0f, life - counter) : 0f;
 
-    // The Life Burst: whether the herbalist's Life Burst is a passive of hers and registered with the game.
     internal static string LifeBurstProbeLine(string unit, bool listed, string registered, string passive, string action)
         => string.Format(CultureInfo.InvariantCulture, "CORE_LIFEBURST_PROBE unit={0} listed={1} registered={2} passive={3} action={4}",
             unit, listed ? 1 : 0, registered ?? "-", passive ?? "-", action);
 
-    // C(c): register the Life Burst only on a registered unit that lacks it; never make the unit's table anew.
     internal static string RegisterDecision(bool unitRegistered, bool hasPassive)
         => hasPassive ? "skip:present" : unitRegistered ? "register" : "skip:not-registered";
 
@@ -106,9 +87,6 @@ internal static class GroupAiHealerSeedRules
     internal static string SprayerHitLine(string summoner, string target, string side, long tick)
         => string.Format(CultureInfo.InvariantCulture, "CORE_MUCUS_SPRAYER_HIT summoner={0} target={1} side={2} tick={3}", summoner, target, side, tick);
 
-    // Plan (b): where a Core summoner's seed loses its heals. Per seed: allow (comrades the aura
-    // predicate lets through), yield (heals AFFECTER_StrangeSeedAura._Heal_d__2 makes), applied (heals that arrived, and
-    // their sum); Frieren's first seeds the same for comparison. A line when the counts changed, at most every LineSeconds.
     internal const float HealProbeSeconds = 5f;
     internal const int HealProbeCap = 200;
     internal const int CompareSeeds = 2;
@@ -121,15 +99,12 @@ internal static class GroupAiHealerSeedRules
     internal static string PushLine(string seed, string unit, string side, long tick)
         => string.Format(CultureInfo.InvariantCulture, "CORE_SEED_PUSH seed={0} unit={1} side={2} tick={3}", seed, unit, side, tick);
 
-    // Plan (b) step 3: the game's seed heal (AFFECTER_StrangeSeedAura's heal routine): the summoner's
-    // magic attack x the aura's FloatValues[1] x 0.01, rounded down, per step of the aura's counter.
     internal const int HealValueIndex = 1;
     internal const float HealScale = 0.01f;
 
     internal static float SeedHeal(float magicAttack, float auraValue)
         => magicAttack > 0f && auraValue > 0f ? MathF.Floor(magicAttack * auraValue * HealScale) : 0f;
 
-    // The cell and its eight neighbours (the seed's area without the aura's own, and the Life Burst's neighbours).
     internal static IEnumerable<(int X, int Y)> AroundCells(int x, int y)
     {
         for (var dx = -1; dx <= 1; dx++)
@@ -154,8 +129,6 @@ internal static class GroupAiHealerSeedRules
         => string.Format(CultureInfo.InvariantCulture, "CORE_SEED_HEAL seed={0} summoner={1} target={2} amount={3:0.0} result={4} tick={5}",
             seed, summoner, target, amount, published ? "published" : "failed", tick);
 
-    // A herbalist's Life Burst healed the player her seed sat on; for a Core owner a heal on a unit that is
-    // not one of Core's is dropped.
     internal static bool LifeBurstKeeps(bool coreOwner, bool coreTarget) => !coreOwner || coreTarget;
 
     // The game's monster difficulty affecter for a combat level (Tooltip_Difficulty.GetMonsterDifficultyAffecterKey,

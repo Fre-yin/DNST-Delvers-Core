@@ -10,37 +10,24 @@ using IExecutionData = Il2CppRefactor.Combat.IExecutionData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiBandits, protecting the bandits' healer: the hits on her (OnDamage), the shared protected target, the
-// chain pull and the stuns that follow it, and turning a bandit's combat target (RetargetTo).
 internal static partial class GroupAiBandits
 {
-    // Whom each bandit's own chain was last cast at, until when (game seconds; GroupAiRules.IsOwnPull).
     private static readonly Dictionary<string, (string Target, double Until)> ownPulls = new(StringComparer.Ordinal);
 
-    // A good chain pull from far off is worth more than one from close.
     internal const int PullMinDistance = 3;
 
     internal const string PullSkill = BanditChainRules.SkillKey;
 
-    // Damage on the bandits' healer per attacker, for the protection (GroupAiRules.TopAttacker), and
-    // the attacker last logged per healer (CORE_AI_BANDIT_PROTECT on a change).
     private static readonly Dictionary<string, List<(string Attacker, float Amount, float At)>> healerHits = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> protectTarget = new(StringComparer.Ordinal);
-    // The protected target per healer, the same for all bandits, until when it is held (game seconds).
     private static readonly Dictionary<string, (string Target, double Until)> protectHeld = new(StringComparer.Ordinal);
 
     internal const string StunSkill = "SKILL_StunCharge";
 
-    // Whom the guard pulled with the chain, for the stun that follows, and whom it stunned after the pull, for
-    // the slow ring (game seconds; GroupAiRules.GuardComboSeconds).
     private static readonly Dictionary<string, (string Target, double Until)> pulled = new(StringComparer.Ordinal);
 
     private static readonly Dictionary<string, (string Target, double Until)> stunnedAfterPull = new(StringComparer.Ordinal);
 
-    // A player unit attacks the bandits' healer: everyone but the healer turns on it, and whoever
-    // carries the chain pulls that very unit away when it stands at least PullMinDistance off and in reach,
-    // and only once it has come close to the healer and the pull takes it away from her (no damage skill, a far pull
-    // even brought attackers to her faster; GroupAiRules.PullPeelsHealer).
     private static Choice Protect(Situation s, string who)
     {
         if (!ProtectHealer || s.Kit == Kit.Healer || s.Healer == null || s.HealerAttacker == null)
@@ -74,8 +61,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // (the guard pulls rarely: median 0 a fight): why a guard with the chain did not pull, once per
-    // guard and reason. CORE_AI_BANDIT_PULL_SKIP unit= reason=off|nohealer|noattacker|taunted|nodata|cooldown|close|range|nopeel.
     private static readonly Dictionary<string, string> pullSkipLogged = new(StringComparer.Ordinal);
 
     private static void NotePullSkip(Situation s, string reason)
@@ -96,8 +81,6 @@ internal static partial class GroupAiBandits
         return NewChoice(stun.Key, s.HealerAttacker.Unit.Cast<IEntity>(), "guard-stun");
     }
 
-    // The stun charge on the unit the chain just pulled, within GroupAiRules.GuardComboSeconds; the slow ring
-    // follows on it (SlowRing).
     private static Choice StunAfterPull(Situation s)
     {
         if (!pulled.TryGetValue(s.Guid, out var pull)) return null;
@@ -138,9 +121,6 @@ internal static partial class GroupAiBandits
         }
     }
 
-    // The weakest player unit targeting the healer; the nearer one to the healer on a tie.
-    // A landed hit on the bandits' healer (GroupAiBanditDamagePatch): the attacker's damage is kept for
-    // ProtectWindowSeconds. Only player units and allies count.
     internal static void OnDamage(IExecutionData data)
     {
         if (data == null || !CoreUnits.Active) return;
@@ -151,13 +131,9 @@ internal static partial class GroupAiBandits
         if (attacker == null || attacker.Faction == FactionType.Enemy) return;
         var amount = damage.GetLog()?.TryCast<DamageExecutionLog>()?.TotalDamage ?? 0f;
         if (amount <= 0f) return;
-        // The first landed hit on a bandit wakes its camp (queued for the next tick).
         BanditGroupWake.OnHit(target, attacker);
-        // The seed measurement: a hit on a low bandit outside the seeds (BanditSeedTally, looked at in the tick).
         BanditSeedTally.NoteHit(target);
-        // A weak swordsman's counter stance answers a melee hit (BanditWeakClasses).
         NoteMeleeHit(target, attacker);
-        // The offensive pull: damage on any bandit by attacker, and the last hit on the herbalist.
         var kit = KitOf(target);
         if (kit != Kit.None) NoteOffensiveDamage(attacker.Guid.ToString(), amount, kit == Kit.Healer, target.Guid.ToString());
         if (!ProtectHealer || kit != Kit.Healer) return;
@@ -168,7 +144,6 @@ internal static partial class GroupAiBandits
         hits.Add((attacker.Guid.ToString(), amount, now));
     }
 
-    // The hostile with the most damage on the healer in the window, if it is still among the hostiles.
     private static Figure TopHealerAttacker(Situation s, Figure healer, out float damage, out int hitters)
     {
         damage = 0f;
@@ -181,8 +156,6 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The protected target (GroupAiRules.ProtectPick), shared by all bandits of the healer and held
-    // ProtectHoldSeconds while it still threatens her.
     private static Figure ProtectedTarget(Situation s, Figure healer, double now)
     {
         healerHits.TryGetValue(healer.Guid, out var hits);
@@ -190,7 +163,6 @@ internal static partial class GroupAiBandits
         var candidates = new List<(string Guid, float Share, int Distance, float Damage, bool TargetsHealer)>();
         foreach (var hostile in s.Hostiles)
         {
-            // Fallen last before protection: a fallen one only while it may be finished.
             if (!GroupAiRules.ProtectCandidate(hostile.Player, s.Downed != null && s.Downed.Contains(hostile), s.FinishReason != null)) continue;
             var damage = 0f;
             if (hits != null)

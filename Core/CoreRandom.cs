@@ -2,10 +2,9 @@ using System.Reflection;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The game side of Core's chance (CoreRandomRules). Amfi's DsmpBridge (mod id dsmp-bridge) is found softly, without a reference:
-// with it present and RandShared true (a draw inside the multiplayer step) the value is the bridge's RandValue("delvers", stream),
-// the same on every player; else the seeded fallback over the campaign, the game tick and the unit. CORE_RANDOM names each source
-// and reason once a session.
+// The game side of Core's chance (CoreRandomRules). The mod DsmpBridge (id dsmp-bridge) is found softly, without a reference:
+// with it present and RandShared true (a draw inside the multiplayer step) the value is the bridge's RandValue("delvers",
+// stream), the same on every player; else the seeded fallback over the campaign, the game tick and the unit.
 internal static class CoreRandom
 {
     private const string BridgeType = "DsmpBridge.Multiplayer";
@@ -14,7 +13,6 @@ internal static class CoreRandom
     private static bool bridgeLooked;
     private static PropertyInfo bridgeShared;
     private static MethodInfo bridgeValue;
-    // Each source and reason once a session, so a run that changes between shared and local draws does not fill the log.
     private static readonly HashSet<string> noted = new(StringComparer.Ordinal);
 
     internal static void ResetLifecycle()
@@ -27,7 +25,6 @@ internal static class CoreRandom
     // The same for a unit by its id as text, as the game's own Guid does not convert.
     internal static double Next01(uint stream, string unit) => Next01(stream, Guid.TryParse(unit, out var guid) ? guid : Guid.Empty);
 
-    // A value in [0, 1) of the stream, for the unit the draw is about (Guid.Empty for none).
     internal static double Next01(uint stream, Guid unit)
     {
         if (TryBridge(stream, out var shared))

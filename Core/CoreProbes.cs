@@ -34,8 +34,6 @@ internal static class CoreProbes
     private static readonly HashSet<Type> Failed = new();
     private static List<Type> probeClasses;
 
-    // Reads the groups from the settings, sets the flags and brings the patched classes in line: the classes of groups that are
-    // on are patched, the patched ones of groups that went off are taken back. Never throws; a probe never stops Core.
     internal static void Refresh()
     {
         try
@@ -50,7 +48,6 @@ internal static class CoreProbes
         catch (Exception ex) { DelversHost.Warning("CORE_PROBE_REFRESH_FAILED: " + ex.Message); }
     }
 
-    // All flags off, every probe class taken back. Core's Shutdown calls it; the loader's own unpatching of Core's id comes before.
     internal static void Shutdown()
     {
         lock (Gate)
@@ -79,9 +76,8 @@ internal static class CoreProbes
         try { harmony.CreateClassProcessor(type).Patch(); }
         catch
         {
-            // Whatever the class patched before it failed goes again; the failure itself is what gets reported.
             try { harmony.UnpatchSelf(); }
-            catch (Exception) { /* nothing more to take back */ }
+            catch (Exception) {  }
             throw;
         }
         Patched[type] = harmony;

@@ -8,18 +8,11 @@ using UnityEngine.UI;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The Delvers menu: a clone of the game's options window with its dimmed
-// backdrop, one tab per page of DelversMenuRegistry. Every row is a clone of the window's own
-// parts at its native size (label box 292×34, value box 224×34, toggle row, section title,
-// divider 514×2); nothing is stretched. While the menu is open its values refresh four times a
-// second; the game's Escape, the close buttons or a scene change close it.
 internal static class DelversMenuWindow
 {
-    // The Modding Toolkit's window (30000) stays above the menu.
     private const int SortingOrder = 29000;
     private const float RefreshSeconds = 0.25f;
     private const float LabelWidth = 292f, ControlWidth = 224f, ControlHeight = 34f;
-    // Between the label box and the control of a field row, and between toggles side by side.
     private const float FieldSpacing = 6f;
     private const float FieldWidth = LabelWidth + FieldSpacing + ControlWidth;
     private static readonly Color Beige = new(0.8f, 0.75f, 0.72f, 1f);
@@ -84,8 +77,6 @@ internal static class DelversMenuWindow
         DelversHost.Info("DELVERS_MENU_CLOSED");
     }
 
-    // The game's Escape (DelversMenuEscapePatch): while the menu is open it takes the key, so the options window below it stays
-    // open. An open dropdown closes first, then the menu; the next Escape is the game's again.
     internal static bool TakeEscape()
     {
         if (root == null) return false;
@@ -134,8 +125,6 @@ internal static class DelversMenuWindow
             }
             created.AddComponent<GraphicRaycaster>();
 
-            // The whole options window: its root is the dimmed backdrop that keeps clicks off
-            // the title menu behind it.
             var window = Clone(parts.Window, created.transform, "DelversMenu");
             var backdrop = window.GetComponent<RectTransform>();
             backdrop.anchorMin = Vector2.zero;
@@ -208,13 +197,10 @@ internal static class DelversMenuWindow
         }
     }
 
-    // ---- tabs and pages ----
-
     private static void BuildTabs(IReadOnlyList<DelversMenuRegistry.Page> pages)
     {
         tabs.Clear();
         for (var i = tabHolder.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(tabHolder.GetChild(i).gameObject);
-        // The holder is sized for four tabs (4 × 30 + 3 × 8); it grows downwards, its top stays.
         var rect = tabHolder.GetComponent<RectTransform>();
         var height = Math.Max(1, pages.Count) * 30f + (Math.Max(1, pages.Count) - 1) * 8f;
         var top = rect.anchoredPosition.y + (1f - rect.pivot.y) * rect.sizeDelta.y;
@@ -240,7 +226,6 @@ internal static class DelversMenuWindow
         if (page != null) UnityEngine.Object.DestroyImmediate(page);
         page = null;
         currentPack = shown?.PackId;
-        // Like the options window: only the sprite marks the selected tab.
         foreach (var (packId, image) in tabs)
             if (image != null && parts.TabSelected != null && parts.TabUnselected != null)
                 image.sprite = packId == currentPack ? parts.TabSelected : parts.TabUnselected;
@@ -293,8 +278,6 @@ internal static class DelversMenuWindow
             catch (Exception ex) { ReportOnce($"DELVERS_MENU_REFRESH_FAILED pack={currentPack}: {ex.Message}"); }
         }
     }
-
-    // ---- rows ----
 
     private static GameObject BuildRow(DelversMenuRow row, Transform parent) => row.Kind switch
     {
@@ -354,7 +337,6 @@ internal static class DelversMenuWindow
             if (now == last) return;
             last = now;
             SetText(text, now);
-            // An empty text takes no room.
             element.ignoreLayout = now.Length == 0;
         }
         refreshers.Add(Update);
@@ -413,8 +395,6 @@ internal static class DelversMenuWindow
         return clone;
     }
 
-    // Toggles side by side (DelversMenuRows.Toggles): a field row's width in equal parts, spaced like label and control. A label too
-    // long for its part ends in an ellipsis on one line instead of wrapping out of the row.
     private static GameObject BuildToggles(DelversMenuRow row, Transform parent)
     {
         var holder = new GameObject("Toggles", Il2CppType.Of<RectTransform>());
@@ -481,7 +461,6 @@ internal static class DelversMenuWindow
         return holder;
     }
 
-    // Label box left (292×34), control right (224×34), as in the options window.
     private static GameObject FieldRow(DelversMenuRow row, Transform parent)
     {
         var holder = new GameObject("Field", Il2CppType.Of<RectTransform>());
@@ -585,7 +564,6 @@ internal static class DelversMenuWindow
 
     private static void CloseDropdown()
     {
-        // Destroy waits for the end of the frame; hide at once so no second click reaches it.
         foreach (var open in new[] { dropdown, dropdownBlocker })
         {
             if (open == null) continue;
@@ -597,9 +575,6 @@ internal static class DelversMenuWindow
         dropdownOwner = null;
     }
 
-    // ---- helpers ----
-
-    // A mod's action must never take the menu down: failures are logged with the mod's pack.
     private static void Act(string control, Action action)
     {
         try { action?.Invoke(); }
@@ -677,7 +652,6 @@ internal static class DelversMenuWindow
         return button;
     }
 
-    // A selected button would take Enter, Space and WASD as Submit or Move and click again.
     private static void NoNavigation(Selectable selectable)
     {
         if (selectable != null) selectable.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -800,13 +774,10 @@ internal static class DelversMenuWindow
             if (component == null || KeepTypes.Contains(component.GetIl2CppType().FullName)) continue;
             UnityEngine.Object.DestroyImmediate(component);
         }
-        // Persistent calls of the original prefab must never fire on a clone.
         foreach (var button in clone.GetComponentsInChildren<Button>(true)) button.onClick = new Button.ButtonClickedEvent();
         return clone;
     }
 
-    // The window's own parts, taken from the prefab of the options window (GameOptionView); the formation window
-    // (TacticalFormationWindow) is built from the same parts.
     internal sealed class Parts
     {
         internal Transform Window;
@@ -878,7 +849,6 @@ internal static class DelversMenuWindow
             }
         }
 
-        // Find, never create: a MonoSingleton's Instance getter may build an empty one.
         private static GameOptionView FindOptionPrefab()
         {
             try
@@ -888,7 +858,7 @@ internal static class DelversMenuWindow
                 var typed = prefab?.TryCast<GameOptionView>();
                 if (typed != null) return typed;
             }
-            catch (Exception) { /* No factory yet: search the loaded objects below. */ }
+            catch (Exception) {  }
             GameOptionView fallback = null;
             foreach (var candidate in Resources.FindObjectsOfTypeAll<GameOptionView>())
             {
@@ -906,7 +876,7 @@ internal static class DelversMenuWindow
                 foreach (var sprite in Resources.FindObjectsOfTypeAll<Sprite>())
                     if (sprite != null && sprite.name == name) return sprite;
             }
-            catch (Exception) { /* Optional: the dropdown then ends without its closing line. */ }
+            catch (Exception) {  }
             return null;
         }
 
@@ -918,7 +888,7 @@ internal static class DelversMenuWindow
                 var scaler = parent != null ? parent.GetComponentInParent<CanvasScaler>() : null;
                 if (scaler != null) return scaler;
             }
-            catch (Exception) { /* Fall through to any scene scaler. */ }
+            catch (Exception) {  }
             foreach (var scaler in UnityEngine.Object.FindObjectsOfType<CanvasScaler>())
                 if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) return scaler;
             return null;
@@ -926,7 +896,6 @@ internal static class DelversMenuWindow
     }
 }
 
-// The menu's own words in the game's language (DelversMenuText); English if one is missing.
 internal static class MenuText
 {
     internal static string Pick(UniqueCandidateTranslations text)

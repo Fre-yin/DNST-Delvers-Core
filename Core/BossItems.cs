@@ -3,10 +3,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The boss bandits' own parts in the game (BossItemRules): their rows copied from the blood wood parts (CoreItemRows) and the
-// save's stand-ins (CoreSaveItems), the way the bandages do it. The boss party wears them (CoreUnitRules.Units) and drops them
-// with its kit when undressed (CoreUnits.DropKit, condition: KitDrops); only the boss the floor's seed picks keeps its part
-// (BossItemRules.ChosenIndex), the other corpses lie without it. Their violet look: BossItemLook.
 internal static class BossItems
 {
     private static string chosenLogged;
@@ -16,8 +12,6 @@ internal static class BossItems
         foreach (var (key, native) in BossItemRules.Parts) CoreSaveItems.Register(key, native);
     }
 
-    // Whether this dead boss lies without its boss part: a boss of the party that the floor's seed did not pick. Without the
-    // game's dungeon data every boss keeps its part.
     internal static bool PartGone(CoreUnitRules.Definition unit)
     {
         var index = Array.IndexOf(CoreUnitRules.Units, unit);
@@ -37,7 +31,6 @@ internal static class BossItems
         return index != chosen;
     }
 
-    // The part's own base attack and statuses where they differ from the blood wood part (BossItemRules.BaseAttack, Statuses).
     private static void SetValues(ItemTableData row, string key, ItemTableData template)
     {
         var nativeBase = (template.Equipment_PhysicalAttackPower, template.Equipment_MagicAttackPower);
@@ -56,8 +49,6 @@ internal static class BossItems
         DelversHost.Info(BossItemRules.StatsLine(key, nativeBase, ownBase, native, own, skills));
     }
 
-    // The parts' equipment effects (BossItemRules.EffectKey) as rows made from Devrick's pendant's, shown to the player as
-    // the pendant's is; added with Core's other effects (ReviveEffectsSheetPatch).
     internal static void RegisterEffects(AffecterSheet sheet)
     {
         if (sheet?._affecterTable == null) return;
@@ -73,7 +64,6 @@ internal static class BossItems
             if (ok) DelversHost.Info(line);
             else DelversHost.Warning(line);
         }
-        // The Blood Warden's shield: a Barrier effect of its own (categories and stacks as the game's), shown, with a duration.
         if (sheet.GetData(BossEffectRules.BloodGuardKey) != null) return;
         var guardMax = BossEffectRules.ShieldMaxStack(sheet.GetData(BossEffectRules.BloodGuardTemplate)?.MaxStack);
         var (guard, _) = CoreAffecterRows.Add(sheet, BossEffectRules.BloodGuardKey, BossEffectRules.BloodGuardTemplate,
@@ -83,9 +73,6 @@ internal static class BossItems
         else DelversHost.Warning(guardLine);
     }
 
-    // After a load the parts' equipment effects are gone: CoreSaveEffects keeps them out of the save and the game does not
-    // put them back for equipment it loads. For every living party member they come back for the
-    // boss parts it wears, once each (BossItemRules.EffectsFor), as the revive sickness does (ReviveSickness.Restore).
     internal static void RestoreEffects()
     {
         var maps = CoreGame.Flow?._inMapDatas;
@@ -115,10 +102,6 @@ internal static class BossItems
         if (restored > 0) DelversHost.Info(BossItemRules.RestoredLine(units, restored));
     }
 
-    // The game finds an item's recipe by its output only through a bench (RecipeSheet.OutputMapping fills _outputToRecipe in
-    // its loop over RecipeAvailableBuildings), and the repair sound asks for it (PlayOneTimeSFX.ConvertTaskSFXID ->
-    // GetRecipeDataByOutputItem; ArgumentNullException "key"). After the parse each part points to
-    // its repair recipe there, still at no bench.
     internal static void MapRecipeOutputs(RecipeSheet sheet)
     {
         var outputs = sheet?._outputToRecipe;

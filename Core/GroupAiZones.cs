@@ -24,7 +24,6 @@ internal static partial class GroupAiZones
     private static readonly GroupAiZoneRules.Book book = new();
     private static readonly Dictionary<string, (string Text, float At)> lastArea = new(StringComparer.Ordinal);
 
-    // The same area line of a caster and skill is logged at most once in this time.
     private const float AreaLogSeconds = 2f;
 
     private static int logLines;
@@ -39,7 +38,6 @@ internal static partial class GroupAiZones
         logLines = warnings = 0;
     }
 
-    // The cells the game's area of the skill covers, cast from user at the target cell.
     internal static List<Vector2Int> AreaCells(SkillTableData data, Vector2Int user, Vector2Int at)
     {
         try
@@ -68,7 +66,6 @@ internal static partial class GroupAiZones
         return cells;
     }
 
-    // The cells as (X, Y) for the rules of the zone book.
     internal static List<(int X, int Y)> Points(List<Vector2Int> cells)
     {
         var points = new List<(int X, int Y)>(cells.Count);
@@ -82,30 +79,22 @@ internal static partial class GroupAiZones
         Log($"CORE_AI_ZONE unit={caster} side={side} skill={GroupAiRules.Short(skill)} {flag} tiles={Tiles(cells)} until={until.ToString("0.0", CultureInfo.InvariantCulture)}");
     }
 
-    // An enemy's area for the party, held until the game's execution ends (EndExecution) or Until at the latest.
-    // True for a new zone, false when the execution joined the caster's zone of that area still held.
     internal static bool MarkArea(IntPtr exec, string caster, GroupAiAreaRules.Area area, List<Vector2Int> cells, float startedAt, (int X, int Y)? lane,
         float? lastHit = null, string execId = null)
         => book.MarkArea(Players, exec, caster, area, Points(cells), startedAt, lane, lastHit, execId);
 
-    // Enemy areas held now; the ProcessFX hook leaves at once while this is 0.
     internal static int AreaZones => book.AreaZones;
 
-    // One of an area's executions ended; the zone goes with its last one. True when the zone went.
     internal static bool EndExecution(IntPtr exec) => book.EndExecution(exec);
 
     internal static bool IsAreaExecution(IntPtr exec) => book.IsAreaExecution(exec);
 
-    // The execution that opened the held zone of this caster (its CORE_AI_ZONE line), or null when none is held.
     internal static string ZoneExecOf(string caster) => book.ZoneExecOf(caster, GameClock.Now);
 
-    // The latest end of the enemy areas that hold now and contain one of these cells, 0 when none does (GroupAiZoneLock).
     internal static float UntilCrossed(List<(int X, int Y)> cells) => book.UntilCrossed(cells, GameClock.Now);
 
-    // Whether a cell lies in an enemy area that holds now (GroupAiZoneLock).
     internal static bool InEnemyAreaCell(int x, int y) => book.InEnemyAreaCell(x, y, GameClock.Now);
 
-    // Whether a unit stands in an enemy area now (no bandage there).
     internal static bool InEnemyArea(UnitEntity unit, IInMapDataSupplier inMap)
     {
         if (unit == null || inMap == null || book.AreaZones == 0) return false;
@@ -136,14 +125,9 @@ internal static partial class GroupAiZones
 
     internal static void Clear(string caster, string skill) => book.Clear(caster, skill);
 
-    // GroupAiBanditMoves.Order: a move order of the game for the unit.
     internal static bool OrderMove(UnitEntity unit, Vector2Int to, string reason)
         => unit != null && CoreGame.TryMapOfUnit(unit, out var map) && OrderMove(unit, map, to, reason);
 
-    // (none of 106 bandit move orders arrived): DirectOrderRequested is
-    // the player's click (Control.MoveOrder) and moves player units; the game moves its own NPCs with
-    // UnitOrderRequested (EntityEventHandler: chase, patrol), which TaskSystem.NPCUnitOrder sets at once.
-    // Every order is followed to its end (GroupAiMoveWatch).
     private static bool OrderMove(UnitEntity unit, MapType map, Vector2Int to, string reason)
     {
         var handler = CoreGame.TickHandler(map);

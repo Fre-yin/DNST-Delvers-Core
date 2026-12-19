@@ -28,7 +28,7 @@ internal static class WeakBandits
     private static bool floorOn;
     private static int seed, region, floor, level, rooms, replaced;
     private static double percent;
-    private static string pending; // the room whose roll comes next
+    private static string pending;
 
     internal static void Reset()
     {
@@ -40,7 +40,6 @@ internal static class WeakBandits
         groups.Clear();
     }
 
-    // A new or loaded campaign: the spawn cells and the last stack belong to the last one.
     internal static void ResetCampaign()
     {
         spawnCells.Clear();
@@ -53,7 +52,6 @@ internal static class WeakBandits
         if (unit != null && spawnCells.Count > 0) spawnCells.Remove(unit.Guid.ToString());
     }
 
-    // A floor is about to be built.
     internal static void Begin(MapGenerateInfo info, int floorSeed)
     {
         EndFloor();
@@ -70,14 +68,10 @@ internal static class WeakBandits
         floorOn = true;
     }
 
-    // The game is about to roll the monster group of one room; whether it is a plain combat room shows only in the roll (GroupFor).
     internal static void BeforeRoom(string roomId) => pending = floorOn ? roomId : null;
 
     private static readonly List<string> groups = new();
 
-    // Where each weak bandit stood at its spawn (BanditDifficultyPatch, the game's own spawn step): a room's group spawns close
-    // together, and a fight spreads it out (guard and healer of one group died 15 cells apart and each left
-    // the group's coins). Not saved; after a load a bandit without its cell counts where it stands.
     private static readonly Dictionary<string, (int X, int Y)> spawnCells = new(StringComparer.Ordinal);
     private static float? lastCoinAt;
     private static (int X, int Y) lastCoinHome;
@@ -95,7 +89,7 @@ internal static class WeakBandits
             if (spawnCells.Count >= SpawnCellCap) spawnCells.Clear();
             spawnCells[unit.Guid.ToString()] = (at.x, at.y);
         }
-        catch (Exception) { /* no cell: counted where it stands at its death */ }
+        catch (Exception) {  }
     }
 
     private static (int X, int Y) CellOf(IInMapDataSupplier inMap, UnitEntity unit)
@@ -105,10 +99,6 @@ internal static class WeakBandits
         return (at.x, at.y);
     }
 
-    // A Core bandit died (CorpseKeep.NoteBanditCorpse, once per death): the last weak bandit of its group (by the cells they spawned
-    // on, NoteSpawn) leaves the group's coins
-    // (WeakBanditRules.DropsCoin, one stack of CoinCount) on its cell, through the game's own spawn request. CORE_WEAKBANDIT_COIN
-    // per stack.
     internal static void OnDied(MapType map, UnitEntity unit, CoreUnitRules.Definition definition)
     {
         if (unit == null || definition == null || !WeakBanditRules.IsWeak(definition)) return;
@@ -133,9 +123,6 @@ internal static class WeakBandits
         DelversHost.Info($"CORE_WEAKBANDIT_COIN unit={unit.Guid} key={unit.Key} count={WeakBanditRules.CoinCount} at={at.x},{at.y}");
     }
 
-    // ---- test hook (WeakBanditsTestHooks) ----
-
-    // The gate and hash over the combat rooms of the room table that roll their monsters, without a floor, for a test.
     internal static (int Rooms, int Replaced, string Groups) Scan(int floorSeed, int scanFloor, IReadOnlyList<string> roomIds)
     {
         var level = WeakBanditSpawnRules.LevelOf(WeakBanditSpawnRules.Region, scanFloor);
@@ -178,7 +165,6 @@ internal static class WeakBandits
         SpawnPool = new Il2CppStringArray(keys)
     };
 
-    // A weak group for a patrol of the game's, or null for the game's own.
     internal static SpawnGroupTableData PatrolFor(int patrolRegion, int phase)
     {
         if (!ApocalypseRules.WeakBandits || !CoreSettings.BanditsVary) return null;

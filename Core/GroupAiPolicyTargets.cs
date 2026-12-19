@@ -10,10 +10,6 @@ using TargetType = Il2CppRefactor.Combat.TargetType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// GroupAiPolicy, the target of a skill Core did not plan, a priority cast above all (when our AI acts, the game's
-// AI has no say; the game sent priority Lifeblooms to summons and left many casts with no target at all). A heal on an ally goes to
-// the most hurt member in its range, never to a summon of someone else; the seed to the foe in focus; a seed's upgrade to the
-// unit's own seed; a skill on foes never stays without a target. A skill on the unit itself stays as it is.
 internal static partial class GroupAiPolicy
 {
     private static IEntity NoteOwnTarget(GroupAiSituation s, ActiveSkill_Base skill, IEntity current)
@@ -32,27 +28,24 @@ internal static partial class GroupAiPolicy
         if (data.AffectTarget is AffectTarget.SingleAlly or AffectTarget.MultipleAlly) return MostHurtInReach(s, data.Range) ?? current;
         var hostile = skill.Key == SeedSkill || data.AffectTarget is AffectTarget.SingleHostile or AffectTarget.MultipleHostile;
         if (!hostile) return current;
-        // A walk to this foe that Core called off (GroupAiChase): a foe in reach instead.
         var onFoe = EnemyFigure(s, current);
         return onFoe != null && !GroupAiChase.Cancelled(s.Self.Unit, current) ? current : ClosestInReach(s, data.Range) ?? current;
     }
 
-    // A planned foe the unit's cast was refused on (GroupAiChase): the nearest other foe the skill reaches from here, else the plan,
-    // which MarkRefused then keeps out of the next decisions.
     private static IEntity Reaim(GroupAiSituation s, ActiveSkill_Base skill, IEntity planned)
     {
         var foe = EnemyFigure(s, planned);
-        if (foe == null || !GroupAiChase.Blocks(s.Guid, foe.Guid, foe.Distance, skill.Range)) return planned;
+        var range = skill.GetRange(s.Owner?.Cast<IEntity>());
+        if (foe == null || !GroupAiChase.Blocks(s.Guid, foe.Guid, foe.Distance, range)) return planned;
         GroupAiSituation.Figure pick = null;
         foreach (var enemy in s.Enemies)
-            if (GroupAiChaseRules.InReach(enemy.Distance, skill.Range) && !GroupAiChase.Blocks(s.Guid, enemy.Guid, enemy.Distance, skill.Range)
+            if (GroupAiChaseRules.InReach(enemy.Distance, range) && !GroupAiChase.Blocks(s.Guid, enemy.Guid, enemy.Distance, range)
                 && (pick == null || enemy.Distance < pick.Distance)) pick = enemy;
         if (pick == null) return planned;
         Log("CORE_AI_OWN_TARGET unit=" + s.Guid + " skill=" + skill.Key + " target=" + pick.Guid + " was=" + foe.Guid);
         return pick.Unit.Cast<IEntity>();
     }
 
-    // The most hurt party member the skill reaches, the unit itself included; of the summons only the unit's own.
     private static IEntity MostHurtInReach(GroupAiSituation s, int range)
     {
         GroupAiSituation.Figure pick = null;

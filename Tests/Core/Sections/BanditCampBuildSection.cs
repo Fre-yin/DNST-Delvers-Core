@@ -2,8 +2,6 @@ using System.Globalization;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Building the camp into a floor, the pure part (BanditCampBuildRules): ids the game's load can trace back to its room table,
-// the anchor's floor box, the joint onto the anchor's floor and the log lines.
 internal static class BanditCampBuildSection
 {
     internal static void Run()
@@ -15,7 +13,6 @@ internal static class BanditCampBuildSection
         Levels();
     }
 
-    // The rule in use: the smallest that brings the camp onto about 30 % of the floors.
     static void Levels()
     {
         Check(BanditCampBuildRules.InUse.MaxLength == BanditCampPlacement.MaxLength && BanditCampBuildRules.InUse.OtherSide
@@ -50,8 +47,6 @@ internal static class BanditCampBuildSection
             "camp build: the game's load finds the table key again in both ids");
     }
 
-    // The table key the game reads from an id when it loads the floor (RuntimeDungeonData.OnLoadMonsterGroup): cut before
-    // "DUNGEONROOM", drop the number after the last underscore; null without "DUNGEONROOM".
     static string TableKeyOf(string id)
     {
         if (string.IsNullOrEmpty(id)) return null;
@@ -71,7 +66,6 @@ internal static class BanditCampBuildSection
             "camp build: the anchor's box spans its floor cells; none gives none");
     }
 
-    // A rectangle anchor at x 100..117, y 50..61 with a notch: rows 50..53 start at x 104.
     static bool Floor(int x, int y) => x <= 117 && y >= 50 && y <= 61 && x >= (y <= 53 ? 104 : 100);
 
     static void Joint()
@@ -120,7 +114,6 @@ internal static class BanditCampBuildSection
             "camp build: the failed line names the reason and the anchors tried");
     }
 
-    // A camp of 10 x 6 grass with its exit at the right edge in row 2.
     static BanditCampRoom Camp()
     {
         var cells = new BanditCampCell[10, 6];

@@ -3,7 +3,7 @@ using HarmonyLib;
 using AffecterApplier = global::Refactor.Tick.DataApply.AffecterApplier;
 using AmmoCondition = global::Refactor.Combat.AmmoCondition;
 using AmmoSpendRoutine = global::Refactor.Combat.AmmoCondition._OnSuccessCondition_d__2;
-using BulkShotAmmoRoutine = global::Refactor.Combat.SkillRelated.SKILL_BulkShot.Passive_BulkShot._UseAmmoRoutine_d__10;
+using BulkShotAmmoRoutine = global::Refactor.Combat.SkillRelated.SKILL_BulkShot.Passive_BulkShot._UseAmmoRoutine_d__9;
 using CombatPattern = global::Refactor.Combat.CombatPattern;
 using EnergyCondition = global::Refactor.Combat.EnergyCondition;
 using EnergySpendRoutine = global::Refactor.Combat.EnergyCondition._OnSuccessCondition_d__2;
@@ -16,7 +16,7 @@ using SkillExecutionContext = global::Refactor.Combat.ExecutionContext;
 using AffecterApplier = Il2CppRefactor.Tick.DataApply.AffecterApplier;
 using AmmoCondition = Il2CppRefactor.Combat.AmmoCondition;
 using AmmoSpendRoutine = Il2CppRefactor.Combat.AmmoCondition._OnSuccessCondition_d__2;
-using BulkShotAmmoRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_BulkShot.Passive_BulkShot._UseAmmoRoutine_d__10;
+using BulkShotAmmoRoutine = Il2CppRefactor.Combat.SkillRelated.SKILL_BulkShot.Passive_BulkShot._UseAmmoRoutine_d__9;
 using CombatPattern = Il2CppRefactor.Combat.CombatPattern;
 using EnergyCondition = Il2CppRefactor.Combat.EnergyCondition;
 using EnergySpendRoutine = Il2CppRefactor.Combat.EnergyCondition._OnSuccessCondition_d__2;
@@ -78,8 +78,8 @@ internal static class CoreUnitObjectPatch
         }
     }
 
-    // A form whose player prefab the game does not have falls back to a human one of the same role (CoreUnits.Fallback),
-    // so a bandit never spawns without an object.
+    // A form whose player prefab the game does not have falls back to a human one of the same role (CoreUnits.Fallback), so a
+    // bandit never spawns without an object.
     private static void Postfix(ResourceLoader __instance, ref UnitObject __result, string __state)
     {
         if (__state == null || __result != null) return;
@@ -136,22 +136,17 @@ internal static class CoreUnitPatternPatch
     }
 }
 
-// The enemy behaviour tree's move check reads the combat behaviour's TargetEntity without a null
-// check (SetMoveIfAvailable.CanMoveToHostile: GetCombatBehviour). A
-// bandit that aims at a cell has none, so the check threw every tick and the bandit stood still
-// (Melon, 501 times in 8 s). For a Core unit without a target entity the check answers
-// "no move" and the tree goes on; every other unit runs the game's check. Private, patched by name.
-// (the formation walked to the party instead): the check sets a
-// MoveTask of its own. (not one bandit order ever
-// arrived, moved=0): the tree walks a plain MoveTask only behind this check, and the check says yes only when
-// it set a new one (return 1, the same LastTarget return 0; which also finds no range check in it). While Core's own move order of the unit
-// runs (GroupAiMoveWatch.Stops) it answers "yes" without a task of its own, so the tree walks Core's MoveTask.
+// The enemy behaviour tree's move check reads the combat behaviour's TargetEntity without a null check. A bandit that aims at a
+// cell has none, so the check would throw every tick and the bandit would stand still. For a Core unit without a target entity
+// it answers "no move"; every other unit runs the game's check. The tree walks a plain MoveTask only behind a yes of this check,
+// and the check says yes only when it set a new task itself. While Core's own move order of the unit runs
+// (GroupAiMoveWatch.Stops) it therefore answers yes without a task of its own, and the tree walks Core's. Private, patched by
+// name.
 [HarmonyPatch(typeof(SetMoveIfAvailable), "CanMoveToHostile")]
 internal static class CoreUnitMovePatch
 {
     private static bool Prefix(SetMoveIfAvailable __instance, ref bool __result)
     {
-        // A summon Core holds walks Core's MoveTask the same way (SummonControl); not tied to a side, without a Core unit on the map too.
         if (SummonControl.Any)
         {
             try
@@ -175,8 +170,6 @@ internal static class CoreUnitMovePatch
                 __result = true;
                 return false;
             }
-            // (after healer-hold the tree walked her eight cells into the party with
-            // her last behaviour): the bandits' healer never steps toward a player unit on her own.
             if (GroupAiBandits.HealerKeepsAway(__instance._owner))
             {
                 __result = false;
@@ -228,10 +221,9 @@ internal static class CoreUnitAmmoSpendPatch
     }
 }
 
-// nor does the passive Bulk Shot of a bandit archer: its own routine (Passive_BulkShot.<UseAmmoRoutine>) asks the game to spend
-// the arrows of its extra shots (ConsumeAmmoApplyData), past the ammunition condition above, and the game's item handler threw for a
-// bandit without an inventory (ItemEventHandler.OnEvent(ConsumeAmmoRequested), NullReferenceException).
-// For a Core owner the routine ends before its first step; the extra shots stay.
+// Passive Bulk Shot spends the arrows of its extra shots in a routine of its own (ConsumeAmmoApplyData), past the ammunition
+// condition above, and the game's item handler throws for a unit without an inventory. For a Core owner the routine ends before
+// its first step; the extra shots stay.
 [HarmonyPatch(typeof(BulkShotAmmoRoutine), "MoveNext")]
 internal static class CoreUnitBulkShotAmmoPatch
 {
@@ -317,8 +309,8 @@ internal static class CoreUnitUnconsciousPatch
     }
 }
 
-// A dead bandit keeps its kit on the body:
-// nothing drops at death, undressing drops the kit (step 2, CoreUnits.DropKit). Core notes the corpse.
+// A dead bandit keeps its kit on the body: nothing drops at death, undressing drops the kit (CoreUnits.DropKit). Core notes the
+// corpse.
 [HarmonyPatch(typeof(EntityEventHandler), "DropUnitItem")]
 internal static class CoreUnitDropPatch
 {

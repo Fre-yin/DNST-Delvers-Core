@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Revive scroll rules: count, sickness, price, and where a revived character appears.
 internal static class ReviveRulesSection
 {
     internal static void Run()
@@ -12,7 +11,6 @@ internal static class ReviveRulesSection
         ScrollLook();
     }
 
-    // (variant 4): paper gold-yellow, ribbon silver, outline and a near tone kept apart from others.
     static void ScrollLook()
     {
         Check(ScrollGlowRules.Turn(0xC1, 0xBD, 0xA1) == (0xF2, 0xCF, 0x5C) && ScrollGlowRules.Turn(0xCF, 0x2D, 0x27) == (0xC4, 0xCA, 0xD2)
@@ -28,7 +26,6 @@ internal static class ReviveRulesSection
 
     static void ReviveScrollRules()
     {
-        // Revive scroll rules: count and sickness by combat difficulty, price per part.
         Check(ReviveRules.FromGame(4, true) == ReviveRules.Level.Apocalypse && ReviveRules.FromGame(4, false) == ReviveRules.Level.Downfall
                 && ReviveRules.FromGame(3, true) == ReviveRules.Level.VeryHard && ReviveRules.FromGame(9, false) == ReviveRules.Level.Downfall
                 && ReviveRules.FromGame(-1, false) == ReviveRules.Level.Easy,
@@ -63,8 +60,6 @@ internal static class ReviveRulesSection
                 && ReviveText.PanicKey.StartsWith(CoreSaveEffects.Prefix, StringComparison.Ordinal)
                 && !ReviveText.SicknessKey.StartsWith("AFFECTER_DelversElf", StringComparison.Ordinal),
             "revive effects: words in all ten languages, keys under Core's own prefix so saves keep them out");
-        // The game picks the tooltip type from the second-to-last part of a key split at '_'; with a
-        // second underscore our effects showed a plain text tooltip without values.
         Check(new[] { ReviveText.SicknessKey, ReviveText.PanicKey, ReviveText.ScrollKey }.All(key => key.Split('_').Length == 2)
                 && ReviveText.ScrollKey.StartsWith(CoreSaveItems.Prefix, StringComparison.Ordinal),
             "Core's own keys have exactly one underscore, so the game shows its full tooltips");
@@ -87,8 +82,6 @@ internal static class ReviveRulesSection
 
     static void ReviveCell()
     {
-        // Where a revived character appears (the caster must not block): the body's
-        // cell when free, otherwise the first free neighbour N, E, S, W, NE, SE, SW, NW; none blocks.
         var corpseKind = ReviveRules.ChooseReviveCell(10, 20, true, (x, y) => false, out var cx, out var cy);
         Check(corpseKind == ReviveRules.ReviveCellKind.Corpse && cx == 10 && cy == 20,
             "a free body cell keeps the revived character where the body lay");
@@ -108,8 +101,6 @@ internal static class ReviveRulesSection
             "without any free cell the revive is refused, and the log words are corpse, neighbor and none");
     }
 
-    // The locked share of health and energy: the share that holds a cap, the cap a share stands for,
-    // and the full maximum without the share.
     static void ReviveShare()
     {
         float[] caps = { 0.10f, 0.55f, 0.65f, 0.9f };
@@ -131,7 +122,6 @@ internal static class ReviveRulesSection
                 && ReviveShareRules.HasShare(0.01f) && ReviveShareRules.HasShare(-35f) && !ReviveShareRules.HasShare(-0.0099f),
             "a cap from 99.5 % is lifted and a share from one hundredth is there");
 
-        // A down's cap of 65 % leaves a share of -35 on a maximum of 100; the maximum read now is 65.
         var downShare = ReviveShareRules.ShareForCap((float)ReviveRules.DownStartShare, 0f);
         var maxWithDownShare = 100f * (100f + downShare) / 100f;
         Check(Near(ReviveShareRules.FullMax(maxWithDownShare, downShare, downShare), 100),

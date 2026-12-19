@@ -156,7 +156,6 @@ internal static class LoadIntegrityGuard
         if (blocked) LoadIntegrityNotice.RequestDialog(NoticeDelayAfterLoadSeconds);
     }
 
-    // expectedSequence < 0 aborts whatever load is running.
     private static void AbortLoad(string source, Exception reason, int expectedSequence)
     {
         bool firstFailure;
@@ -242,11 +241,10 @@ internal static class LoadIntegrityGuard
         catch (Exception ex) { DelversHost.Warning("CORE_LOAD_WATCHDOG_STOP_FAILED: " + ex.Message); }
     }
 
-    // The failure of Core's read of exactly the file being loaded (CoreSaveStore.RememberFailed).
     private static Exception ReadFailureOf(CampaignSaveData saveData)
     {
         try { return saveData == null ? null : CoreSaveStore.ReadFailureOf(CoreSavePaths.SavePathOf(saveData)); }
-        catch (Exception) { return null; }   // the load must begin even if the lookup fails
+        catch (Exception) { return null; }
     }
 
     private static string DescribeCampaign(CampaignSaveData saveData)
@@ -270,7 +268,6 @@ internal static class LoadIntegrityGuard
     new[] { typeof(CampaignSaveData) })]
 internal static class DelversCampaignDeserializeGuardPatch
 {
-    // Before CoreSaveDataLoadPatch and ApocalypseLoadPatch: their failures need the begun load.
     [HarmonyPriority(Priority.First)]
     private static void Prefix(CampaignDataContainer __instance, CampaignSaveData data)
     {
@@ -318,7 +315,7 @@ internal static class DelversCampaignLoadFailedPatch
 }
 
 [HarmonyPatch(typeof(CampaignSaveLoader), nameof(CampaignSaveLoader.Save),
-    new[] { typeof(string), typeof(bool), typeof(string) })]
+    new[] { typeof(string), typeof(bool), typeof(string), typeof(CampaignSaveLease) })]
 internal static class DelversCampaignSaveGuardPatch
 {
     // An exception here would make the native Save fail without a word. If the guard itself
@@ -326,7 +323,6 @@ internal static class DelversCampaignSaveGuardPatch
     // native save runs. Either way the reason is logged.
     private static bool Prefix(bool isAutoSave, ref bool __result)
     {
-        // A combat difficulty a test set is put back first, so no save holds it (CombatDifficultyTest).
         try { CombatDifficultyTest.BeforeSave(); }
         catch (Exception ex)
         {

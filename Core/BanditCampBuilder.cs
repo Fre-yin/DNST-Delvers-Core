@@ -8,23 +8,12 @@ using DungeonGenerationAttemptResult = Il2CppRefactor.Map.DungeonGenerator.Dunge
 
 namespace DungeonSettlersDelvers.Core;
 
-// The forest bandits' camp built into a generated floor (the camp hangs on the floor through a real
-// corridor of the game, like any room). Before the game builds the map from its generator result
-// (DungeonGeneratorStrategy.GeneratePrepared, the place the Modding Toolkit's dev room uses), Core decides on the floor
-// (BanditCampChoice), places camp and corridor beside an anchor room (BanditCampPlacement), writes their cells into the floor's
-// raw grids and adds both as rooms of the game: the camp, a corridor record of type 99 between camp and anchor, and the
-// corridor on the anchor's list of connected rooms. The game then builds grid, picture, paths and room areas from that, and saves
-// them like any floor. Everything is worked out first and written only at the end; when anything does not fit, the floor stays
-// as the game made it, without a camp and without bandits, with a log line.
 internal static class BanditCampBuilder
 {
-    // force: the normal camp also on a floor with the Alpha (BanditCampChoice.Decide, ignoreAlpha), for tests that need a camp.
     internal const string ModeAuto = "auto", ModeNormal = "normal", ModeMirrored = "mirrored", ModeOff = "off", ModeForce = "force";
 
-    // Test hook (DelversCoreRuntime.BanditCampForTest): the variant of the next camps, or none; auto is the seed's pick.
     private static string testMode = ModeAuto;
 
-    // The camp of the floor built last, for its furnishing (BanditCampFurnish); null when that floor has none.
     internal static BanditCampBuilt Last { get; private set; }
 
     internal static void ResetLifecycle()
@@ -59,7 +48,6 @@ internal static class BanditCampBuilder
             DelversHost.Warning(BanditCampBuildRules.FailedLine(seed, region, floor, BanditCampBuildRules.FileReason, problem));
             return;
         }
-        // A test that asks for one variant gets only that one.
         var otherSide = rule.OtherSide && (testMode == ModeAuto || testMode == ModeForce);
         var site = new Site(pre);
         var tried = new List<string>();
@@ -74,7 +62,6 @@ internal static class BanditCampBuilder
         DelversHost.Info(BanditCampBuildRules.PlacedLine(seed, region, floor, variant, Last.CampId, Last.CorridorId, anchor.ID, plan, room.Width, room.Height));
     }
 
-    // The first anchor, in the decision's order, and the first variant with a place there under the rule; null when none fits.
     private static (DungeonPreRoomData Anchor, BanditCampRoom Room, int Variant, BanditCampPlan Plan)? FirstPlace(Site site,
         BanditCampProbe.FloorGraph graph, BanditCampChoice.Decision decision, BanditCampBuildRules.CampRule rule, bool otherSide, List<string> tried)
     {
@@ -99,9 +86,6 @@ internal static class BanditCampBuilder
         return null;
     }
 
-    // The seed scan's check (BanditCampTemplates): why the camp would not come on this generator result of the forest's fourth floor
-    // under the rule in use (BanditCampBuildRules.InUse), or null when it would be placed; nothing is written. The variant is the
-    // floor's own pick, as in the game.
     internal static string Measure(DungeonPreMapData pre, int seed)
     {
         if (pre == null) return BanditCampBuildRules.NoCellsReason;
@@ -114,7 +98,6 @@ internal static class BanditCampBuilder
         return FirstPlace(new Site(pre), graph, decision, rule, rule.OtherSide, new List<string>()) == null ? BanditCampPlacement.NoSpace : null;
     }
 
-    // The floor's raw data: its three grids and what a place needs from them.
     private sealed class Site
     {
         private readonly DungeonPreMapData pre;
@@ -135,7 +118,6 @@ internal static class BanditCampBuilder
                     isVoid[x, y] = grids[x, y] == BanditCampLayout.GridVoid;
         }
 
-        // Null with the plan when the camp fits beside this anchor, else the reason.
         internal string Try(BanditCampRoom room, DungeonPreRoomData anchor, out BanditCampPlan plan, int maxLength = BanditCampPlacement.MaxLength)
         {
             plan = null;
@@ -147,8 +129,6 @@ internal static class BanditCampBuilder
             return plan.IsPlaced ? null : plan.Reason;
         }
 
-        // The anchor's floor cells on the grid. The game's room cells count from the room's pivot, the pivot from the middle of
-        // the floor (as in the Toolkit's dev room); a room whose cells do not land on floor that way is skipped.
         private List<(int X, int Y)> FloorCells(DungeonPreRoomData anchor)
         {
             var occupied = anchor?.RoomOccupiedPos;
@@ -170,7 +150,6 @@ internal static class BanditCampBuilder
             return grid != BanditCampLayout.GridVoid && grid != BanditCampLayout.GridRoof && grid != BanditCampLayout.GridSide;
         }
 
-        // Writes the cells and adds camp and corridor to the floor's rooms; the plan was checked by Try.
         internal BanditCampBuilt Build(BanditCampRoom room, DungeonPreRoomData anchor, BanditCampPlan plan, List<string> ids, int seed, int region,
             int floor, int variant)
         {
@@ -199,9 +178,6 @@ internal static class BanditCampBuilder
             return new BanditCampBuilt(seed, region, floor, variant, campId, corridorId, anchor.ID, room, plan);
         }
 
-        // A room of the game: a copy of a table row without monsters and buildings (as the Toolkit's dev room copies its row), its
-        // cells from the pivot in the middle of its box, no spawn or decoration cells of the game; the repeat mode is the anchor's
-        // (Edgar's type, which Core names only through the anchor).
         private DungeonPreRoomData Row(string tableKey, string id, RoomType type, DungeonPreRoomData anchor, List<(int X, int Y)> cells,
             params string[] connected)
         {
@@ -242,7 +218,6 @@ internal static class BanditCampBuilder
     }
 }
 
-// The camp built into a floor: what its furnishing and the save's block need.
 internal sealed class BanditCampBuilt
 {
     internal BanditCampBuilt(int seed, int region, int floor, int variant, string campId, string corridorId, string anchorId, BanditCampRoom room,

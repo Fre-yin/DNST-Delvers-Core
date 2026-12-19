@@ -1,12 +1,11 @@
 namespace DungeonSettlersDelvers.Core;
 
-// DelversCoreRuntime, the test hooks: wounds, enemy abilities, first hints, the camp probes, the slow motion, the group AI,
-// Lifebloom, corpses, bandits, the next test campaign and the equipment marker's summary. The Toolkit calls them by name;
-// most act only in the loaded test campaign.
+// Test hooks: wounds, enemy abilities, first hints, the camp probes, the slow motion, the group AI, Lifebloom, corpses, bandits,
+// the next test campaign. Tools call them by name; most act only in the loaded test campaign.
 public static partial class DelversCoreRuntime
 {
-    // The bleeding wound of combat Apocalypse and the creation of a test
-    // campaign through the game's screen. GUIDs are strings, results BCL types, for reflection.
+    // The bleeding wound of combat Apocalypse and the creation of a test campaign through the game's screen. GUIDs are strings,
+    // results BCL types, for reflection.
     public const string MinimumApiVersionForWounds = "1.8.0";
 
     // Test hook, only in the loaded test campaign: the wound gets this many stacks (BufferPerStack HP each);
@@ -53,9 +52,8 @@ public static partial class DelversCoreRuntime
         }
     }
 
-    // Test hook, only in the loaded test campaign: how an open wound shows on the body until
-    // the author has chosen: "pop" (the game's short bleeding pop, default), "loop" (the same as
-    // "pop"; the looping pool lies on the ground now) or "off". Not saved; a restart goes back to "pop".
+    // Test hook, only in the loaded test campaign: how an open wound shows on the body: "pop" (the game's short bleeding pop,
+    // default), "loop" (the same as "pop") or "off". Not saved; a restart goes back to "pop".
     public static bool SetWoundFxModeForTest(string mode)
     {
         if (!WoundFx.TryParseMode(mode, out var parsed) || !LoadedTestCampaign()) return false;
@@ -67,9 +65,6 @@ public static partial class DelversCoreRuntime
     // Health the unit's open wound has drained since it opened (Wounds.DrainedTotal); 0 without.
     public static double WoundDrainTotalForTest(string unitGuid)
         => Guid.TryParse(unitGuid, out var unit) ? Wounds.DrainedTotal(unit) : 0;
-
-    // ---- enemy abilities (EnemyAbilities), only in the loaded test campaign ----
-    // kind: "bleed", "silence" or "sleep" (EnemyAbilityRules.TryParse).
 
     // outcome: "always", "never" or "clear" (back to the roll).
     public static bool SetEnemyAbilityRollForTest(string kind, string outcome)
@@ -110,8 +105,6 @@ public static partial class DelversCoreRuntime
     public static string EnemyAbilityStatus(string kind)
         => EnemyAbilityRules.TryParse(kind, out var parsed) ? EnemyAbilities.Status(parsed) : null;
 
-    // ---- first hints (FirstHints) ----
-
     // Shows one hint now, also when it was shown before; only in the loaded test campaign.
     public static bool ShowHintForTest(string key)
     {
@@ -148,8 +141,6 @@ public static partial class DelversCoreRuntime
 
     public static string HintsStatus() => FirstHints.Status();
 
-    // ---- room graph probe of the bandits' camp (BanditCampProbe): only logs ----
-
     // Logs every generated forest floor 4 (CORE_BANDITS_GRAPH*) for this session; false switches it off.
     public static bool SetCampProbeForTest(bool on)
     {
@@ -157,9 +148,8 @@ public static partial class DelversCoreRuntime
         return true;
     }
 
-    // The camp's wake on entering (BanditCampWake) for the camp built in the loaded test campaign, whatever its camp file says
-    // (today's camp files have it off). Written into Core's block like the camp file's own value, so the
-    // game's next save keeps it; false without a test campaign or without a built camp (CORE_TEST_CAMP_WAKE).
+    // The camp's wake on entering (BanditCampWake) for the camp built in the loaded test campaign, whatever its camp file says.
+    // Written into Core's block, so the game's next save keeps it; false without a test campaign or without a built camp.
     public static bool SetCampWakeForTest(bool on)
     {
         var data = CoreSaveStore.Current;
@@ -208,8 +198,6 @@ public static partial class DelversCoreRuntime
         return result;
     }
 
-    // ---- group AI (GroupAiPolicy), Core's enemies and Lifebloom: still in testing ----
-
     public static bool SetGroupAiForTest(bool on) => GroupAiSettings.SetForTest(on);
 
     public static string GroupAiStatus() => GroupAiPolicy.Status();
@@ -234,8 +222,7 @@ public static partial class DelversCoreRuntime
 
     public static string GroupAiBanditStatus() => GroupAiBandits.Status();
 
-    // Test hook: with on the unit counts nowhere for the group AI, neither as a
-    // hostile of the bandits (fallen last, hostiles=, protect target, ring, formation) nor as an ally of the
+    // Test hook: with on the unit counts nowhere for the group AI, neither as a hostile of the bandits nor as an ally of the
     // party, and Core decides nothing for it; on=false lets it in again. Holds for the session.
     public static bool ExcludeFromGroupAiForTest(string unitGuid, bool on)
     {
@@ -245,17 +232,15 @@ public static partial class DelversCoreRuntime
         return done;
     }
 
-    // Equipment on the body (CorpseKeep): the corpse's state for the Toolkit,
-    // "unit=<guid> found=1 dead=1 player=1 items=3 keys=A+B+C carried=0 undressed=0 listed=0" or "found=0".
-    // Reads only.
+    // Equipment on the body (CorpseKeep): the corpse's state, "unit=<guid> found=1 dead=1 player=1 items=3 keys=A+B+C carried=0
+    // undressed=0 listed=0" or "found=0". Reads only.
     public static string CorpseStatusForTest(string unitGuid)
         => Guid.TryParse(unitGuid, out var guid) && guid != Guid.Empty ? CorpseKeep.Status(guid) : null;
 
-    // Core's value for the action "undress" (step 2), so the Toolkit finds it in the game's action list.
+    // Core's value for the action "undress" in the game's action list.
     public static int CorpseUndressValueForTest() => CorpseRules.UndressTask;
 
-    // The forest bandits (ApocalypseRules.Bandits): only in combat Apocalypse; the Toolkit's override
-    // holds for the session, ClearBanditsForTest lifts it.
+    // The forest bandits (ApocalypseRules.Bandits) on or off for the session; ClearBanditsForTest lifts it.
     public static bool SetBanditsForTest(bool on)
     {
         ApocalypseRules.SetBanditsTest(on);
@@ -270,14 +255,19 @@ public static partial class DelversCoreRuntime
 
     public static bool BanditsActive() => ApocalypseRules.Bandits;
 
-    // Shift held for the bandage on another unit (BandageOnOther), only in a marked test campaign; false lifts it. For checks of
-    // Core's handler only: it skips the game's binding check, which a real Shift has to pass (ShiftTwin), and so hid that gap.
+    // Shift held for the bandage on another unit (BandageOnOther), only in a marked test campaign; false lifts it. Skips the
+    // game's binding check, which a real Shift has to pass (ShiftTwin).
     public static bool SetShiftForTest(bool held)
     {
         if (held && !LoadedTestCampaign()) return false;
         BandageOnOther.SetShiftTest(held);
         return true;
     }
+
+    // The formation's key J pressed (TacticalFormationKey), with shift Shift+J, only in a marked test campaign: a posted key never
+    // reaches Input. Returns Switch, Open or None (CORE_TACTICAL_KEY names the reason), notest.
+    public static string TacticalKeyForTest(bool shift)
+        => LoadedTestCampaign() ? TacticalFormationKey.Press(shift) : "notest";
 
     // Test tool: the herbalist healerGuid casts her Strange Seed at targetGuid's cell (null: the nearest hostile) at her next
     // decision in combat, or with upgrade grows her seed into the mucus sprayer. Returns queued or nohealer;
@@ -291,11 +281,9 @@ public static partial class DelversCoreRuntime
         return result;
     }
 
-    // Test tool for areas (API 1.10.0; a skill order does nothing for enemies): the enemy unitGuid
-    // uses skillKey at its next combat decision, at target, a unit GUID or a cell "x,y" (null for skills on the user itself).
-    // Only in the loaded test campaign. Returns queued, notest, nounit, noskill, notarget, nopattern, nohook or failed;
-    // CORE_TEST_ENEMY_SKILL logs the decision: cast, noskill, cooldown, notarget, range or forced (taunted, for a skill on a
-    // cell; the game would lose the cell). Takes effect only when called.
+    // Test tool for areas: the enemy unitGuid uses skillKey at its next combat decision, at target, a unit GUID or a cell "x,y"
+    // (null for skills on the user itself). Only in the loaded test campaign. Returns queued, notest, nounit, noskill, notarget,
+    // nopattern, nohook or failed. Since API 1.10.0.
     public static string UseEnemySkillForTest(string unitGuid, string skillKey, string target = null)
     {
         string result;
@@ -373,7 +361,7 @@ public static partial class DelversCoreRuntime
     // "combat=true management=false noPause=true slow=false charge=5.0 ambushOff=true sharpened=3".
     public static string ApocalypseStatus() => ApocalypseDifficulty.Describe();
 
-    // Test hook the equipment marker's summary since the last bind, word for word; only in the loaded
-    // test campaign, else null, and null once the marker is off. Only reads: no line, no settling.
+    // The equipment marker's summary since the last bind; only in the loaded test campaign, else null, and null once the marker
+    // is off. Only reads.
     public static string EquipmentMarkerSummaryForTest() => LoadedTestCampaign() ? EquipmentMarker.SummaryForTest() : null;
 }

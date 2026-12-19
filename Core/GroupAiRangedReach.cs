@@ -2,23 +2,15 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A ranged party unit whose
-// target stands beyond its kit's reach (the basic attack's range) walks GroupAiReachRules.ReachSteps toward its focus, else the
-// foe nearest to the healer, else the nearest foe, by Core's own move order (GroupAiZones.OrderMove, so not a player's
-// order); the limit is checked again at every step since each order is short. A player's order goes first.
-// (no CORE_AI_REACH at all, some bandit always stood within 5): it walks when its target stands
-// beyond the kit's reach, whoever else is near; the author's limit (no foe within 3) stays.
 internal static class GroupAiRangedReach
 {
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
 
     internal static void Reset() => lastLogged.Clear();
 
-    // True when a move order was given; the caller then leaves the decision to the game.
     internal static bool TryMove(GroupAiSituation s)
     {
         if (s == null || s.Role != GroupAiRole.Ranged || s.State != CombatState.InCombat || s.Enemies.Count == 0 || GroupAiStance.PlayerQuiet(s.Guid)) return false;
-        // In formation a ranged member keeps its place and shoots what comes into reach (GroupAiFormation).
         if (GroupAiFormation.Holds(s.Owner)) return false;
         var range = KitRange(s);
         var nearest = s.ClosestEnemy;
@@ -72,11 +64,9 @@ internal static class GroupAiRangedReach
         return best;
     }
 
-    // Only foes already fighting count, never a camp further off that has not woken.
     private static bool InCombat(GroupAiSituation.Figure enemy)
         => CoreGame.Component<CombatInfoComponent>(enemy.Unit.Cast<IEntity>())?.GetCombatState() == CombatState.InCombat;
 
-    // One line per change of action and target, and per step.
     private static void Note(GroupAiSituation s, string action, GroupAiSituation.Figure target, string to, int range, int nearest)
     {
         var key = action + "|" + (target?.Guid ?? "-") + "|" + (to ?? "-");

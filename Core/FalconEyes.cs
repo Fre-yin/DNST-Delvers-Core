@@ -22,6 +22,7 @@ using CheckItemSkillAccessible = global::Refactor.Task.CheckItemSkillAccessible;
 using IsMeleeSkill = global::Refactor.Task.IsMeleeSkill;
 using SharedEntityBrain = global::Refactor.Task.SharedEntityBrain;
 using RangeCondition = global::Refactor.Combat.RangeCondition;
+using SkillRangeCalculator = global::Refactor.Combat.SkillRangeCalculator;
 using SkillExecutionContext = global::Refactor.Combat.ExecutionContext;
 using ExecutionCheckResult = global::Refactor.Combat.ExecutionCheckResult;
 #else
@@ -45,35 +46,22 @@ using CheckItemSkillAccessible = Il2CppRefactor.Task.CheckItemSkillAccessible;
 using IsMeleeSkill = Il2CppRefactor.Task.IsMeleeSkill;
 using SharedEntityBrain = Il2CppRefactor.Task.SharedEntityBrain;
 using RangeCondition = Il2CppRefactor.Combat.RangeCondition;
+using SkillRangeCalculator = Il2CppRefactor.Combat.SkillRangeCalculator;
 using SkillExecutionContext = Il2CppRefactor.Combat.ExecutionContext;
 using ExecutionCheckResult = Il2CppRefactor.Combat.ExecutionCheckResult;
 #endif
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bow's Falcon Eyes beyond sight (BossEffectRules): +2 range on the bearer's attack skills, more crit at a distance.
-// Range: the game keeps one skill object per key for every unit (CombatDataManager.GetActiveSkillData), so get_Range does
-// not know whose skill it is. Each method of the game that reads a range for a unit pushes that unit as owner before it runs
-// and a finalizer pops it, also on an exception: the player's target mode (its user), the party member's combat decision
-// and its behaviour tree nodes for using a skill, moving to a target and checking range (their brain's owner), the move
-// helper (its brain), the formation line (its unit), the skill target filter (the user of its arguments) and the range
-// indicator (the one selected unit, else none); get_Range adds the bonus only for the innermost owner, when it wears the bow and holds that skill. Outside
-// these methods, and for every other unit, the range stays the game's. The enemies' AI (DecideNonPlayerCombatBehaviour) is
-// left out: Core's bandits only show their kit and carry no item effects (BossEffects.Wears reads the effect's affecter), so
-// the boss party's archer has no Falcon Eyes, nor the others their parts' effects (the boss party does not
-// use its items' effects for now, the weapons are strong already; maybe later after player feedback).
-// Crit: around DamageSimulator.CalculateResult the bearer's crit chance goes up by the distance bonus and down again in a
-// finalizer (StatusComponent.AddValue; the roll reads the live status, StatusReader.GetValue -> GetFinalValue).
-// That patch is put on by hand (FalconCritInstall), never by attribute: DamageSimulator's type initializer reads
-// SystemVar.Combat.DamagePartsRatio, which is null until MainFlow.InitCore has run SystemVar.Init. Patching it at mod start ran the
-// initializer too early, the type stayed broken for the session and no campaign loaded (run log; trap list, row 10).
 internal static class FalconEyes
 {
     private static readonly Stack<IEntity> owners = new();
+    private static readonly HashSet<string> rangeLogged = new(StringComparer.Ordinal);
 
     internal static void ResetLifecycle()
     {
         owners.Clear();
+        rangeLogged.Clear();
         FalconCritInstall.ResetLifecycle();
     }
 
@@ -92,25 +80,33 @@ internal static class FalconEyes
         return ExtendedRange(owners.Peek(), skill.Data, range);
     }
 
-    // The range the owner's skill has with Falcon Eyes: the given range plus the bonus, or the given range as it is.
     private static int ExtendedRange(IEntity owner, SkillTableData data, int range)
     {
         if (owner == null || data == null || !BossEffects.Wears(owner, BossItemRules.BowKey)) return range;
         var holds = CoreGame.Component<SkillComponent>(owner)?.HasSkill(data.Key) == true;
-        return BossEffectRules.RangeWithBonus(range, holds, data.Key);
+        var falcon = BossEffectRules.FalconSkill(data.Key, data.IsBasicAttackSkill, data.RequiredEquipment, (int)data.DamageType != 0,
+            key => GroupAiRoles.Sheet(key)?.IsBasicAttackSkill == true);
+        var extended = BossEffectRules.RangeWithBonus(range, holds, falcon);
+        if (extended > range && rangeLogged.Add(owner.Guid.ToString("D") + "/" + data.Key))
+            BossEffects.Line("falcon-range", owner, FormattableString.Invariant($"skill={data.Key} range={range}->{extended}"));
+        return extended;
     }
 
-    // The game's checks of a cast read the table range past the getter (BossEffectRules.CastRangeCorrection). When one of
+    // The game's checks of a cast read the skill's range past GetRange (BossEffectRules.CastRangeCorrection). When one of
     // them says out of range, the answer is asked again with Falcon Eyes' range. Only the answer "out" is asked again, and
     // only when the bearer's skill has a bonus at all. The distance is the one the game measures: to the target entity
     // (GetDistanceWithEnemy), else to the target cell.
+    // The game's own range of a skill for its user (since 0.4.38 the table range less Close Aim); the calculator holds no state.
+    private static readonly SkillRangeCalculator Calculator = new();
+
     internal static bool InExtendedCastRange(SkillExecutionContext context, IInMapDataSupplier inMap, int correction)
     {
         var user = context?.User;
         var data = context?.Publisher?.TryCast<ActiveSkill_Base>()?.Data;
         if (user == null || data == null || inMap == null) return false;
-        var range = ExtendedRange(user, data, data.Range);
-        if (range <= data.Range) return false;
+        var own = Calculator.GetAdjustedRange(data, user);
+        var range = ExtendedRange(user, data, own);
+        if (range <= own) return false;
         var target = context.TargetEntity;
         int distance;
         if (target != null) distance = CombatUtility.GetDistanceWithEnemy(user, target, inMap);
@@ -119,7 +115,6 @@ internal static class FalconEyes
         return BossEffectRules.InCastRange(distance, range, correction);
     }
 
-    // The crit bonus put on the attacker for this one roll, or 0.
     internal static float CritBefore(DamageExecutionData data)
     {
         var user = data?.User;
@@ -144,7 +139,7 @@ internal static class FalconEyes
     }
 }
 
-[HarmonyPatch(typeof(ActiveSkill_Base), nameof(ActiveSkill_Base.Range), MethodType.Getter)]
+[HarmonyPatch(typeof(ActiveSkill_Base), nameof(ActiveSkill_Base.GetRange))]
 internal static class FalconRangePatch
 {
     private static void Postfix(ActiveSkill_Base __instance, ref int __result)
@@ -200,8 +195,6 @@ internal static class FalconCritPatch
     }
 }
 
-// Puts FalconCritPatch on at the first hook (LatePatches) that finds the combat data loaded: the end of the boot, else the start
-// of a load or of a campaign. All three come before the first hit. At most once per session (LatePatchGate); a failure costs only the crit bonus.
 internal static class FalconCritInstall
 {
     private const string Name = "falcon-crit";
@@ -227,7 +220,6 @@ internal static class FalconCritInstall
         DelversHost.Info(LatePatchGate.Line(Name, at, gate.State));
     }
 
-    // The value DamageSimulator's type initializer reads; SystemVar.Combat has no initializer of its own.
     private static bool CombatDataReady()
     {
         try
@@ -262,9 +254,6 @@ internal static class FalconCritInstall
     }
 }
 
-// ---- the readers: each pushes the unit the range is read for (reader list, numbers as there) ----
-
-// 1. The player's target mode: the user is a parameter.
 [HarmonyPatch(typeof(UseSkillMode), nameof(UseSkillMode.GetPossibleTarget))]
 internal static class FalconOwnerUseSkillMode
 {
@@ -277,7 +266,6 @@ internal static class FalconOwnerUseSkillMode
     }
 }
 
-// 2. The party member's combat decision: its brain's owner.
 [HarmonyPatch]
 internal static class FalconOwnerDecidePlayer
 {
@@ -296,7 +284,6 @@ internal static class FalconOwnerDecidePlayer
     }
 }
 
-// 4. to 6., 8. to 11.: behaviour tree nodes of a unit, their brain's owner.
 [HarmonyPatch(typeof(UseSkillTask), "OnStart")]
 internal static class FalconOwnerUseSkill
 {
@@ -392,7 +379,6 @@ internal static class FalconOwnerIsMeleeSkill
     }
 }
 
-// 7. The move helper of a unit's brain.
 [HarmonyPatch]
 internal static class FalconOwnerMoveTaskHelper
 {
@@ -411,7 +397,6 @@ internal static class FalconOwnerMoveTaskHelper
     }
 }
 
-// 12. The formation line of a unit: the unit is a parameter.
 [HarmonyPatch(typeof(FormationLineDecider), nameof(FormationLineDecider.Decide))]
 internal static class FalconOwnerFormationLine
 {
@@ -424,7 +409,6 @@ internal static class FalconOwnerFormationLine
     }
 }
 
-// 13. The range indicator: the owner only when exactly one unit is selected; otherwise none (no bonus shown).
 [HarmonyPatch(typeof(CombatInfoViewPresenter), nameof(CombatInfoViewPresenter.ShowIndicator))]
 internal static class FalconOwnerIndicator
 {
@@ -447,7 +431,6 @@ internal static class FalconOwnerIndicator
     }
 }
 
-// 14. The skill target filter: the user of its own arguments.
 [HarmonyPatch(typeof(SkillUseFilter), nameof(SkillUseFilter.CreateMove))]
 internal static class FalconOwnerSkillUseFilter
 {

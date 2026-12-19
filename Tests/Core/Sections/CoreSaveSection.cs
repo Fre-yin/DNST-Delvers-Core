@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Core's own data inside the campaign save: block, effects, items, data and store.
 internal static class CoreSaveSection
 {
     const string OwnScroll = CoreSaveItems.Prefix + "ReviveScroll";
@@ -13,11 +12,20 @@ internal static class CoreSaveSection
 
     static string ItemEntry(Guid guid, string key) => "\"" + guid + "\": {\n  \"Guid\": \"" + guid + "\",\n  \"Key\": \"" + key + "\"\n}";
 
+    static void WrittenLines()
+    {
+        var campaign = Guid.Parse("fc5e4487-70b7-413c-8865-0835d506e489");
+        Check(CoreSaveStore.WrittenLine(true, campaign, "Clan.json") == "CORE_SAVE_WRITTEN scope=own campaign=fc5e4487-70b7-413c-8865-0835d506e489 file=Clan.json"
+                && CoreSaveStore.WrittenLine(false, Guid.Empty, "Clan.json") == "CORE_SAVE_WRITTEN scope=rewrite file=Clan.json",
+            "save: each written campaign file is logged as an own save or a rewrite");
+    }
+
     internal static void Run()
     {
         try
         {
             SaveBlockText();
+            WrittenLines();
             OwnEffects();
             OwnItems();
             SaveData();
@@ -35,7 +43,6 @@ internal static class CoreSaveSection
 
     static void SaveBlockText()
     {
-        // Core's own data inside the campaign save: text work, content and the store.
         var save = "{\r\n  \"EntityContainerSaveData\": {\"a\": [1, 2, {\"b\": \"x}\\\"y\"}]},\r\n  \"CampaignSaveHeader\": {\"SaveName\": \"Test\"}\r\n}\r\n";
         var block = "{\"version\":1,\"campaign\":\"c68842b3-e50b-43df-8604-07dc8ca269b2\"}";
         var with = CoreSaveBlock.Append(save, block);
@@ -65,7 +72,6 @@ internal static class CoreSaveSection
 
     static void OwnEffects()
     {
-        // Core's own effects stay out of the game's part of a save.
         string Holders(params string[] keys)
             => "{\"AffecterHolders\": [" + string.Join(",", keys.Select(key =>
                 "\n  {\n    \"Key\": \"" + key + "\",\n    \"Stack\": 1,\n    \"Duration\": 3.5,\n    \"InitialDuration\": 7.0\n  }")) + "\n], \"Next\": 1}";
@@ -93,7 +99,6 @@ internal static class CoreSaveSection
 
     static void OwnItems()
     {
-        // Core's own items: written as their native stand-in, turned back by GUID when read.
         CoreSaveItems.Clear();
         CoreSaveItems.Register(OwnScroll, "ITEM_ReturnScroll");
         var scrollA = Guid.NewGuid();
@@ -109,7 +114,6 @@ internal static class CoreSaveSection
         Check(restoredItems == 1 && itemsBack.Contains("\"Key\": \"" + OwnScroll + "\"")
                 && itemsBack.Contains("\"Guid\": \"" + plainScroll + "\",\n  \"Key\": \"ITEM_ReturnScroll\""),
             "own items: reading turns exactly the recorded entity back; a real return scroll stays one");
-        // The herbal bandage is written as cloth now; a save from before holds thick cloth and still comes back.
         {
             const string ownHerbal = CoreSaveItems.Prefix + "HerbalBandage";
             CoreSaveItems.Register(ownHerbal, "ITEM_Textile");
@@ -252,7 +256,6 @@ internal static class CoreSaveSection
         CoreSaveItems.Register(OwnScroll, "ITEM_ReturnScroll");
         var scrollA = Guid.NewGuid();
         var campaign = Guid.NewGuid();
-        // Own items through the whole store: native in the game's part, Core's again when read.
         CoreSaveStore.BeginNewCampaign(campaign);
         var itemSave = "{\n  \"ItemContainerSaveData\": {\"Base\": {\"ItemSaveData\": {" + ItemEntry(scrollA, OwnScroll) + "}}},\n  \"CampaignSaveHeader\": {}\n}";
         CoreSaveStore.SaveStarted();
@@ -263,7 +266,6 @@ internal static class CoreSaveSection
                 && itemRead.Contains("\"Key\": \"" + OwnScroll + "\"") && CoreSaveStore.Current.OwnedItems().ContainsKey(scrollA),
             "save store: an own item is a return scroll in the file and Core's scroll again when the game reads it");
 
-        // (version 4): a block of another campaign restores nothing into a save text that names its campaign.
         var foreignText = "{\n  \"ItemContainerSaveData\": {\"Base\": {\"ItemSaveData\": {" + ItemEntry(scrollA, CoreSaveItems.Prefix + "X") + "}}},\n  \"ClanSaveData\": {\"CampaignGuid\": \"" + Guid.NewGuid().ToString("D") + "\"}\n}";
         var foreignBlockText = CoreSaveBlock.Append(foreignText, CoreSaveBlock.Extract(itemWritten));
         Check(CoreSaveStore.Remember(foreignBlockText, SavePath + ".foreign") == foreignBlockText
@@ -276,14 +278,12 @@ internal static class CoreSaveSection
     static void CampaignFile(TestDelversHost storeHost)
     {
         var unit = Guid.NewGuid();
-        // Core's own file per campaign.
         var archive = Path.Combine(Path.GetTempPath(), "delvers-archive-test-" + Guid.NewGuid().ToString("N"));
         try
         {
             CoreSaveStore.ResetLifecycle();
             CoreSaveStore.UseArchive(archive);
             var archived = Guid.NewGuid();
-            // The game sets up a throwaway campaign at the start of every load: no file for it.
             var throwaway = Guid.NewGuid();
             CoreSaveStore.BeginNewCampaign(throwaway);
             Check(!File.Exists(CoreSaveStore.ArchivePath(throwaway)) && !Directory.Exists(archive),
@@ -334,8 +334,6 @@ internal static class CoreSaveSection
 
     static void OwnDataKept()
     {
-        // Core's save data keeps what the game's part must not hold: own units, skills, Lifebloom's charges,
-        // first aid research and tasks.
         var campaign = Guid.NewGuid();
         var unit = Guid.NewGuid();
         var data = CoreSaveData.Create(campaign);
@@ -373,8 +371,6 @@ internal static class CoreSaveSection
 
     static void GamePartStaysClean()
     {
-        // The game's part of a save never names Core's units, research, tasks or skills; reading puts them back.
-        // Cutting again leaves a space where a comma went; the JSON is the same, so compare without whitespace.
         static string Squash(string text) => new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray());
         {
             var unit = Guid.NewGuid().ToString("D");

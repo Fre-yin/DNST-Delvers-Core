@@ -1,6 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The floor box of the anchor room the camp hangs on (open cells only, its walls lie outside), in map cells.
 internal readonly struct BanditCampAnchor
 {
     internal BanditCampAnchor(int minX, int minY, int maxX, int maxY)
@@ -17,7 +16,6 @@ internal readonly struct BanditCampAnchor
     internal int MaxY { get; }
 }
 
-// One map cell to write: absolute x and y and the three raw values.
 internal readonly struct BanditCampWrite
 {
     internal BanditCampWrite(int x, int y, BanditCampTerrain terrain)
@@ -32,7 +30,6 @@ internal readonly struct BanditCampWrite
     internal BanditCampTerrain Terrain { get; }
 }
 
-// The result of the search: where the camp and its corridor go, in absolute map cells, or the reason there is no place.
 internal sealed class BanditCampPlan
 {
     private BanditCampPlan(string reason) => Reason = reason;
@@ -57,52 +54,30 @@ internal sealed class BanditCampPlan
         IReadOnlyList<(int X, int Y)> corridor, IReadOnlyList<(int X, int Y)> joint, IReadOnlyList<BanditCampWrite> writes)
         => new(side, length, campOriginX, campOriginY, exitX, exitY, corridor, joint, writes);
 
-    // Null when the camp has a place; else BanditCampPlacement.NoSpace or NoExit.
     internal string Reason { get; }
     internal bool IsPlaced => Reason == null;
-    // The camp's exit side: Right means the camp lies west of its anchor, Left east of it.
     internal BanditCampSide Side { get; }
-    // The corridor's strip in columns, without the joint.
     internal int Length { get; }
-    // The map cell of the camp's own cell (0, 0), its bottom left.
     internal int CampOriginX { get; }
     internal int CampOriginY { get; }
-    // The map cell of the camp's exit, where the corridor begins.
     internal int ExitX { get; }
     internal int ExitY { get; }
-    // The strip of ground cells between the camp and the anchor's wall, two rows high.
     internal IReadOnlyList<(int X, int Y)> Corridor { get; }
-    // The anchor's wall cells the corridor cuts through (RoofRing columns, two rows).
     internal IReadOnlyList<(int X, int Y)> Joint { get; }
-    // Every cell to write, ready to copy: the framed camp and corridor, then the joint cells as ground.
     internal IReadOnlyList<BanditCampWrite> Writes { get; }
 }
 
-// The corridor from the camp to its anchor room and the search for a place on a map of void and not void cells, as pure rules.
-// The corridor is a straight strip of ground, CorridorHeight rows high, from the camp's edge to the wall of the anchor room at the
-// exit row, MinLength to MaxLength columns long; the camp and the strip are framed together (BanditCampLayout.Frame) and the
-// anchor's wall cells at the joint become ground. Normal camp: exit right, the camp lies west of the anchor. A mirrored camp
-// (BanditCampMirror) has its exit left and lies east of it.
-//
-// The exit is one cell high in the room file, the corridor two. The corridor begins two rows high one cell outside the camp,
-// on the exit row and the row above it, and the camp's own wall stays as drawn: the wall face beside the corridor's upper row
-// is the camp's wall over its exit row (when the camp's edge cell above the exit is void).
 internal static class BanditCampPlacement
 {
-    // The longest corridor 40 columns, the camp's rule in use (BanditCampBuildRules.InUse; no place
-    // with at most 12, the mirrored camp's test corridor was 18).
     internal const int CorridorHeight = 2, MinLength = 4, MaxLength = 40;
 
     internal const string NoSpace = "no-space";
     internal const string NoExit = "no-exit";
 
-    // The cells of one corridor length, relative to the bottom left cell of camp and strip together (x to the right, y up from the
-    // camp's bottom row): the footprint to keep void (From..To, without the joint columns) and what is written.
     private sealed class Shape
     {
         internal int Length;
         internal int FromX, ToX, FromY, ToY;
-        // The camp's cell (0, 0) within the union.
         internal int CampX;
         internal readonly List<BanditCampWrite> Writes = new();
         internal readonly List<BanditCampWrite> JointWrites = new();
@@ -110,13 +85,6 @@ internal static class BanditCampPlacement
         internal readonly List<(int X, int Y)> Joint = new();
     }
 
-    // Camp and corridor beside an anchor room. isVoid[x, y] is true for a map cell that is empty; anything outside the map is
-    // taken. Tries the rows of the anchor from its middle outwards and the lengths from the shortest; the first place wins.
-    // Only void cells are written, plus the joint cells of the anchor's wall.
-    // wholeRect: the stricter first rule, the whole framed rectangle void, kept for the seed scan's comparison (no place for either
-    // anchor). The rule in use asks only the cells that are written: camp, corridor and their frame.
-    // accept: a further check of a found place (BanditCampBuildRules.JointOpensOnFloor); a place it refuses is passed over and the
-    // search goes on with the next row and length (one refused place lost the whole anchor).
     internal static BanditCampPlan Place(BanditCampRoom room, BanditCampAnchor anchor, bool[,] isVoid, bool wholeRect = false, int maxLength = MaxLength,
         Func<BanditCampPlan, bool> accept = null)
     {
@@ -132,7 +100,6 @@ internal static class BanditCampPlacement
         return BanditCampPlan.Failed(NoSpace);
     }
 
-    // The bottom rows of a corridor inside the anchor's floor box, the middle ones first, the lower of two equal ones first.
     internal static List<int> RowsFromMiddle(BanditCampAnchor anchor)
     {
         var rows = new List<int>();
@@ -142,7 +109,6 @@ internal static class BanditCampPlacement
         return rows;
     }
 
-    // Twice the distance of the corridor's middle (2 * bottom + CorridorHeight - 1) from the anchor's, a bit more above it.
     private static int DistanceKey(int bottom, int anchorMiddle)
     {
         var offset = 2 * bottom + CorridorHeight - 1 - anchorMiddle;
@@ -174,7 +140,6 @@ internal static class BanditCampPlacement
         return shape;
     }
 
-    // The camp's cells with the corridor's ground (grass, like the camp) beside its exit.
     private static BanditCampCell[,] UnionWithCorridor(BanditCampRoom room, BanditCampExit exit, int length, int campX)
     {
         var union = new BanditCampCell[room.Width + length, room.Height];
@@ -215,8 +180,6 @@ internal static class BanditCampPlacement
         }
     }
 
-    // The place for one length and one corridor row, or null. The cells written for camp, corridor and frame (or, wholeRect, the
-    // camp's whole rectangle with its frame), without the joint columns, must be void; the joint cells only have to lie on the map.
     private static BanditCampPlan TryPlace(BanditCampRoom room, BanditCampExit exit, Shape shape, BanditCampAnchor anchor, int bottom, bool[,] isVoid,
         bool wholeRect)
     {

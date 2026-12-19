@@ -127,7 +127,6 @@ internal static class LoadIntegrityNotice
         return true;
     }
 
-    // The in-game self-test builds both notices without showing them.
     internal static ViewCallbackData CreateDialog()
     {
         UniqueCandidateLocalization.EnsureCurrent();
@@ -144,7 +143,6 @@ internal static class LoadIntegrityNotice
         return new DataApplyRequested(notice.Cast<IApplyData>());
     }
 
-    // Title screen or map transition: the next blocked save or load asks again.
     private static bool Deferred(string kind)
     {
         DelversHost.Info("CORE_SAVE_BLOCKED_NOTICE_DEFERRED kind=" + kind + " reason=no-active-campaign-ui");

@@ -2,16 +2,10 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own images: PNG files in the package's Core folder, read once on first
-// use and kept for the whole session. A missing or unexpected file is logged and left null, so the
-// caller keeps the game's own icon. Today: the Lifebloom skill icon (32x32, also for 2, 1 and 0 charges; the slot shows the
-// charges left, the game has no such display) and its effect icon (16x16), the bandage
-// icons, the Serrated Blade and chain pull icons, the Lifebloom skill book icon, the drawn body blood and the formation button.
 internal static class CoreAssets
 {
     internal const string LifebloomSkillFile = "Lifebloom_Zaubersymbol_32x32.png";
     internal const string LifebloomEffectFile = "Lifebloom_Effektsymbol_16x16.png";
-    // Index = charges left (0 to 2); a full charge count shows LifebloomSkillFile.
     internal static readonly string[] LifebloomChargeFiles =
         { "Lifebloom_Zaubersymbol_32x32_0.png", "Lifebloom_Zaubersymbol_32x32_1.png", "Lifebloom_Zaubersymbol_32x32_2.png" };
 
@@ -34,7 +28,6 @@ internal static class CoreAssets
         }
     }
 
-    // The skill icon for the charges left (LifebloomRules.IconCharges); the full icon for a full count or a missing file.
     internal static Sprite LifebloomSkillFor(int charges)
     {
         Load();
@@ -43,8 +36,6 @@ internal static class CoreAssets
         return sprite ? sprite : lifebloomSkill;
     }
 
-    // The bandage's own 16×16 icon, null when its file is missing (the caller keeps the placeholder). Read once,
-    // with one CORE_BANDAGE_ICONS line.
     private static bool bandagesLoaded;
     private static readonly Dictionary<string, Sprite> bandageIcons = new(StringComparer.Ordinal);
 
@@ -66,8 +57,6 @@ internal static class CoreAssets
         return bandageIcons.TryGetValue(file, out var icon) ? icon : null;
     }
 
-    // The bandit room's waterfall (8 frames cut from one 384x80 sheet) and the two parts of the wooden bridge (64x32), loaded
-    // once; null without the files (BanditRoomFeatureRules).
     private static bool roomFeaturesLoaded;
     private static Sprite[] waterfallFrames;
     private static Sprite bridgeUnder;
@@ -91,8 +80,6 @@ internal static class CoreAssets
         return bridgeOver;
     }
 
-    // The tool's list icon of a room part: the waterfall's first frame, the bridge's deck with its rail over it (made once);
-    // null for another kind or without the files.
     private static Sprite bridgeIcon;
 
     internal static Sprite RoomFeatureIcon(string kind)
@@ -149,7 +136,6 @@ internal static class CoreAssets
         DelversHost.Info("CORE_BANDIT_ROOM_ASSETS loaded=" + ((sheet ? 1 : 0) + (bridgeUnder ? 1 : 0) + (bridgeOver ? 1 : 0)) + " missing=" + (missing.Count == 0 ? "-" : string.Join(",", missing)));
     }
 
-    // The author's icon of the blade's Serrated Blade (BanditSerratedRules.IconFile), 32x32, loaded once; null without the file.
     private static bool serratedLoaded;
     private static Sprite serrated;
 
@@ -165,7 +151,6 @@ internal static class CoreAssets
         return serrated;
     }
 
-    // The author's icon of the bandits' chain pull (BanditChainRules.IconFile), 32x32, loaded once; null without the file.
     private static bool banditChainLoaded;
     private static Sprite banditChain;
 
@@ -181,7 +166,6 @@ internal static class CoreAssets
         return banditChain;
     }
 
-    // The author's skill book for Lifebloom (LifebloomBookRules.IconFile), 16x16, loaded once; null without the file.
     private static bool lifebloomBookLoaded;
     private static Sprite lifebloomBook;
 
@@ -197,9 +181,6 @@ internal static class CoreAssets
         return lifebloomBook;
     }
 
-    // The formation button in the option row (TacticalFormationButton), 20x23 like the game's option buttons, switched on and
-    // off like them. The crown on the leader in the formation
-    // window, 7x5. Loaded once; null without the files (the copy keeps the game's icon, the window shows no crown).
     internal const string FormationButtonOffFile = "Formation_Knopf_Aus_20x23.png";
     internal const string FormationButtonOnFile = "Formation_Knopf_An_20x23.png";
     internal const string FormationCrownFile = "Formation_Krone_7x5.png";
@@ -235,8 +216,6 @@ internal static class CoreAssets
         }
     }
 
-    // The cross of the cast dropdown's clearing row (a plain, clearly visible cross), drawn once in the colour
-    // of the switched on button instead of a file: 14x14 pixels, two diagonals two pixels wide.
     private static Sprite formationCross;
 
     internal static Sprite FormationCross
@@ -266,7 +245,6 @@ internal static class CoreAssets
         }
     }
 
-    // The roles' symbols in the formation window (the author's own works), 26x26, loaded once; null for a missing file.
     internal static readonly string[] RoleFiles = { "Rolle_Neutral_26x26.png", "Rolle_Tank_26x26.png", "Rolle_Schaden_26x26.png", "Rolle_Support_26x26.png" };
     private static bool rolesLoaded;
     private static readonly Sprite[] roleIcons = new Sprite[4];
@@ -294,7 +272,6 @@ internal static class CoreAssets
         DelversHost.Info($"CORE_ASSETS formation loaded={3 - missing.Count} missing={(missing.Count == 0 ? "-" : string.Join(",", missing))}");
     }
 
-    // The author's drawn body blood (WoundBodyArtRules), 64x40 each, loaded once; null for a missing frame.
     private static bool bodyBloodLoaded;
     private static readonly Sprite[,] bodyBlood = new Sprite[3, WoundBodyArtRules.Frames];
 
@@ -313,7 +290,7 @@ internal static class CoreAssets
         return bodyBlood[stage, frame];
     }
 
-    // Picture 19: the overlay takes the body sprite's own pivot and pixels per unit,
+    // The overlay takes the body sprite's own pivot and pixels per unit,
     // read at runtime, instead of the centre. One sprite per stage, frame, pivot and PPU, made from the loaded texture.
     private static readonly Dictionary<string, Sprite> bodyBloodAt = new(StringComparer.Ordinal);
 
@@ -341,7 +318,6 @@ internal static class CoreAssets
         }
     }
 
-    // The boss effects' own pictures (BossItemRules.EffectIconFile), each read once; null while the file is not there.
     private static readonly Dictionary<string, Sprite> effectIcons = new(StringComparer.Ordinal);
 
     internal static Sprite BossEffectIcon(string file)
@@ -384,7 +360,6 @@ internal static class CoreAssets
         DelversHost.Info($"CORE_ASSETS loaded={2 + LifebloomChargeFiles.Length - missing.Count} missing={(missing.Count == 0 ? "-" : string.Join(",", missing))}");
     }
 
-    // A guide topic's own picture (GuideTopicText.ImageFile), read once; null, also remembered, when the file is missing or wrong.
     private static readonly Dictionary<int, Sprite> guideImages = new();
 
     internal static Sprite GuideImage(int id)

@@ -2,14 +2,10 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The words of the combo calls. PLACEHOLDERS: English and German from the list, the other eight languages unreviewed
-// drafts. They show only with bandits.combo.calls on, which stays off until the final texts stand here. The game's speech bubble reads
-// TEXTKEY_SPEECH_ plus its id; Core takes ids the game does not use (its values run 0 to 96).
 internal static class BanditComboCallText
 {
     private const string SpeechKeyPrefix = "TEXTKEY_SPEECH_";
     private const int FirstSpeechId = 9310;
-    // Each kind keeps its block of ids.
     private const int IdsPerKind = 10;
 
     private static readonly Dictionary<BanditCallKind, UniqueCandidateTranslations[]> Sentences = new()
@@ -40,7 +36,6 @@ internal static class BanditComboCallText
 
     internal static string SpeechKey(int speechId) => SpeechKeyPrefix + speechId.ToString(CultureInfo.InvariantCulture);
 
-    // A sentence at random, never the one the kind showed last; last is -1 before the first.
     internal static int Pick(int count, int last, double roll)
     {
         if (count <= 1) return 0;

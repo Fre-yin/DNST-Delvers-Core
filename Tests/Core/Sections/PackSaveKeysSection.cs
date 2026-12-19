@@ -2,8 +2,6 @@ using System.Text.Json;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The other Delvers packs' keys in a save (Frieren): never in the game's part, kept in Core's block and archive, back while the
-// game knows them: one unknown effect empties the unit's effect list on load, and saving then loses it for good.
 internal static class PackSaveKeysSection
 {
     const string Archmage = "AFFECTER_DelversElfArchmage";
@@ -29,6 +27,7 @@ internal static class PackSaveKeysSection
             CandidatesAndRecords();
             ArchiveBeforeFirstBind();
             KnownButNotPlaced();
+            BindWithoutPath(host);
             LoadAndSaveWithoutFrieren(host);
             OlderSaveWithoutFrieren(host);
         }
@@ -53,7 +52,6 @@ internal static class PackSaveKeysSection
             + string.Join(", ", skills.Select(s => "\"" + s + "\"")) + "],\n            \"Cooldowns\": {},\n            \"SkillDurations\": {},\n            \"AutoUse\": {"
             + string.Join(", ", skills.Select(s => "\"" + s + "\": true")) + "}\n          }\n        }\n      ]";
 
-    // A campaign save as the game writes it: Frieren with her traits and Zoltraak, a second unit without pack keys.
     static string Save(bool withFrieren)
     {
         var holders = new List<string> { Holder("AFFECTER_Elf") };
@@ -72,7 +70,6 @@ internal static class PackSaveKeysSection
             + "  \"CampaignSaveHeader\": {\"SaveName\": \"Clan_AutoSave_1\"}\n}";
     }
 
-    // The recruit candidates as the game writes them: Booklover is one of the individual traits an ordinary candidate rolls.
     static string Candidates(bool withFrieren)
         => "  \"ClanSaveData\": {\n    \"AvailableRecruitCandidates\": [\n"
             + "      {\n        \"Level\": 2,\n        \"UnitProfileKey\": \"UNITVISUAL_LizardMan_7\",\n        \"NameTextKey\": \"TEXTKEY_PLAYERNAME_LizardMan_Male_20\",\n"
@@ -82,13 +79,10 @@ internal static class PackSaveKeysSection
             + (withFrieren ? "          \"" + Booklover + "\",\n" : "") + "          \"AFFECTER_Curious\"\n        ],\n        \"InscriptionsTraits\": []\n      }\n"
             + "    ]\n  },\n";
 
-    // The game's records with Core's forest bandits among them.
     const string Records = "  \"ReportSaveData\": {\n    \"InGameRecordData\": {\n      \"States\": [\n        \"npc.dead.UNIT_Goblin\",\n"
         + "        \"npc.dead.UNIT_DelversCoreForestBanditArcher\"\n      ],\n      \"Times\": {\n        \"dungeon.clear.VeilSilence.1\": 790717\n      },\n"
         + "      \"Counts\": {\n        \"unit.killed.UNIT_Goblin\": 3,\n        \"unit.killed.UNIT_DelversCoreForestBanditArcher\": 2\n      }\n    }\n  },\n";
 
-    // The first load after the game's start: the game reads the save's text before Core binds any campaign. A save written
-    // without Core then gets its pack keys from the archive already on that read, because Core finds the archive at its start.
     static void ArchiveBeforeFirstBind()
     {
         var archive = Path.Combine(Path.GetDirectoryName(SaveRoot)!, "archive-first");
@@ -101,11 +95,9 @@ internal static class PackSaveKeysSection
         var withoutCore = CoreSaveBlock.Remove(CoreSaveStore.Decorate(SavePath + ".tmp", Save(true)));
         CoreSaveStore.SaveEnded();
 
-        // A fresh start without the archive found: the first read gives nothing back.
         CoreSaveStore.ResetLifecycle();
         CoreSaveStore.KnownKey = key => true;
         var unread = CoreSaveStore.Remember(withoutCore, SavePath);
-        // A fresh start with the archive found at Core's start: the first read, before any bind, gives everything back.
         CoreSaveStore.ResetLifecycle();
         CoreSaveStore.UseArchive(archive);
         CoreSaveStore.KnownKey = key => true;
@@ -120,8 +112,6 @@ internal static class PackSaveKeysSection
         CoreSaveStore.ForgetArchive(Campaign);
     }
 
-    // A known key the read could not put back (here: the game wrote Frieren's effect list in a shape the pattern misses) waits and is
-    // carried in Core's block, never dropped; only an entry put back and then given up in the game is dropped.
     static void KnownButNotPlaced()
     {
         Directory.CreateDirectory(SaveRoot);
@@ -163,6 +153,21 @@ internal static class PackSaveKeysSection
         Check(HolderKeys(back, Frieren).Contains(Mood) && !ended.Contains(Mood) && left != null && left.PackEffects().Count == 2
                 && left.PackEffects().All(e => e.Key != Mood),
             "pack rule: an effect put back and then ended in the game is dropped from Core's block");
+        CoreSaveStore.ResetLifecycle();
+    }
+
+    static void BindWithoutPath(TestDelversHost host)
+    {
+        const string Line = "CORE_SAVE_BOUND_WITHOUT_PATH";
+        CoreSaveStore.ResetLifecycle();
+        CoreSaveStore.KnownKey = key => true;
+        var before = host.AllMessages.Count(message => message.Contains(Line));
+        CoreSaveStore.BindLoaded(Campaign, SavePath);
+        var withPath = host.AllMessages.Count(message => message.Contains(Line));
+        CoreSaveStore.BindLoaded(Campaign, null);
+        var withoutPath = host.AllMessages.Count(message => message.Contains(Line) && message.Contains(Campaign.ToString("D")));
+        Check(withPath == before && withoutPath == before + 1 && CoreSaveStore.Current != null,
+            "pack rule: a bind without the save's path writes its own log line, a bind with the path none");
         CoreSaveStore.ResetLifecycle();
     }
 
@@ -272,8 +277,6 @@ internal static class PackSaveKeysSection
             "pack skills: a waiting skill stays in Core's data while its unit is there; one the game knows and lost is dropped");
     }
 
-    // The rule a campaign saved with Frieren, then loaded and saved without Frieren and without Core, and loaded
-    // with Frieren again, gives Frieren her traits and Zoltraak back.
     static void LoadAndSaveWithoutFrieren(TestDelversHost host)
     {
         var archive = Path.Combine(Path.GetDirectoryName(SaveRoot)!, "archive");
@@ -281,7 +284,6 @@ internal static class PackSaveKeysSection
         CoreSaveStore.ResetLifecycle();
         CoreSaveStore.UseArchive(archive);
         CoreSaveStore.KnownKey = key => true;
-        // 1. Saved with Core and Frieren.
         CoreSaveStore.BeginNewCampaign(Campaign);
         CoreSaveStore.SaveStarted();
         var first = CoreSaveStore.Decorate(SavePath + ".tmp", Save(true));
@@ -290,7 +292,6 @@ internal static class PackSaveKeysSection
         Check(!Mentions(firstGame) && CoreSaveBlock.Extract(first)!.Contains("packEffects") && File.Exists(CoreSaveStore.ArchivePath(Campaign)),
             "pack rule: saved with Frieren, the game's part holds none of her keys; block and archive hold them");
 
-        // 2. Loaded with Core but without Frieren: nothing of hers goes back, the game reads a clean text; saved again, the block keeps them.
         CoreSaveStore.ResetLifecycle();
         CoreSaveStore.UseArchive(archive);
         CoreSaveStore.KnownKey = key => !key.StartsWith("AFFECTER_Delvers", StringComparison.Ordinal) && !key.StartsWith("SKILL_DelversZ", StringComparison.Ordinal);
@@ -304,10 +305,8 @@ internal static class PackSaveKeysSection
         Check(kept != null && kept.PackEffects().Count == 3 && kept.OwnedSkills().Any(s => s.Key == Zoltraak),
             "pack rule: saved without Frieren, Core's block keeps her traits and Zoltraak");
 
-        // 3. Saved by the game without Core at all: the block is gone, only the archive has them.
         var third = CoreSaveBlock.Remove(second);
 
-        // 4. Loaded with Core and Frieren again: the archive gives everything back.
         CoreSaveStore.ResetLifecycle();
         CoreSaveStore.UseArchive(archive);
         CoreSaveStore.KnownKey = key => true;
@@ -321,9 +320,6 @@ internal static class PackSaveKeysSection
         CoreSaveStore.ForgetArchive(Campaign);
     }
 
-    // A save as Core wrote it up to 0.5.2 (Frieren's keys in the game's part) loaded with Core but without Frieren: the game
-    // reads none of her keys, the load stays whole and the save is allowed; Core's block keeps them, and a load with Frieren
-    // gives them back.
     static void OlderSaveWithoutFrieren(TestDelversHost host)
     {
         var archive = Path.Combine(Path.GetDirectoryName(SaveRoot)!, "archive-older");

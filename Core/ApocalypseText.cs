@@ -1,18 +1,11 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words of the Apocalypse difficulty in the game's ten languages. The
-// campaign screen reads its texts by key, so the first three are registered in the game's
-// text table (UniqueCandidateLocalization); the menu words are picked directly.
 internal static class ApocalypseText
 {
     internal const string TitleKey = "TEXTKEY_CreateCampaign_ApocalypseDifficulty";
     internal const string CombatDescriptionKey = "TEXTKEY_CreateCampaign_ApocalypseCombatDifficulty_DESC";
     internal const string ManagementDescriptionKey = "TEXTKEY_CreateCampaign_ApocalypseManagementDifficulty_DESC";
 
-    // The game colours Hard, Very Hard and Devastation in their text (<color=#f16071>); Apocalypse
-    // takes the hue of the revival sickness (ReviveSicknessBars.Purple, #74428C), lightened to the
-    // brightness of the game's red so it reads on the dark grounds (#B581CF for
-    // texts, the bars keep #74428C). The plain words stay for the Delvers menu.
     internal const string Colour = "#B581CF";
 
     internal static readonly UniqueCandidateTranslations Title = new(
@@ -23,9 +16,6 @@ internal static class ApocalypseText
         Tint("Apocalypse"), Tint("아포칼립스"), Tint("Apocalypse"), Tint("Apokalypse"), Tint("Апокалипсис"),
         Tint("天启"), Tint("天啟"), Tint("アポカリプス"), Tint("Apocalipsis"), Tint("Apocalipse"));
 
-    // New debuffs and mechanics, enemies with special abilities, more stressful
-    // fights, enemies attack at once. Highlights in Apocalypse's colour: the game writes Downfall's in its
-    // red (#f16071) where the steps below use the light description colour #ccbeb8; the management text below likewise.
     internal static readonly UniqueCandidateTranslations CombatDescription = new(
         "Adds new debuffs and mechanics. Enemies gain special abilities and attack at once, making fights <color=#B581CF>far more stressful for your adventurers</color>.",
         "새로운 디버프와 메커니즘이 추가됩니다. 적은 특수 능력을 얻고 즉시 공격하여 <color=#B581CF>모험가들에게 전투가 훨씬 더 큰 부담</color>이 됩니다.",
@@ -38,9 +28,6 @@ internal static class ApocalypseText
         "Añade nuevos perjuicios y mecánicas. Los enemigos obtienen habilidades especiales y atacan de inmediato, así que los combates son <color=#B581CF>mucho más estresantes para tus aventureros</color>.",
         "Adiciona novas penalidades e mecânicas. Os inimigos ganham habilidades especiais e atacam imediatamente, tornando os combates <color=#B581CF>muito mais estressantes para seus aventureiros</color>.");
 
-    // The world is ending, resources are scarce and the catastrophe has cut off
-    // many supply routes. Two lines like the game's own management texts. Only what
-    // happens, scarce resources and cut off trade routes with far fewer goods; no new debuffs or mechanics.
     internal static readonly UniqueCandidateTranslations ManagementDescription = new(
         "The world is ending. Resources are scarce, and the catastrophe has cut off many trade routes.\nMerchants offer <color=#B581CF>far fewer goods</color>.",
         "세상이 종말을 맞고 있습니다. 자원은 부족하고, 재앙으로 많은 교역로가 끊겼습니다.\n상인들은 <color=#B581CF>훨씬 적은 물건</color>을 내놓습니다.",
@@ -53,9 +40,6 @@ internal static class ApocalypseText
         "El mundo se acaba. Los recursos escasean y la catástrofe ha cortado muchas rutas comerciales.\nLos comerciantes ofrecen <color=#B581CF>muchos menos bienes</color>.",
         "O mundo está chegando ao fim. Os recursos são escassos e a catástrofe cortou muitas rotas comerciais.\nOs mercadores oferecem <color=#B581CF>muito menos mercadorias</color>.");
 
-    // Tooltip rows, added to the game's monster and ally sections (ApocalypseTooltip): what
-    // Apocalypse changes today, as label and value. Short like the game's rows, so label and value
-    // keep the native size and do not run into each other.
     internal static readonly UniqueCandidateTranslations TooltipEnemiesAttack = new(
         "Enemies attack", "적의 공격", "Attaque des ennemis", "Gegner greifen an", "Атака врагов",
         "敌人进攻", "敵人進攻", "敵の攻撃", "Ataque enemigo", "Ataque inimigo");
@@ -78,7 +62,6 @@ internal static class ApocalypseText
         "Slow motion", "슬로모션", "Ralenti", "Zeitlupe", "Замедление",
         "慢动作", "慢動作", "スロー", "Cámara lenta", "Câmera lenta");
 
-    // Management tooltip, resource section: merchants offer 40 % fewer goods (ApocalypseMerchants).
     internal static readonly UniqueCandidateTranslations TooltipMerchantGoods = new(
         "Merchant goods", "상인 물품", "Stock des marchands", "Händlerware", "Товары торговцев",
         "商人货物", "商人貨物", "商人の品物", "Bienes de comerciantes", "Estoque de mercadores");
@@ -87,7 +70,6 @@ internal static class ApocalypseText
         "40% fewer", "40% 감소", "40 % de moins", "40 % weniger", "На 40% меньше",
         "减少 40%", "減少 40%", "40%減少", "40 % menos", "40% a menos");
 
-    // A word in the Apocalypse colour; also the boss bandits' item names (BossItemText).
     internal static string Tint(string word) => "<color=" + Colour + ">" + word + "</color>";
 
     internal static readonly UniqueCandidateTranslations MenuSection = new(
@@ -118,9 +100,6 @@ internal static class ApocalypseText
         "En su lugar, la tecla de pausa ralentiza el tiempo a la mitad, hasta 5 segundos. Se recarga mientras el juego avanza.",
         "Em vez disso, a tecla de pausa deixa o tempo na metade da velocidade, por até 5 segundos. Ela recarrega enquanto o jogo roda.");
 
-    // The Delvers menu's section that lends single Apocalypse rules to campaigns without
-    // Apocalypse (ApocalypseRules); read when a campaign is loaded or created.
-    // His heading for the options of other difficulties.
     internal static readonly UniqueCandidateTranslations RulesSection = new(
         "Apocalypse options for other difficulties",
         "다른 난이도용 아포칼립스 옵션",

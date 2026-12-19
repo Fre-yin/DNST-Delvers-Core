@@ -1,17 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Core's data in the campaign save: which block belongs to which file, and which block a save
-// gets (CoreSaveBlock does the text work, CoreSaveData holds the content, CoreSaveStorePatches
-// connects the game).
-// - Reading: every save text the game parses is remembered with its file's block.
-// - Loading: the block of the file being applied becomes Current (a new, empty one without).
-// - Writing: during the game's own campaign save, Current goes into the text written to
-//   Saves\<name>.json.tmp. Other rewrites of a file (the game's rename of save files,
-//   SaveLoadHelper.TryRematchSaveFileNames, writes through SaveFile) keep that file's block.
-// - Core's own file per campaign: campaigns\<guid>.json holds the newest
-//   data of that campaign, written with every save of the game. A save without block (saved
-//   without Core, or older than Core's save data) takes it over, and its next save carries it again.
-// Without game types, so the offline tests cover it. Any failure leaves the text unchanged.
 internal static class CoreSaveStore
 {
     private const string TempSuffix = ".tmp";
@@ -20,15 +8,12 @@ internal static class CoreSaveStore
     private static readonly Dictionary<string, Exception> readFailures = new(StringComparer.OrdinalIgnoreCase);
     // Per file what its last read held back from the game (CoreSavePackKeys.HoldUnknown); BindLoaded adds it to Current.
     private static readonly Dictionary<string, CoreSavePackKeys.Held> heldByPath = new(StringComparer.OrdinalIgnoreCase);
-    // Per file the entries its last read could not put back (CoreSavePackKeys.Carries: in doubt carried); BindLoaded takes them over
-    // for Current.
     private static readonly Dictionary<string, HashSet<string>> waitedByPath = new(StringComparer.OrdinalIgnoreCase);
     private static HashSet<string> waitedNow = new(StringComparer.Ordinal);
     private static readonly HashSet<string> reported = new(StringComparer.Ordinal);
     private static int savesInProgress;
     private static string archiveRoot;
 
-    // The data of the loaded or newly created campaign; null on the title screen.
     internal static CoreSaveData Current { get; private set; }
 
     // Runs inside the game's own save just before Current is written (revive snapshots).
@@ -64,7 +49,6 @@ internal static class CoreSaveStore
     internal static string ArchivePath(Guid campaign)
         => archiveRoot == null || campaign == Guid.Empty ? null : Path.Combine(archiveRoot, campaign.ToString("D") + ".json");
 
-    // Test cleanup: the campaign's own file goes.
     internal static bool ForgetArchive(Guid campaign)
     {
         var path = ArchivePath(campaign);
@@ -121,7 +105,6 @@ internal static class CoreSaveStore
         }
         var data = CoreSaveData.ParseAny(block);
         if (data == null) return RestorePacksFromArchive(json, waited);
-        // The block of another campaign (a copy, a renamed file) restores nothing into this text; BindLoaded ignores it too.
         var textCampaign = CoreSaveBlock.CampaignOf(json);
         if (!CoreSaveBlock.BlockApplies(data.Campaign, textCampaign))
         {
@@ -236,11 +219,9 @@ internal static class CoreSaveStore
         if (!string.IsNullOrEmpty(path)) readFailures[Normalize(path)] = ex;
     }
 
-    // The failure of Remember for this file, or null.
     internal static Exception ReadFailureOf(string path)
         => !string.IsNullOrEmpty(path) && readFailures.TryGetValue(Normalize(path), out var failure) ? failure : null;
 
-    // What the last read of this file could not put back (empty when none or the path is unknown).
     private static HashSet<string> WaitedOf(string path)
         => !string.IsNullOrEmpty(path) && waitedByPath.TryGetValue(Normalize(path), out var waited)
             ? waited
@@ -263,9 +244,10 @@ internal static class CoreSaveStore
         Current = data ?? CoreSaveData.Create(campaign);
         DelversHost.Info($"CORE_SAVE_DATA_BOUND campaign={campaign:D} source={source} units={Current.Units().Count}");
         waitedNow = WaitedOf(savePath);
+        if (string.IsNullOrEmpty(savePath))
+            DelversHost.Warning($"CORE_SAVE_BOUND_WITHOUT_PATH campaign={campaign:D} waited=0 readsWithWaiting={waitedByPath.Count}");
         if (!string.IsNullOrEmpty(savePath) && heldByPath.TryGetValue(Normalize(savePath), out var held))
         {
-            // What the read held back goes into Core's data, so the next save keeps it (CoreSavePackKeys.Carries).
             heldByPath.Remove(Normalize(savePath));
             Current.SetOwnedSkills(CoreSavePackKeys.AddMissing(Current.OwnedSkills(), held.Skills));
             Current.SetPackEffects(CoreSavePackKeys.AddMissing(Current.PackEffects(), held.Effects));
@@ -289,8 +271,6 @@ internal static class CoreSaveStore
             DelversHost.Info($"CORE_PRESENCE_ADOPTED campaign={campaign:D} adopted={adopted} skipped={skipped} saveTime={(saved.HasValue ? "1" : "0")}");
     }
 
-    // A new campaign is being set up: nothing of the previous one may reach its saves, even if
-    // BeginNewCampaign never comes.
     internal static void Unbind() => Current = null;
 
     // Binding the block of the loaded file failed: Current is still the throwaway
@@ -301,12 +281,8 @@ internal static class CoreSaveStore
         Unbind();
     }
 
-    // The campaign's own file appears with its first save, not here: the game also sets up a
-    // throwaway campaign with a random GUID at the start of every load, before it applies the
-    // save (Delvers Frieren), and that one must leave no file behind.
     internal static void BeginNewCampaign(Guid campaign)
     {
-        // A new campaign never takes over old marker files: it has had nobody yet (AdoptPresence runs only for a loaded save).
         Current = CoreSaveData.Create(campaign);
         waitedNow = new HashSet<string>(StringComparer.Ordinal);
         DelversHost.Info($"CORE_SAVE_DATA_BOUND campaign={campaign:D} source=new units=0");
@@ -392,7 +368,6 @@ internal static class CoreSaveStore
             if (known == null && owned.Count == 0 && !places.Any && units.Count == 0 && research.Count == 0 && tasks.Count == 0 && skills.Count == 0
                 && packEffects.Count == 0 && candidates.Count == 0 && records.Count == 0)
                 return stripped;
-            // A rewrite of a file on disk: its block stays, with the lists of this text.
             known ??= CoreSaveData.Create(Guid.Empty);
             known.SetOwnedItems(owned);
             known.SetItemPlaces(places);
@@ -414,8 +389,12 @@ internal static class CoreSaveStore
         }
         blocksByPath[target] = block;
         if (ownSave) WriteArchive(Current.Campaign, block);
+        DelversHost.Info(WrittenLine(ownSave, ownSave ? Current.Campaign : Guid.Empty, Path.GetFileName(target)));
         return result;
     }
+
+    internal static string WrittenLine(bool own, Guid campaign, string file)
+        => own ? $"CORE_SAVE_WRITTEN scope=own campaign={campaign:D} file={file}" : $"CORE_SAVE_WRITTEN scope=rewrite file={file}";
 
     private static string ReadArchive(Guid campaign)
     {
@@ -445,7 +424,7 @@ internal static class CoreSaveStore
         {
             Report("archive-write", ex);
             try { if (File.Exists(temp)) File.Delete(temp); }
-            catch (Exception) { /* A stale temporary file is replaced by the next write. */ }
+            catch (Exception) {  }
         }
     }
 

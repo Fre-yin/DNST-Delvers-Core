@@ -1,13 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Log privacy: no user folder reaches a log line.
 internal static class LogPrivacySection
 {
     internal static void Run()
     {
-        // Log privacy: players share logs, so no user folder may reach one.
-        // Sample paths are joined at run time: the public export rejects any literal local path.
         string WinPath(params string[] parts) => string.Join('\\', parts);
         var maskedWindows = DelversLogPrivacy.Mask("CAMPAIGN_PRESENCE_READ_FAILED: "
             + WinPath("C:", "Users", "Max Mustermann", "AppData", "LocalLow", "CanOpener", "Dungeon Settlers", "x.json"));

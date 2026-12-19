@@ -25,22 +25,6 @@ using SkillExecutionContext = Il2CppRefactor.Combat.ExecutionContext;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Lifebloom in game (rules: LifebloomRules). The row is always registered: the
-// bandits' healer always has it, a party member only after Learn (the bandits' book; until then
-// GrantLifebloomForTest).
-// - The skill row is a copy of the healing touch (SKILL_HealingTouchAttack) with Lifebloom's range,
-//   delay, cooldown and energy and the ointment's equipment; its class is the healing touch with our
-//   key, whose routine Core takes over (LifebloomRoutinePatch), so no native heal runs.
-// - Buffs live here, not in the game: Core's clock calls Tick once a real-time second, and each heal is measured in game
-//   seconds since the last one (GameSeconds), so the game speed changes how often it runs, not how much heals; it blooms at
-//   the end. The effect AFFECTER_DelversCoreLifebloom only shows the stacks in the bar.
-// - Each tick and bloom goes out as the game's heal execution, published by that effect: heal number, heal modifiers, wound
-// rules and meters as for any heal. At full health
-//   nothing goes out (no 0); the overheal still takes the wound's buffer (Wounds.Overheal).
-// - Charges replace the game's cooldown (LifebloomCooldownPatch); charges below full are kept in
-//   Core's save data, buffs are not saved.
-// - Core's own enemies heal a share of the target's maximum health (NpcPercent, NpcStatFactor).
-// - Learn, BuffOn, ChargesOf and Status serve the runtime API and the group AI.
 internal static class Lifebloom
 {
     private sealed class Buff
@@ -57,7 +41,6 @@ internal static class Lifebloom
     private static readonly Dictionary<Guid, LifebloomRules.Charges> charges = new();
     private static readonly Dictionary<Guid, float> lastTickLog = new();
 
-    // At most this many CORE_LIFEBLOOM_HEAL lines per campaign.
     private const int HealLogCap = 5000;
 
     private static int healLines;
@@ -73,12 +56,10 @@ internal static class Lifebloom
 
     internal static bool Active { get; private set; }
 
-    // Set by CoreUnits from the settings file (bandits.lifebloom.*).
     internal static double NpcPercent { get; set; } = LifebloomRules.NpcPercentDefault;
 
     internal static double NpcStatFactor { get; set; } = LifebloomRules.NpcStatFactorDefault;
 
-    // The players' shares (lifebloom.player.*), read at the campaign's start.
     internal static double PlayerPerStack { get; private set; } = LifebloomRules.PlayerPerStackDefault;
 
     internal static double PlayerBurst { get; private set; } = LifebloomRules.PlayerBurstDefault;
@@ -87,7 +68,6 @@ internal static class Lifebloom
     {
         PlayerPerStack = LifebloomRules.PlayerPerStack(CoreSettings.Number(LifebloomRules.PlayerPerStackKey));
         PlayerBurst = LifebloomRules.PlayerBurst(CoreSettings.Number(LifebloomRules.PlayerBurstKey));
-        // The tooltip shows the shares the players heal with in this campaign.
         var row = DataSheetManager.Instance?.GetSkillData(LifebloomRules.SkillKey);
         if (row != null) row.FloatValues = new Il2CppStructArray<float>(LifebloomRules.TooltipValues(PlayerPerStack, PlayerBurst));
         buffs.Clear();
@@ -102,9 +82,6 @@ internal static class Lifebloom
         publisher = null;
     }
 
-    // ---- skill ----
-
-    // The tooltip's numbers from the settings as they are now (the sheet is parsed before any campaign).
     private static float[] TooltipValuesNow()
         => LifebloomRules.TooltipValues(LifebloomRules.PlayerPerStack(CoreSettings.Number(LifebloomRules.PlayerPerStackKey)),
             LifebloomRules.PlayerBurst(CoreSettings.Number(LifebloomRules.PlayerBurstKey)));
@@ -130,7 +107,6 @@ internal static class Lifebloom
             DevComment_SkillFloatValues = "{0} % magic attack per stack and second, {1} s, {2} stacks, {3} % at the bloom per stack, {4} charges",
             SkillType = t.SkillType,
             IsBasicAttackSkill = false,
-            // Only the tooltip reads them (LifebloomRules.TooltipValues); refreshed with the settings at each campaign start.
             FloatValues = new Il2CppStructArray<float>(TooltipValuesNow()),
             DamageType = t.DamageType,
             HitType = t.HitType,
@@ -149,7 +125,6 @@ internal static class Lifebloom
             EnergyCost = LifebloomRules.EnergyCost,
             DurabilityCost = 0,
             ProperDurabilityEquip = t.ProperDurabilityEquip,
-            // The healer's tools, like the ointment; the healing touch's own when that row is missing.
             RequiredEquipment = sheet.GetData("SKILL_Ointment")?.RequiredEquipment ?? t.RequiredEquipment,
             AmmoType = t.AmmoType,
             AmmoAmount = t.AmmoAmount,
@@ -165,7 +140,6 @@ internal static class Lifebloom
         DelversHost.Info($"CORE_LIFEBLOOM_REGISTERED key={LifebloomRules.SkillKey} class={LifebloomRules.SkillTemplate} range={row.Range} cooldown={row.Cooldown.ToString("0", CultureInfo.InvariantCulture)}");
     }
 
-    // The healing touch's class with our key and row.
     internal static Skill_Base CreateSkill()
     {
         var skill = Skill_Base.Create(LifebloomRules.SkillTemplate);
@@ -176,8 +150,6 @@ internal static class Lifebloom
         return skill;
     }
 
-    // The healing touch's routine, at its start, for our key: Core casts the buff instead. True when
-    // the routine was taken over.
     internal static bool TakeOver(HealingTouchRoutine routine)
     {
         if (routine == null || routine.__1__state != 0) return false;
@@ -191,7 +163,6 @@ internal static class Lifebloom
         var guid = CoreGame.GuidOf(target);
         buffs.TryGetValue(guid, out var buff);
         var before = buff?.State ?? default;
-        // Ended since the last tick: its rest and its bloom first.
         if (buff != null && LifebloomRules.Expired(before, now))
         {
             Heal(target, caster, LifebloomRules.HealFor(before, buff.LastSeconds, now), null);
@@ -206,7 +177,6 @@ internal static class Lifebloom
         var power = npc
             ? LifebloomRules.NpcPower(CoreGame.Stat(target, StatType.MaxHealthHead) + CoreGame.Stat(target, StatType.MaxHealthBody), percent)
             : Math.Max(0f, CoreGame.Stat(caster, StatType.MagicAttackPower));
-        // The players' shares from the settings, Core's enemies keep theirs.
         var perStack = npc ? LifebloomRules.NpcHealPerStack : PlayerPerStack;
         var burstShare = npc ? LifebloomRules.NpcBurstPerStack : PlayerBurst;
         var after = LifebloomRules.Cast(before, now, power, out var burstStacks, perStack, burstShare);
@@ -243,7 +213,6 @@ internal static class Lifebloom
         return letCooldown;
     }
 
-    // The key of the skill that published the execution; null when it is no active skill.
     internal static string SkillKeyOf(SkillExecutionContext context)
         => context?.Publisher?.TryCast<ActiveSkill_Base>()?.Key;
 
@@ -255,9 +224,6 @@ internal static class Lifebloom
         return skills == null || skills.HasCooldown(LifebloomRules.SkillKey);
     }
 
-    // ---- clock ----
-
-    // Once a second from Core's clock: charges come back, buffs heal, ended buffs bloom.
     internal static void Tick()
     {
         if (!Active) return;
@@ -268,8 +234,6 @@ internal static class Lifebloom
         foreach (var guid in new List<Guid>(buffs.Keys)) Advance(guid, now);
     }
 
-    // Every game tick (GroupAiBanditTickPatch): a buff whose time is up blooms right away, not with the next second of Core's
-    // clock (the bloom sound came about a second after the buff ran out). Running buffs wait for Tick.
     internal static void OnGameTick()
     {
         if (!Active || buffs.Count == 0) return;
@@ -278,11 +242,9 @@ internal static class Lifebloom
             if (LifebloomRules.Expired(buffs[guid].State, now)) Advance(guid, now);
     }
 
-    // One buff up to now: its heal since the last time, then its bloom when it ends or its effect is gone.
     private static void Advance(Guid guid, double now)
     {
         var buff = buffs[guid];
-        // On any loaded map: a buff runs on while the player looks at another map.
         var unit = CoreGame.FindUnitOnAnyMap(guid, out _);
         if (unit == null || unit.IsDead)
         {
@@ -302,7 +264,6 @@ internal static class Lifebloom
                 DelversHost.Info($"CORE_LIFEBLOOM_TICK target={guid:D} stacks={buff.State.Stacks} heal={heal.ToString("0.0", CultureInfo.InvariantCulture)} left={(buff.State.Until - now).ToString("0.0", CultureInfo.InvariantCulture)}");
             }
         }
-        // The effect needs a moment to show after a cast; gone later means it was removed.
         var effectGone = now - buff.AppliedAt > LifebloomRules.EndTolerance
             && CoreGame.Affecters(unit)?.Has(LifebloomRules.EffectKey) != true;
         var reason = LifebloomRules.BloomReason(buff.State, now, effectGone);
@@ -314,15 +275,9 @@ internal static class Lifebloom
         }
     }
 
-    // Whether the unit's skill tree holds Lifebloom already (LifebloomBook refuses then).
     internal static bool Knows(UnitEntity unit)
         => unit != null && CoreGame.Flow?._campaignData?.PlayerUnitDataContainer?.SkillViewer?.GetData(unit.Guid)?.HasSkill(LifebloomRules.SkillKey) == true;
 
-    // Gives a party member the skill as a tertiary skill, the way Frieren gets Zoltraak (FrierenMagicSkills): in its skill
-    // tree's extra skills and in its skill component; other extra skills stay. Then the view updates the game sends after
-    // adding a skill (EntityEventHandler.OnEvent(AddSkillRequested): EntityStatusChanged and
-    // EntitySkillChanged), so the quick slots show it at once (the slot stayed empty). True when the tree
-    // has it; refreshed says whether the updates went out.
     internal static bool Learn(UnitEntity unit) => Learn(unit, out _);
 
     internal static bool Learn(UnitEntity unit, out bool refreshed)
@@ -350,8 +305,6 @@ internal static class Lifebloom
         return true;
     }
 
-    // ---- save ----
-
     // Before the game saves: only casters below full charges are written.
     internal static void SyncToSave()
     {
@@ -375,22 +328,18 @@ internal static class Lifebloom
         DelversHost.Info("CORE_LIFEBLOOM_CHARGES_RESTORED casters=" + saved.Count);
     }
 
-    // ---- reading ----
-
     internal static int ChargesOf(Guid caster)
     {
         if (!charges.TryGetValue(caster, out var stored)) return LifebloomRules.MaxCharges;
         return LifebloomRules.Recharge(stored, GameSeconds()).Count;
     }
 
-    // The caster's charges as of now (count, next charge's game second, recharge seconds) and the game second.
     internal static LifebloomRules.Charges ChargeState(Guid caster, out double now)
     {
         now = GameSeconds();
         return charges.TryGetValue(caster, out var stored) ? LifebloomRules.Recharge(stored, now) : LifebloomRules.Charges.Full;
     }
 
-    // Game seconds until the caster holds need charges again (the group AI's heal-wait).
     internal static double SecondsUntilCharges(Guid caster, int need)
         => charges.TryGetValue(caster, out var stored) ? LifebloomRules.SecondsUntilCharges(stored, GameSeconds(), need) : 0;
 
@@ -404,15 +353,12 @@ internal static class Lifebloom
         return true;
     }
 
-    // For tests: "enabled=true charges=2 stacks=1 left=12.3".
     internal static string Status(Guid unit)
     {
         BuffOn(unit, out var stacks, out var secondsLeft);
         return "enabled=" + (Active ? "true" : "false") + " charges=" + ChargesOf(unit).ToString(CultureInfo.InvariantCulture)
             + " stacks=" + stacks.ToString(CultureInfo.InvariantCulture) + " left=" + secondsLeft.ToString("0.0", CultureInfo.InvariantCulture);
     }
-
-    // ---- the game ----
 
     // A heal of a tick or a bloom (burst: "end", "refresh", "dispel"; null is a tick). It goes out as
     // the game's heal execution; at full health as no heal at all, the overheal only takes the wound's
@@ -436,7 +382,6 @@ internal static class Lifebloom
             LogHeal(casterId, guid, kind, amount, 0, 0, 0, "full");
             return;
         }
-        // A tick that really heals shows the game's small heal effect, as the seed's aura does.
         if (burst == null)
         {
             try { WoundFx.PlayHeal(target); }
@@ -518,11 +463,6 @@ internal static class Lifebloom
             if (change.StatType == StatType.HealthHead) head += change.Amount;
             else if (change.StatType == StatType.HealthBody) body += change.Amount;
         }
-        // (effective 1451 over amount 1225): the pending entry was taken first come, first served
-        // per target, so with two casters or a lost heal the requested amount of another heal was logged. The amount
-        // and the caster now come from the execution itself; the pending entry is the one with that amount
-        // (LifebloomRules.PendingMatch), only for its kind. Effective is what arrived on head and body; the game's
-        // TotalHeal stays apart as total=.
         var total = log != null ? log.TotalHeal : head + body;
         double amount = heal.Value?._fixedValue ?? 0f;
         var user = heal.User?.TryCast<UnitEntity>();
@@ -558,7 +498,6 @@ internal static class Lifebloom
                 + (total is { } t ? " total=" + t.ToString("0.0", CultureInfo.InvariantCulture) : ""));
     }
 
-    // For tests: "targets=2 <guid>=123.4/15/3;…" (healed, heals, of them at full health) this campaign.
     internal static string HealedStatus()
     {
         var parts = new List<string>();
@@ -567,7 +506,6 @@ internal static class Lifebloom
         return "targets=" + healed.Count.ToString(CultureInfo.InvariantCulture) + (parts.Count == 0 ? "" : " " + string.Join(";", parts));
     }
 
-    // The effect in the bar with the stacks as its count; 0 removes it.
     private static void Show(UnitEntity target, UnitEntity caster, int stacks)
     {
         if (TryMapOf(target, out var map))
@@ -582,7 +520,6 @@ internal static class Lifebloom
         }
     }
 
-    // Game time in seconds (ticks, so pause and speed count).
     private static double GameSeconds() => (CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0) / WoundRules.TicksPerSecond;
 
     private static bool TryMapOf(UnitEntity unit, out MapType map)

@@ -20,7 +20,6 @@ internal static class EnemyAbilityHitPatch
     {
         try { EnemyAbilities.OnAfterProcess(data); }
         catch (Exception ex) { ApocalypseHooks.Report("enemy-ability", ex); }
-        // The greatsword's Bloodletting on the same landed hits (BossEffects).
         try { BossEffects.OnHit(data); }
         catch (Exception ex) { ApocalypseHooks.Report("boss-effect-hit", ex); }
     }

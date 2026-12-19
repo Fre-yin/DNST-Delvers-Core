@@ -2,17 +2,12 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Small helpers for the running campaign, after the toolkit's GameAccess (Modding Toolkit,
-// tested). Main thread only. Data changes go through the game's own tick queue
-// (DataApplyRequested), like native skills do; that also works while the game is paused.
 internal static class CoreGame
 {
     private static MainFlow flow;
 
     internal static void ResetLifecycle() => flow = null;
 
-    // An entity's object, or null. The game throws for one it has not activated yet ("CheckActivateOrFlag"; self-test
-    // that aborted the whole frame). Every lookup in Core goes through here (Core's trap list, Tests/Core).
     internal static IEntityObject EntityObjectOf(IEntityObjectSupplier container, Il2CppSystem.Guid guid)
     {
         if (container == null) return null;
@@ -29,7 +24,6 @@ internal static class CoreGame
         }
     }
 
-    // A campaign runs and no map transition is under way.
     internal static bool CampaignReady
     {
         get
@@ -52,8 +46,6 @@ internal static class CoreGame
         }
     }
 
-    // The data of a loaded map; null when that map is not loaded. A fight may run on a map the player does not look at (all loaded
-    // maps tick), so what concerns a unit asks its own map, not InMap.
     internal static IInMapDataSupplier InMapOf(MapType map)
     {
         var maps = Flow?._inMapDatas;
@@ -77,17 +69,14 @@ internal static class CoreGame
         return status == null ? float.NaN : new StatusReader(status).GetValue(type);
     }
 
-    // Living or dead party members of the shown map.
     internal static List<UnitEntity> PlayerUnits(bool includeDead) => Units(InMap?.GetAllPlayerUnits(includeDead));
 
-    // Living or dead party members of a loaded map.
     internal static List<UnitEntity> PlayerUnits(MapType map, bool includeDead) => Units(InMapOf(map)?.GetAllPlayerUnits(includeDead));
 
     // Every unit that still occupies a cell of the shown map; only the game's death handling
     // clears a dead unit from it.
     internal static List<UnitEntity> MapUnits() => Units(InMap?.GetAliveUnitsOnMap());
 
-    // The same for a loaded map.
     internal static List<UnitEntity> MapUnits(MapType map) => Units(InMapOf(map)?.GetAliveUnitsOnMap());
 
     private static List<UnitEntity> Units(Il2CppSystem.Collections.Generic.List<UnitEntity> units)
@@ -98,8 +87,6 @@ internal static class CoreGame
         return result;
     }
 
-    // The map that holds a party member, living or dead, among all loaded maps (not only the shown
-    // one); false when none does.
     internal static bool TryMapOfPartyMember(UnitEntity unit, out MapType map)
     {
         map = MapType.Base;
@@ -118,7 +105,6 @@ internal static class CoreGame
         return false;
     }
 
-    // The map that holds any unit still on a cell (enemies too), among all loaded maps.
     internal static bool TryMapOfUnit(UnitEntity unit, out MapType map)
     {
         map = MapType.Base;
@@ -137,13 +123,10 @@ internal static class CoreGame
         return false;
     }
 
-    // A unit of the shown map or a party member there, living or dead.
     internal static UnitEntity FindUnit(Guid guid) => FindIn(InMap, guid);
 
-    // The same on a loaded map.
     internal static UnitEntity FindUnit(MapType map, Guid guid) => FindIn(InMapOf(map), guid);
 
-    // A unit on any loaded map, living or dead, with the map that holds it: the shown map first. Null when no map holds it.
     internal static UnitEntity FindUnitOnAnyMap(Guid guid, out MapType map)
     {
         map = MapType.Base;
@@ -178,7 +161,6 @@ internal static class CoreGame
     internal static Guid GuidOf(UnitEntity unit)
         => unit != null && Guid.TryParse(unit.Guid.ToString(), out var guid) ? guid : Guid.Empty;
 
-    // The summoner's GUID read from the backing field, "" for none (DelversSummons, public for the packs).
     internal static string SummonerGuid(IEntity entity) => DelversSummons.SummonerGuid(entity);
 
     internal static Vector2Int Position(UnitEntity unit) => InMap.GetLogicalPosition(unit.Guid);
@@ -201,8 +183,6 @@ internal static class CoreGame
         queue.AddEvent(data);
     }
 
-    // The campaign's combat and management difficulty as the revive rules read them, Apocalypse
-    // included.
     internal static ReviveRules.Level CombatLevel()
     {
         var setting = Flow?._campaignSetting?.CampaignStartSetting;

@@ -2,7 +2,6 @@ using System.Reflection;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Bandits: the skill keys that the decisions look up (BanditKitKeys) against the kits of the roles (CoreUnitRules).
 internal static class BanditKitKeysSection
 {
     internal static void Run()
@@ -21,7 +20,6 @@ internal static class BanditKitKeysSection
 
     static void KeysAreInTheKits()
     {
-        // Each key a role's decisions look up is a skill of that role's kit (the herbalist's Lifebloom is added by SkillsFor).
         var missing = new List<string>();
         var checkedKeys = 0;
         foreach (var unit in CoreUnitRules.Units)
@@ -41,7 +39,6 @@ internal static class BanditKitKeysSection
 
     static void EveryConstantIsListed()
     {
-        // A new constant belongs to a role's list, or the check above never sees it; no key twice, all of the game's SKILL_ form.
         var listed = new HashSet<string>();
         foreach (var role in new[] { "blade", "guard", "archer", "healer" })
             foreach (var key in BanditKitKeys.ForRole(role)) listed.Add(key);
@@ -49,7 +46,6 @@ internal static class BanditKitKeysSection
         Check(constants.Count == 12 && constants.Count == new HashSet<string>(constants).Count && constants.All(listed.Contains) && listed.Count == constants.Count,
             "kit keys: every constant is in exactly the lists of its role, none twice");
         Check(constants.All(key => key.StartsWith("SKILL_", StringComparison.Ordinal)), "kit keys: every key is a SKILL_ key");
-        // The party's own copy of the vines key and the herbalist's Lifebloom stay the same text.
         Check(BanditKitKeys.Vines == GroupAiRules.VinesSkill && BanditKitKeys.Lifebloom == LifebloomRules.SkillKey && GroupAiRules.HealSkills.Contains(BanditKitKeys.Lifebloom),
             "kit keys: vines and Lifebloom are the keys the party's rules and Lifebloom's rules use");
     }

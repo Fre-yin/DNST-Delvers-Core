@@ -23,9 +23,6 @@ using VFXID = Il2CppRefactor.FX.VFXID;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A combo call: the game's speech bubble the way UnitSpeechAction builds one, over the bandit, going with it. The decision runs
-// inside the game's unit tick, so the call waits for the frame's end (DelversCoreRuntime.LateFrame). The bubble keeps the game's
-// colours for now; the bandits' red comes back with the final texts.
 internal static class BanditComboCall
 {
     private const float HeightBase = 1f;

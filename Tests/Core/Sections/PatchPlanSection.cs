@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Patching the patch classes as a plan: a failing class does not stop the others, every failure stands in the message, and
-// the runtime patches through the plan.
 internal static class PatchPlanSection
 {
     sealed class First { }
@@ -25,7 +23,6 @@ internal static class PatchPlanSection
 
     static string TargetOf(Type patchClass) => "Target" + patchClass.Name + "()";
 
-    // Runs the plan; patch throws for the classes in failing. Returns the failures and what was attempted.
     static (List<PatchPlanRules.Failure> Failures, List<string> Attempted) Attempt(IEnumerable<Type> classes, params Type[] failing)
     {
         var attempted = new List<string>();
@@ -37,7 +34,6 @@ internal static class PatchPlanSection
         return (failures, attempted);
     }
 
-    // When the first class fails, the others are still tried (a failure used to be one among many, never a stop).
     static void TheFirstFailureStopsNothing()
     {
         var (failures, attempted) = Attempt(Classes, typeof(First));
@@ -47,7 +43,6 @@ internal static class PatchPlanSection
             "patch plan: only the class that threw is a failure");
     }
 
-    // Two broken classes: both in the message, in the order of the classes, with the short class name and the target.
     static void EveryFailureStandsInTheMessage()
     {
         var (failures, _) = Attempt(Classes, typeof(First), typeof(Third));
@@ -59,7 +54,6 @@ internal static class PatchPlanSection
             "patch plan: a single failure is counted as one");
     }
 
-    // Without a failure nothing stops the start and nothing is reported.
     static void NothingFailingBreaksNothing()
     {
         var reported = 0;
@@ -72,7 +66,6 @@ internal static class PatchPlanSection
             "patch plan: no class, no failure and no message");
     }
 
-    // The report comes right after the failing class and before the next one is tried, with the very exception that was thrown.
     static void FailuresAreReportedWhenTheyHappen()
     {
         var events = new List<string>();
@@ -93,7 +86,6 @@ internal static class PatchPlanSection
             "patch plan: the report carries the exception that was thrown");
     }
 
-    // Describing a target can be costly (it reads the Harmony attributes); a class that patched fine is never described.
     static void TheTargetIsDescribedForFailuresOnly()
     {
         var described = new List<string>();
@@ -109,7 +101,6 @@ internal static class PatchPlanSection
             "patch plan: only the classes that failed get their target described");
     }
 
-    // The runtime's PatchAllClasses hands the loop to the plan: no loop and no catch of its own, one log line in one place.
     static void TheRuntimePatchesThroughThePlan()
     {
         var core = FindCoreSourceDirectory();
@@ -126,7 +117,6 @@ internal static class PatchPlanSection
             "patch plan: the failure line of a patch class is written in one place");
     }
 
-    // The text from the opening brace after the signature to its closing brace; null when the method is not found.
     internal static string MethodBody(string source, string signature)
     {
         var start = source.IndexOf(signature, StringComparison.Ordinal);

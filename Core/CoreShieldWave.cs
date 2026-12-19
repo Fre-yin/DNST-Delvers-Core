@@ -2,12 +2,8 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The wave over the honeycomb (ShieldRules.WaveFactor): every band alive steps each frame from
-// Core's own frame call (DelversCoreRuntime.LateFrame), in game time, its strips at the chosen opacity times the wave. After
-// ShieldRules.WaveFailureLimit failures the wave goes off for the session and the bands stay calm.
 internal static class CoreShieldWave
 {
-    // Every band alive, for the wave's step each frame.
     private static readonly List<CoreShieldBand> live = new();
 
     internal static void Register(CoreShieldBand band) => live.Add(band);
@@ -21,11 +17,9 @@ internal static class CoreShieldWave
         return tick / 60f;
     }
 
-    // Failures of the wave's frame step; at ShieldRules.WaveFailureLimit the wave goes off for the session.
     private static int waveFailures;
     private static bool waveOff;
 
-    // Every strip of a layer at its colour, the wave's factor at its centre applied to the opacity.
     internal static void Paint(CoreShieldBand band, CoreShieldBand.Layer item, float t)
     {
         if (item?.Strips == null || item.Clip == null || !item.Clip.gameObject.activeSelf) return;
@@ -44,7 +38,6 @@ internal static class CoreShieldWave
         }
     }
 
-    // Each frame: the wave moves on every band alive (DelversCoreRuntime.LateFrame).
     internal static void AnimateAll()
     {
         if (live.Count == 0) return;
@@ -57,7 +50,6 @@ internal static class CoreShieldWave
                 live.RemoveAt(i);
                 continue;
             }
-            // Per band, so one failing band does not stop the others.
             try
             {
                 Paint(band, band.Under, t);

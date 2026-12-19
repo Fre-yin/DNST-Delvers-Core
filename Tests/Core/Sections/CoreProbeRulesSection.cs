@@ -3,8 +3,6 @@ using System.Text.RegularExpressions;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The diagnostics groups (CoreProbeRules): the twelve keys, off by default, an unknown group off, each key switching its own group
-// only, the probe attribute and the plan of what to patch or take back, and that every marked class names a known group.
 internal static class CoreProbeRulesSection
 {
     static readonly string[] ExpectedKeys =
@@ -13,7 +11,6 @@ internal static class CoreProbeRulesSection
         "probes.areas", "probes.seeds", "probes.corpse", "probes.text", "probes.oneshot", "probes.items", "probes.effects"
     };
 
-    // Stand-ins for probe classes: one per group used, one without a mark and one with a group that does not exist.
     [ProbeGroup(CoreProbeRules.Commands)]
     sealed class CommandsProbe { }
 
@@ -28,7 +25,6 @@ internal static class CoreProbeRulesSection
 
     sealed class OrdinaryPatch { }
 
-    // The id Core's own patches have under BepInEx (DelversCoreRuntime.BepInExPluginId); the probe classes must not share it.
     const string CoreHarmonyId = "fre-yin.dungeonsettlers.delvers.core";
 
     static readonly Type[] AllTypes =
@@ -66,7 +62,6 @@ internal static class CoreProbeRulesSection
         TheOwnMarkLookProbesAreGone();
     }
 
-    // The settings file stands in for the game's settings: a new file in a folder of its own, with the given JSON when there is some.
     static void WithSettings(string json, Action<CoreSettingsFile> test)
     {
         var root = Path.Combine(Path.GetTempPath(), "delvers-probes-test-" + Guid.NewGuid().ToString("N"));
@@ -83,7 +78,6 @@ internal static class CoreProbeRulesSection
         }
     }
 
-    // All twelve keys, each once, each under probes., the table holds nothing else and every group constant is in it.
     static void TheTable()
     {
         Check(CoreProbeRules.Groups.SequenceEqual(ExpectedKeys), "probe groups: the table holds the twelve keys of the groups");
@@ -102,7 +96,6 @@ internal static class CoreProbeRulesSection
             "probe groups: only the twelve keys, spelled exactly, are groups");
     }
 
-    // Without a key every group is off, through the real reader of the settings file; an unknown group is off even when asked as on.
     static void Defaults()
     {
         Check(!CoreProbeRules.DefaultOn, "probe groups: the default of every group is off");
@@ -122,7 +115,6 @@ internal static class CoreProbeRulesSection
             "probe groups: an unknown group is off even when every key reads on, and a known one is on");
     }
 
-    // Setting one key alone puts exactly its group on.
     static void EachKeySwitchesItsGroupOnly()
     {
         var wrong = new List<string>();
@@ -142,7 +134,6 @@ internal static class CoreProbeRulesSection
         });
     }
 
-    // The same forms as every Core switch: 1 and true are on (number, boolean or text), 0 and false are off, anything else keeps off.
     static void ValuesOfTheSettingsFile()
     {
         WithSettings("{\"probes.commands\": 1, \"probes.hud\": true, \"probes.wound\": \"1\", \"probes.tint\": \"TRUE\", \"probes.bossbar\": 0,"
@@ -157,7 +148,6 @@ internal static class CoreProbeRulesSection
         });
     }
 
-    // The attribute marks the class; the plan of Core's own classes skips marked ones, a marked class needs no known group to be skipped.
     static void TheAttributeSelectsTypes()
     {
         Check(CoreProbeRules.GroupOf(typeof(CommandsProbe)) == "probes.commands" && CoreProbeRules.GroupOf(typeof(HudProbe)) == "probes.hud"
@@ -173,7 +163,6 @@ internal static class CoreProbeRulesSection
             "probe classes: no types, no result; null is no probe class");
     }
 
-    // The state moves with the groups: switched on is patched once, switched off is taken back, a failed class waits for its group to go off.
     static void ThePlanFollowsTheGroups()
     {
         var probes = CoreProbeRules.ProbeClasses(AllTypes);
@@ -202,7 +191,6 @@ internal static class CoreProbeRulesSection
             "probe plan: without probe classes there is nothing to do");
     }
 
-    // A [ProbeGroup(...)] in Core's sources names a group constant of CoreProbeRules, never a text or an unknown name.
     static void MarkedClassesNameKnownGroups()
     {
         Check(UnknownGroupArguments("[ProbeGroup(CoreProbeRules.Commands)]\ninternal static class A { }").Count == 0
@@ -221,9 +209,6 @@ internal static class CoreProbeRulesSection
             "every probe class of Core carries a known group of CoreProbeRules (" + string.Join(", ", offenders) + ")");
     }
 
-    // The probe classes of Core's files, class by class: the file, its group and the patch classes the file holds. The assignment is
-    // what the QA toolkit's table of groups relies on (which log line is in which group); a class that moves to another group or
-    // loses its mark turns a check red here. Each step that moves probes behind their groups adds its rows.
     static readonly (string File, string Group, string[] Classes)[] ProbeClassesByFile =
     {
         ("GroupAiOrderSource.cs", CoreProbeRules.Commands, new[]
@@ -249,12 +234,8 @@ internal static class CoreProbeRulesSection
         ("SummonProbe.cs", CoreProbeRules.Effects, new[] { "SummonProbeDamagePatch" }),
     };
 
-    // A class of a source file with what its attributes say: the group of [ProbeGroup(CoreProbeRules.X)] (null without one) and
-    // whether it is a Harmony patch class.
     sealed record ClassMarks(string Name, string Group, bool Patch);
 
-    // The top-level classes of a source (comments and strings blanked), each with its marks. The attributes of a class are the text
-    // between the closing brace of the class before and its own head.
     static List<ClassMarks> ClassesOf(string code)
     {
         var classes = new List<ClassMarks>();
@@ -274,7 +255,6 @@ internal static class CoreProbeRulesSection
         return classes;
     }
 
-    // Only a Harmony patch class is marked: CoreProbes hands every marked class to Harmony, and a helper class without patches has none.
     static void EveryMarkedClassIsAPatchClass()
     {
         const string stand = "[ProbeGroup(CoreProbeRules.Hud)]\n[HarmonyPatch(typeof(A), \"M\")]\ninternal static class P { }\n\n"
@@ -288,7 +268,6 @@ internal static class CoreProbeRulesSection
         Check(offenders.Count == 0, "every class marked [ProbeGroup] in Core is a Harmony patch class (" + string.Join(", ", offenders) + ")");
     }
 
-    // For each file of the table: the file's patch classes are exactly the listed ones and every one of them carries its group.
     static void TheProbeClassesOfEachFile()
     {
         var files = SourceTree.Current.Files(SourceFolders.Core);
@@ -316,8 +295,6 @@ internal static class CoreProbeRulesSection
         }
     }
 
-    // What the commands group switches is the log: the player's order reaches the AI's quiet time without the probe (CORE_AI_ORDER
-    // is written by NotePlayerOrder, which reads no flag), and the order source's own entry point reads the flag first.
     static void TheCommandsGroupKeepsThePlayersOrder()
     {
         var core = FindCoreSourceDirectory();
@@ -339,8 +316,6 @@ internal static class CoreProbeRulesSection
             "commands group: the player's order starts the quiet time and writes CORE_AI_ORDER without a probe flag, via= is - without a tag");
     }
 
-    // The HUD probes log only: each entry point that the scan or a patch calls reads the group's flag before anything else, and the
-    // old constant is gone.
     static void TheHudGroupReadsItsFlag()
     {
         var source = Source(FindCoreSourceDirectory(), "BanditTintProbe.cs");
@@ -361,8 +336,6 @@ internal static class CoreProbeRulesSection
             "HUD group: every HUD probe entry point reads CoreProbes.Hud first and no HudDiagnostic constant is left (" + string.Join(", ", unguarded) + ")");
     }
 
-    // The wound probe's clock is the one entry point the campaign's second clock calls (ReviveCampaign): it reads the group's flag
-    // before its own timer, and the campaign's call stays as it is.
     static void TheWoundGroupReadsItsFlag()
     {
         var core = FindCoreSourceDirectory();
@@ -377,7 +350,6 @@ internal static class CoreProbeRulesSection
             "wound group: the campaign clock still calls the wound probe's clock, which decides by the flag");
     }
 
-    // The arguments of [ProbeGroup(...)] in the source that are not CoreProbeRules.<group constant>.
     static List<string> UnknownGroupArguments(string source)
     {
         var offenders = new List<string>();
@@ -395,9 +367,6 @@ internal static class CoreProbeRulesSection
         => typeof(CoreProbeRules).GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public) is { IsLiteral: true } field
             && field.GetRawConstantValue() is string value && CoreProbeRules.IsGroup(value);
 
-    // The game shell cannot run here, so its source is read: the flags cover the twelve groups, the patch plan leaves the marked classes
-    // to CoreProbes, CoreProbes patches through the plan with an id of its own, the failure is optional and written in one place,
-    // and the three hooks (start, campaign start, shutdown) are in their places.
     static void TheShellFollowsTheRules()
     {
         var core = FindCoreSourceDirectory();
@@ -437,8 +406,6 @@ internal static class CoreProbeRulesSection
             "probe shell: every campaign start, new or loaded, reads the groups first");
     }
 
-    // The tint's probes (the HUD scan and the building probe) are called from BanditTint.Scan only while the group Tint is on. The
-    // tint, the building bars and the rest of the scan stay outside that condition.
     static void TheTintProbesRunOnlyWithTheirGroup()
     {
         var tint = CoreFile("BanditTint.cs");
@@ -464,9 +431,6 @@ internal static class CoreProbeRulesSection
         Check(wrong.Count == 0, "tint probes: the source, building and HUD lines ask the group Tint first (" + string.Join(", ", wrong) + ")");
     }
 
-    // The boss bar probe is called from the tint's scan every quarter second, also on the title screen; its first statement is the flag
-    // of the group BossBar, so the search for the game's boss HUD never starts while the group is off. The class is a probe only: the
-    // boss bar is BanditBossBar, which nothing here touches.
     static void TheBossBarProbeRunsOnlyWithItsGroup()
     {
         var probe = CoreFile("BanditBossBarProbe.cs");
@@ -480,8 +444,6 @@ internal static class CoreProbeRulesSection
             "boss bar probe: no compile-time switch, and the probe does not use the boss bar's own code");
     }
 
-    // The probe patch classes of the frame and VFX probes and the group each one is marked with. A class that is in this list and
-    // loses its mark or carries another group is red; the classes of other groups are the business of their own steps.
     static readonly (string Class, string Group)[] FrameAndVfxProbeClasses =
     {
         ("GroupAiAreaProbeCreatePatch", CoreProbeRules.Areas),
@@ -507,8 +469,6 @@ internal static class CoreProbeRulesSection
             "frame and VFX probes: each patch class is marked with its group (" + string.Join(", ", wrong) + ")");
     }
 
-    // The seed probe's code that Core's own patches reach (the aura filter's allow count, Lifebloom's heal hook, the seed's Regen) asks the
-    // flag of the group Seeds as its first statement; the probe classes themselves are patched only with the group.
     static void TheSeedProbesAskTheirGroupFirst()
     {
         var probe = CoreFile("GroupAiHealerSeedProbe.cs");
@@ -530,8 +490,6 @@ internal static class CoreProbeRulesSection
             "seed probes: no compile-time switch left in the probe or the seed's code");
     }
 
-    // The blade's static and unit probes read the group OneShot first; in the herbalist's Life Burst check only the lines about it
-    // ask the group Seeds, and the registering of the passive (the work) does not.
     static void TheBladeAndLifeBurstProbeLines()
     {
         var serrated = CoreFile("BanditSerrated.cs");
@@ -550,16 +508,12 @@ internal static class CoreProbeRulesSection
             "probe lines: the Life Burst check logs its three lines only with the group Seeds, registers the passive whatever the group says and keeps its failure warning");
     }
 
-    // The probe patch classes of the one-shot and event probes that share a file with code that has work of its own, and the
-    // group each one carries. A class in this list that loses its mark or carries another group is red.
     static readonly (string Class, string Group)[] EventProbeClasses =
     {
         ("CorpseUnitOptionsProbe", CoreProbeRules.Corpse),
         ("CorpseBuildingOptionsProbe", CoreProbeRules.Corpse),
     };
 
-    // Patch classes that sit next to probes but carry a function of their own (the warning when leaving with dressed fallen, the
-    // bandages' icons): they stay outside every group, and a group that is off must not unpatch them.
     static readonly string[] PatchClassesWithoutGroup = { "CorpseLeaveDungeonProbe", "CorpseLeavePortalProbe", "BandageIconPatch" };
 
     static void TheEventProbeClassesNameTheirGroups()
@@ -582,8 +536,6 @@ internal static class CoreProbeRulesSection
         Check(grouped.Count == 0, "event probes: the patch classes with work of their own carry no group (" + string.Join(", ", grouped) + ")");
     }
 
-    // The entry points of probe code that Core's own patches or the fight reach, and the flag each one reads as its first
-    // statement. The patch classes of a group are patched only while it is on; these functions are called either way.
     static readonly (string File, string Signature, string Flag)[] EventProbeEntries =
     {
         ("CorpseKeep.cs", "internal static void ProbeOptions(", "Corpse"),
@@ -613,8 +565,6 @@ internal static class CoreProbeRulesSection
         Check(wrong.Count == 0, "event probes: each probe entry point asks its group as the first statement (" + string.Join(", ", wrong) + ")");
     }
 
-    // The warning when leaving a dungeon map with dressed fallen is not a probe: the portal patches call it after the probe line,
-    // neither reads a flag, and the probe line itself asks the group Corpse (ProbeLeave, above).
     static void TheCorpseGroupKeepsTheLeaveWarning()
     {
         var keep = CoreFile("CorpseKeep.cs");
@@ -636,9 +586,6 @@ internal static class CoreProbeRulesSection
         Check(wrong.Count == 0, "corpse group: both portal patches still call the leave warning after the probe line and read no flag (" + string.Join(", ", wrong) + ")");
     }
 
-    // The bandits' probes (the stats, the camp's room graph, the building bar's state) only write lines: the bar reads no flag
-    // outside its probe, and the camp probe keeps its own key next to the group, so a run with the group OneShot on logs no floor
-    // graph unless bandits.camp.probe is on as well.
     static void TheBanditProbesLeaveTheFightAlone()
     {
         var bar = CoreFile("BanditBar.cs");
@@ -655,8 +602,6 @@ internal static class CoreProbeRulesSection
             "bandit probes: the camp probe keeps its own key, off by default, next to the group");
     }
 
-    // The bandages' icon patch gives the game the bandages' own icons (or the placeholder from its goods); the icon probe inside it asks
-    // the group OneShot, the patch itself reads no flag and stays patched with the group off.
     static void TheBandageIconPatchKeepsItsWork()
     {
         var content = CoreFile("BandageContent.cs");
@@ -668,8 +613,6 @@ internal static class CoreProbeRulesSection
             "bandage icon: the icon patch still gives the bandages' icons and calls the probe, and reads no flag itself");
     }
 
-    // The body blood's four log functions (geometry, tree, place and the status line) ask the group Wound first and are the only code
-    // of WoundBodyArt that reads a flag: showing, sorting, painting and removing the drawing do not depend on the group.
     static void TheBodyBloodLinesAskTheGroupWound()
     {
         var art = CoreFile("WoundBodyArt.cs");
@@ -684,10 +627,6 @@ internal static class CoreProbeRulesSection
             "body blood: only the four log functions read the group Wound, the drawing's own code reads no flag (" + string.Join(", ", guarded) + ")");
     }
 
-    // The healer's probes (the magic probe, the game's own check of Lifebloom with the group AI off, the slot cooldown's probe line) sit
-    // inside code that has work of its own: the skill hook, the Life Burst check and the SetGlobalCooldown postfix. The probes ask the
-    // group OneShot in their own first statement; the hooks read no flag, so the Off-GCD Lifebloom of the game's decision and the
-    // countdown on the slot stay whatever the group says.
     static void TheHealerProbesLeaveTheHealerAlone()
     {
         var patches = CoreFile("GroupAiPatches.cs");
@@ -709,9 +648,6 @@ internal static class CoreProbeRulesSection
             "healer probes: the native probe and the slot cooldown's probe are the only places of their files that read a flag");
     }
 
-    // The look probes of the wound effect's own marks are removed (they could not match: nothing ever noted a mark's id): no file,
-    // no member and no call is left, the owner patch of the tint only calls the tint, and the compile-time probe switches are gone
-    // from Core altogether, so the ratchet of the diagnostic-switch rule stands at no allowed hit.
     static void TheOwnMarkLookProbesAreGone()
     {
         var files = SourceTree.Current.Files(SourceFolders.Core);
@@ -730,7 +666,6 @@ internal static class CoreProbeRulesSection
         Check(SourceRules.ById("diagnostic-switch").AllowedHits == 0, "wound probes: the diagnostic-switch rule allows no hit any more");
     }
 
-    // The classes marked [ProbeGroup(CoreProbeRules.<name>)] in a source (comments and strings blanked), each with the group's key.
     static IEnumerable<(string Name, string Group)> MarkedClassesOf(string code)
     {
         foreach (Match mark in Regex.Matches(code, @"\[ProbeGroup\(\s*CoreProbeRules\.(?<constant>\w+)\s*\)\]\s*(?:\[[^\]]*\]\s*)*(?:\w+\s+)*?class\s+(?<name>\w+)"))
@@ -740,10 +675,8 @@ internal static class CoreProbeRulesSection
         }
     }
 
-    // The first statement of a method body as MethodBody gives it (from the opening brace), without the brace and the blanks.
     static string FirstStatement(string body) => body.TrimStart('{', ' ', '\r', '\n', '\t');
 
-    // A source file of Core by its name, or null.
     static SourceFile CoreFile(string name) => SourceTree.Current.Files(SourceFolders.Core).FirstOrDefault(file => file.Name == name);
 
     static string Source(string directory, string file)

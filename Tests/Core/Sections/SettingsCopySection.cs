@@ -1,12 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Core's settings per game copy.
 internal static class SettingsCopySection
 {
     internal static void Run()
     {
-        // Core's settings per game copy, the shared file's values taken once and never touched.
         var copyRoot = Path.Combine(Path.GetTempPath(), "delvers-settings-copy-test-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -50,7 +48,6 @@ internal static class SettingsCopySection
             Check(other.Migrated && new CoreSettingsFile(other.Path).Get("founders.lowell.enabled", true)
                     && !new CoreSettingsFile(other.Path).Get("founders.liana.enabled", true),
                 "settings copy: a switch set in one copy does not reach another; each starts from the shared values");
-            // Amfi's mod loader: its own data folder without a file takes the normal game's values once, read only.
             var gameRoot = Path.Combine(copyRoot, "NormalGame");
             var loaderRoot = Path.Combine(copyRoot, "LoaderData");
             var gameSaves = Path.Combine(gameRoot, "Saves");

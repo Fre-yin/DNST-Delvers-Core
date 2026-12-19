@@ -2,14 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own crafting tasks in a save (First Aid). A task with a recipe the game
-// does not know breaks a save loaded without the mod, so every task object whose RecipeKey starts with
-// Prefix is cut out of its AllTasks list on writing and kept whole in Core's own data
-// (CoreSaveData.Tasks), with the number of its list and its place there. On reading it goes back to
-// the same place. Pure, so the offline tests cover it. No lambdas (see CoreSaveItems).
 internal static class CoreSaveTasks
 {
-    // One task as it was cut out: which AllTasks list (in text order), its place there, its text.
     internal readonly struct Entry
     {
         internal int Container { get; }
@@ -24,15 +18,12 @@ internal static class CoreSaveTasks
         }
     }
 
-    // One underscore only, like every game key (see CoreSaveEffects.Prefix).
     internal const string Prefix = "RECIPE_DelversCore";
 
     private static readonly Regex Recipe = new("\"RecipeKey\"\\s*:\\s*\"" + Regex.Escape(Prefix), RegexOptions.CultureInvariant);
 
     private static readonly Regex AllTasks = new("\"AllTasks\"\\s*:\\s*\\[", RegexOptions.CultureInvariant);
 
-    // Writing: the text without Core's tasks; what was cut out goes into kept. A task counts only as
-    // a direct element of an AllTasks list.
     internal static string ToNative(string json, List<Entry> kept)
     {
         if (string.IsNullOrEmpty(json) || json.IndexOf(Prefix, StringComparison.Ordinal) < 0) return json;
@@ -45,7 +36,6 @@ internal static class CoreSaveTasks
             if (open < 0 || open < previous) continue;
             var close = CoreSaveText.Close(json, open);
             if (close < 0) continue;
-            // The list is the last AllTasks before the task.
             var container = -1;
             for (var i = 0; i < lists.Count; i++)
                 if (lists[i] < open) container = i;
@@ -62,8 +52,6 @@ internal static class CoreSaveTasks
         return CoreSaveText.Remove(json, spans);
     }
 
-    // Reading: Core's tasks back into their lists, lowest place first; a task whose text is already
-    // there is not put back again.
     internal static string FromNative(string json, IReadOnlyList<Entry> kept, out int restored)
     {
         restored = 0;
@@ -81,7 +69,6 @@ internal static class CoreSaveTasks
         return json;
     }
 
-    // The '[' of every AllTasks list, in text order.
     private static List<int> Lists(string json)
     {
         var lists = new List<int>();

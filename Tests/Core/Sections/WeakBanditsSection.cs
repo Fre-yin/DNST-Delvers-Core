@@ -2,11 +2,8 @@ using System.Text.RegularExpressions;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The weak forest bandits (WeakBanditRules): their table by level and class, beside the boss party.
 internal static class WeakBanditsSection
 {
-    // Signature skills of the boss party that no weak bandit carries.
-    // Guardian's Taunt left this list the weak guard has it from level 3.
     static readonly string[] Signature = { BanditChainRules.SkillKey, BanditSerratedRules.SkillKey, BanditFearRules.SkillKey, LifebloomRules.SkillKey, "SKILL_DeadlyFear" };
 
     internal static void Run()
@@ -23,7 +20,6 @@ internal static class WeakBanditsSection
         Coin();
     }
 
-    // The passives the table gives (2026-10-31_P4-Passive-je-Ebene): row 0 of the side trees only, one per level.
     static readonly string[] SideRowZero =
     {
         "SKILL_TwoHandGrip", "SKILL_SwordmansResolve", "SKILL_ShieldHandling", "SKILL_Bastion", "SKILL_GuardBarrier", "SKILL_Fortified",
@@ -48,7 +44,6 @@ internal static class WeakBanditsSection
             "weak passives: the herbalist's Life Burst first; the guard and the swordsman without Shield Handling, which needs the equipment a bandit lacks; every table passive registrable");
     }
 
-    // Every weak group leaves one of the game's imperial coins, on its last bandit's cell.
     static void Coin()
     {
         Check(WeakBanditRules.CoinKey == "ITEM_ImperialCoin" && WeakBanditRules.CoinCount == 3 && WeakBanditRules.DropsCoin(true, 0) && !WeakBanditRules.DropsCoin(true, 1)
@@ -56,8 +51,6 @@ internal static class WeakBanditsSection
             "weak coin: the last weak bandit of a group (no living weak bandit within the group's 12 cells) leaves one stack of three imperial coins");
     }
 
-    // Core's side "bandits" (CoreFactionRules): a bandit key or a summon of a bandit; the plant correction asks only the tag for the
-    // side of whom it heals or names.
     static void Faction()
     {
         Check(CoreFactionRules.IsBandit(true, false) && CoreFactionRules.IsBandit(false, true) && CoreFactionRules.IsBandit(true, true)
@@ -75,8 +68,6 @@ internal static class WeakBanditsSection
             "bandit tag: the seed's heal, the Life Burst and the sprayer line ask CoreFaction for the side of whom they heal or name");
     }
 
-    // A bandit's listed passives the game's table lacks are registered with its own Register (BanditPassiveRules); the bandits'
-    // effect log names the side of each target (BanditEffectRules).
     static void PassivesAndEffects()
     {
         var held = new HashSet<string> { "SKILL_LifeBurst" };
@@ -197,7 +188,6 @@ internal static class WeakBanditsSection
             "weak spawn: the keys of a group on its level, unknown classes left out; the log lines");
     }
 
-    // The kit variants and level 3 skills.
     static void Variants()
     {
         var byName = WeakBanditRules.Classes.ToDictionary(c => c.Suffix);
@@ -308,7 +298,6 @@ internal static class WeakBanditsSection
             "weak bandits: no bone on level 1, bone armour and helmet on level 3, every part a slot of the game and none twice");
     }
 
-    // The measured Normal values are Apocalypse's (Downfall's) standard, the steps below follow the game's.
     static void BanditDifficultyRows()
     {
         var rows = BanditDifficultyRules.Table;
@@ -330,7 +319,6 @@ internal static class WeakBanditsSection
         Check(rows.Where(r => r.Level < BanditDifficultyRules.Downfall).All(r => r.Extra.Length == 0)
                 && BanditDifficultyRules.RowOf(4).Attack == -60f && BanditDifficultyRules.RowOf(4).Health == 0f,
             "bandit difficulty: the steps below Downfall keep only attack, magic and health");
-        // The game's attack factor (Easy 0.15, Normal 0.4, Hard 1, VeryHard 1.25, Downfall 1.5) over Downfall's, times the standard.
         var game = new[] { 0.15, 0.4, 1.0, 1.25, 1.5 };
         var health = new[] { 1.0, 1.0, 1.0, 1.25, 1.5 };
         Check(rows.All(r => Math.Abs((1 + r.Attack / 100.0) - 0.4 * game[r.Level] / 1.5) < 0.006)
@@ -344,12 +332,10 @@ internal static class WeakBanditsSection
         Check(BanditDifficultyRules.SwapLine("UNIT_X", "spawn", 4, "AFFECTER_MonsterDifficultyDownfall", BanditDifficultyRules.RowOf(4).Key, "Dungeon")
                 == "CORE_BANDIT_DIFFICULTY unit=UNIT_X reason=spawn level=4 removed=AFFECTER_MonsterDifficultyDownfall given=AFFECTER_DelversCoreBanditDifficultyDownfall map=Dungeon",
             "bandit difficulty: the swap line names the unit, the level, what went and what came");
-        // A camp boss stood at 6120 of 4100 after the swap to a row with less health.
         Check(BanditDifficultyRules.AfterTouch(6120f, 4100f) == 4100f && BanditDifficultyRules.AfterTouch(9180f, 6120f) == 6120f
                 && Math.Abs(BanditDifficultyRules.AfterTouch(4100f, 4100f) - 4100f) < 0.02f && BanditDifficultyRules.HealthTouch < 0f
                 && BanditDifficultyRules.HealthTouch > -0.1f,
             "bandit difficulty: behind the swap the game clamps a health above the new maximum down to it, a full unit stays full");
-        // Lowering left a boss above its maximum, raising left a full one at 4113 of 6120.
         Check(Math.Abs(BanditDifficultyRules.HealthAfter(3060f, 3060f, 0f, 0f, -33f) - 2050.2f) < 0.1f
                 && Math.Abs(BanditDifficultyRules.HealthAfter(4100f, 4100f, -33f, -33f, 0f) - 6119.4f) < 0.5f
                 && Math.Abs(BanditDifficultyRules.HealthAfter(1530f, 3060f, 0f, 0f, -33f) - 1025.1f) < 0.1f

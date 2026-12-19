@@ -1,8 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// A failed read or bind of the Core block blocks saving: the failure of Remember waits for the load of exactly its file, a failed
-// bind clears the throwaway campaign, and the guard runs first.
 internal static class LoadFailureSection
 {
     static readonly string SaveRoot = Path.Combine(Path.GetTempPath(), "delvers-load-failure-test", "Saves");
@@ -29,7 +27,6 @@ internal static class LoadFailureSection
         }
     }
 
-    // The load as the guard sees it: begun with the read failure of that file, both completion signals, completed with its context.
     static LoadCompletionResult Load(LoadIntegrityState state, string path)
     {
         state.Begin("campaign", CoreSaveStore.ReadFailureOf(path) != null);
@@ -97,7 +94,6 @@ internal static class LoadFailureSection
             "bind failure: without the unbind an own save would carry the throwaway campaign's block");
     }
 
-    // File A is read with the block of a campaign of its own; returns that campaign.
     static Guid ReadFileOfNewCampaign()
     {
         CoreSaveStore.ResetLifecycle();
@@ -111,7 +107,6 @@ internal static class LoadFailureSection
         return campaign;
     }
 
-    // The block an own save writes into file A is the one of that campaign.
     static bool OwnSaveBlockBelongsTo(Guid campaign)
     {
         CoreSaveStore.SaveStarted();
@@ -120,7 +115,6 @@ internal static class LoadFailureSection
         return CoreSaveData.Parse(CoreSaveBlock.Extract(saved), campaign) != null;
     }
 
-    // The guard begins the load before Core binds its block and before Apocalypse binds its marks.
     static void PatchOrder()
     {
         SourceFile guard = null;

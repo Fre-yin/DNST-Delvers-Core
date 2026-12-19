@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// DelversCoreRuntime, the summon probe's test hooks for the summon tests: does a bandit's
-// bubbleling fight for the bandits (SummonSide)? Internal, called through CoreLink.Internal, so Core's public surface stays as it is.
-// Only in the loaded test campaign. A bandit casts with the existing UseEnemySkillForTest(bandit, "SKILL_SummonBubbling", "x,y").
 public static partial class DelversCoreRuntime
 {
     // Gives the unit a skill the game's way, e.g. SKILL_SummonBubbling to a bandit: a party figure through AddSkillRequested, an
@@ -24,7 +21,6 @@ public static partial class DelversCoreRuntime
         return "queued";
     }
 
-    // The comfort option "bubblelings attack the water mage's target" for the party (SummonFollowTarget). Returns on, off or notest.
     internal static string SummonFollowForTest(bool on)
     {
         if (!LoadedTestCampaign()) return "notest";
@@ -32,7 +28,6 @@ public static partial class DelversCoreRuntime
         return on ? "on" : "off";
     }
 
-    // The owner's target set the way Core sets a bandit's (CoreTargets, its summons follow at once): "set", or why not.
     internal static string SummonOwnerTargetForTest(string ownerGuid, string targetGuid)
     {
         if (!LoadedTestCampaign()) return "notest";
@@ -43,11 +38,9 @@ public static partial class DelversCoreRuntime
         return "set";
     }
 
-    // How many effects of the caster Core marked as the bandits' so far (BanditTintSkill); null outside a test campaign.
     internal static string SkillTintCountForTest(string caster)
         => LoadedTestCampaign() ? BanditTintSkill.CountOf(caster).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 
-    // The map's summon cap per side (SummonLimit) on or off, so a probe sees the game's own count next to it: "on" or "off".
     internal static string SummonLimitForTest(bool on)
     {
         if (!LoadedTestCampaign()) return "notest";
@@ -56,11 +49,9 @@ public static partial class DelversCoreRuntime
         return on ? "on" : "off";
     }
 
-    // The owner's target and each of its summons' combat target: "owner=<guid|-> <summon>=<guid|->,…". Null outside a test campaign.
     internal static string SummonTargetsForTest(string ownerGuid)
         => LoadedTestCampaign() && !string.IsNullOrEmpty(ownerGuid) ? SummonProbe.Targets(ownerGuid) : null;
 
-    // The owner's summons as the game sees them (SummonProbe.Status); starts counting their hits. Null outside a test campaign.
     internal static string SummonStatusForTest(string ownerGuid)
         => LoadedTestCampaign() && !string.IsNullOrEmpty(ownerGuid) ? SummonProbe.Status(ownerGuid) : null;
 }

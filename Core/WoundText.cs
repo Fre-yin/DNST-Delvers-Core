@@ -1,24 +1,15 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Words of the bleeding wound (drafts, the author approves EN/DE). The three
-// effects read their name and description by key, so those rows go into the game's text table
-// (UniqueCandidateLocalization); the health tooltip line and the Apocalypse tooltip row are picked
-// directly.
 internal static class WoundText
 {
     internal const string LightKey = CoreSaveEffects.Prefix + "WoundLight";
     internal const string DeepKey = CoreSaveEffects.Prefix + "WoundDeep";
-    // The third stage is "heavy" now; its effect key keeps the old name, so older saves still load.
     internal const string HeavyKey = CoreSaveEffects.Prefix + "WoundLethal";
-    // The lethal wound, a new key; a save without Core keeps it through its stand-in (ReviveEffects).
     internal const string FatalKey = CoreSaveEffects.Prefix + "WoundFatal";
 
     internal static string NameKey(string effect) => "TEXTKEY_" + effect + "_NAME";
     internal static string DescKey(string effect) => "TEXTKEY_" + effect + "_DESC";
 
-    // The band's colour per stage, one table for the portrait, the status window and the bar over the head, and for the stage's
-    // name in the tooltip (all red, from the lightest red at light bleeding to the dark red at lethal, in
-    // even steps; the lethal stage's zigzag with the darker LethalDarkColour sets it apart).
     internal static readonly IReadOnlyDictionary<WoundRules.Stage, string> Colours = new Dictionary<WoundRules.Stage, string>
     {
         [WoundRules.Stage.Light] = "#F04848",
@@ -29,7 +20,6 @@ internal static class WoundText
 
     internal const string LethalDarkColour = "#5E000E";
 
-    // The band over the head shows only that the unit bleeds, in one red for every stage.
     internal const string HudColour = "#B9062A";
 
     internal static readonly UniqueCandidateTranslations LightName = new(
@@ -68,7 +58,6 @@ internal static class WoundText
         "Hemorragia grave",
         "Sangramento grave");
 
-    // The names of the lethal wound are the third stage's names.
     internal static readonly UniqueCandidateTranslations FatalName = new(
         "Lethal Bleeding",
         "치명적인 출혈",
@@ -81,8 +70,6 @@ internal static class WoundText
         "Hemorragia mortal",
         "Sangramento letal");
 
-    // Natural words without numbers; the exact amount that still drains stands
-    // in the health bar's tooltip (StatusLine). Nothing about what helps (the player finds it out).
     internal static readonly UniqueCandidateTranslations LightDescription = new(
         "Bleeds lightly and does not heal on its own. Healing is slightly weaker.",
         "가볍게 출혈이 이어지며 저절로 낫지 않습니다. 회복 효과가 약간 줄어듭니다.",
@@ -119,7 +106,6 @@ internal static class WoundText
         "Sangra gravemente y no sana sola. La curación es mucho más débil.",
         "Sangra gravemente e não cura sozinho. A cura fica muito mais fraca.");
 
-    // Draft, (the author approves DE/EN, the other languages follow them).
     internal static readonly UniqueCandidateTranslations FatalDescription = new(
         "The blood loss exceeds the remaining health. Without treatment the unit dies. Healing works at most by half, and the greater the blood loss, the weaker it gets.",
         "출혈량이 남은 생명력을 넘어섭니다. 치료하지 않으면 죽습니다. 회복 효과는 최대 절반만 적용되며, 출혈이 클수록 더 약해집니다.",
@@ -132,7 +118,6 @@ internal static class WoundText
         "La pérdida de sangre supera la salud restante. Sin tratamiento, la unidad muere. La curación funciona como mucho a la mitad, y cuanto mayor es la pérdida de sangre, más débil es.",
         "A perda de sangue excede a vida restante. Sem tratamento, a unidade morre. A cura funciona no máximo pela metade, e quanto maior a perda de sangue, mais fraca fica.");
 
-    // The line in the health bar's tooltip: {0} stage name, {1} buffer.
     internal static readonly UniqueCandidateTranslations StatusLine = new(
         "{0}: bleeds out {1} more health without treatment.",
         "{0}: 치료하지 않으면 생명력 {1}만큼 더 출혈합니다.",
@@ -144,7 +129,6 @@ internal static class WoundText
         "{0}：治療しないと、さらに体力{1}を失血する。",
         "{0}: sin tratamiento, se desangra {1} de salud más.",
         "{0}: sem tratamento, sangra mais {1} de vida.");
-    // Apocalypse combat tooltip, monster section.
     internal static readonly UniqueCandidateTranslations TooltipWounds = new(
         "Bleeding",
         "출혈",

@@ -40,7 +40,6 @@ internal sealed class SaveKeyRenameRegistry : ICoreRegistry
                 {
                     if (existing.TryGetValue(entries[i].OldKey, out var taken))
                         throw new InvalidOperationException($"Rename {i + 1}: the old key is already renamed by pack {taken.PackId}.");
-                    // A chain (A to B, B to C) would depend on replacement order.
                     if (newKeys.Contains(entries[i].OldKey))
                         throw new InvalidOperationException($"Rename {i + 1}: the old key is also a rename target.");
                 }
@@ -49,8 +48,6 @@ internal sealed class SaveKeyRenameRegistry : ICoreRegistry
             });
     }
 
-    // Replaces every complete JSON string "old" with "new". A key that is only part of a
-    // longer string never matches. Returns the input instance when nothing was renamed.
     internal string Apply(string json, out int tokens, out IReadOnlyCollection<string> packs)
     {
         tokens = 0;

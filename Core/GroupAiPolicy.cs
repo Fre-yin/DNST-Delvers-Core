@@ -13,13 +13,6 @@ using TargetType = Il2CppRefactor.Combat.TargetType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The group AI of the party (the author's NPC AI, off by default): one rule set per role
-// (GroupAiRoles). The healer keeps the party up with Lifebloom, the healing hand and the strange
-// seed; the shield takes the boss back with a taunt and guards itself; damage dealers use their
-// free quick slots with an energy reserve. Area skills that would hit party members are announced
-// first (GroupAiZones), the party steps out, and the skill is skipped if they stay. Damage on the
-// boss goes to an add next to it first when the setting asks for it. Each decision is logged
-// (CORE_AI_RULE, capped); the counters feed the Toolkit's status line.
 internal static partial class GroupAiPolicy
 {
     internal sealed class Choice
@@ -35,10 +28,8 @@ internal static partial class GroupAiPolicy
     private const string SeedSkill = "SKILL_StrangeSeed";
     private const string SeedBuilding = "BUILDING_StrangeSeed";
 
-    // The planned target of a chosen skill until the game asks for it (GroupAiDecideTargetPatch).
     private static readonly Dictionary<string, Choice> pending = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (GroupAiSituation Situation, float At)> recent = new(StringComparer.Ordinal);
-    // When an area skill was announced, per caster and skill.
     private static readonly Dictionary<string, float> announced = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, float> buffUntil = new(StringComparer.Ordinal);
     private static readonly HashSet<string> ironCladFight = new(StringComparer.Ordinal);
@@ -91,6 +82,8 @@ internal static partial class GroupAiPolicy
         TacticalFormationTempo.ResetLifecycle();
         TacticalFormationMove.Reset();
         GroupAiPriority.Reset();
+        GroupAiTacRoles.Reset();
+        tankIdleLogged.Clear();
         GroupAiAreaProbe.Reset();
         GroupAiHealerSeed.Reset();
         GroupAiHealerSeedProbe.Reset();
@@ -106,7 +99,6 @@ internal static partial class GroupAiPolicy
         ResetWindow();
     }
 
-    // The Toolkit's measuring window: counters and announcements start anew.
     internal static void ResetWindow()
     {
         ruleCounts.Clear();
@@ -121,8 +113,6 @@ internal static partial class GroupAiPolicy
 
     internal static void Forget(string guid) => pending.Remove(guid);
 
-    // The target step comes right after the skill step; the situation of that decision is reused
-    // for a second.
     internal static GroupAiSituation SituationFor(DecidePlayerCombatBehaviour decide)
     {
         var key = decide._owner.Guid.ToString();
@@ -136,7 +126,7 @@ internal static partial class GroupAiPolicy
     {
         TrackBossTarget(s);
         MarkRoleSkips(s);
-        var choice = EscapeVines(s) ?? (s.Role switch
+        var choice = EscapeVines(s) ?? DamageIronClad(s) ?? (s.Role switch
         {
             GroupAiRole.Heal => TankHealer(s) ? TankHeal(s) : Heal(s),
             GroupAiRole.Shield => Shield(s),
@@ -147,7 +137,6 @@ internal static partial class GroupAiPolicy
         return Record(s, choice);
     }
 
-    // A decision's choice: counted, its planned target kept for the target step, and logged (CORE_AI_RULE).
     private static Choice Record(GroupAiSituation s, Choice choice)
     {
         var now = GameClock.Now;
@@ -171,8 +160,14 @@ internal static partial class GroupAiPolicy
         return choice;
     }
 
-    // The target Core planned with the skill. A damage skill on the boss goes to the nearest add
-    // within AddsRadius instead (not for the shield, which holds the boss).
+    internal static IEntity PlannedTarget(DecidePlayerCombatBehaviour decide, ActiveSkill_Base skill)
+    {
+        var guid = decide._owner.Guid.ToString();
+        if (skill == null || !pending.TryGetValue(guid, out var planned) || planned.Skill != skill.Key || planned.Target == null) return null;
+        pending.Remove(guid);
+        return Reaim(SituationFor(decide), skill, planned.Target);
+    }
+
     internal static IEntity Target(GroupAiSituation s, ActiveSkill_Base skill, IEntity gameChoice)
     {
         var target = gameChoice;
@@ -185,9 +180,7 @@ internal static partial class GroupAiPolicy
         }
         else if (skill != null)
         {
-            // The basic attack and every unplanned hostile skill go to the focused foe too.
-            target = GroupAiFocus.Choose(s, skill.Range, skill.AffectTarget, target, lastRules.TryGetValue(s.Guid, out var last) ? last.Rule : null);
-            // The priority casts and other unplanned skills: Core's target, not the game's (GroupAiPolicyTargets).
+            target = GroupAiFocus.Choose(s, skill.GetRange(s.Owner?.Cast<IEntity>()), skill.AffectTarget, target, lastRules.TryGetValue(s.Guid, out var last) ? last.Rule : null);
             target = NoteOwnTarget(s, skill, target);
         }
         if (!addsFirst || !GroupAiSettings.AddsFirst || target == null || s.Boss == null || s.Role == GroupAiRole.Shield) return target;
@@ -197,7 +190,6 @@ internal static partial class GroupAiPolicy
         GroupAiSituation.Figure add = null;
         foreach (var enemy in s.Enemies)
         {
-            // Among the adds a healer first, then the nearest.
             if (enemy.Guid == boss || enemy.Distance > GroupAiRules.AddsRadius) continue;
             var heals = GroupAiFocus.RoleOf(enemy.Unit) == GroupAiRules.EnemyHeal;
             var addHeals = add != null && GroupAiFocus.RoleOf(add.Unit) == GroupAiRules.EnemyHeal;
@@ -209,31 +201,22 @@ internal static partial class GroupAiPolicy
         return add.Unit.Cast<IEntity>();
     }
 
-    // Her own seed (BUILDING_StrangeSeed she summoned) grown at once into the mucus sprayer or the solar bloom when
-    // someone next to it needs the Life Burst (GroupAiRules.SeedBurstNow); the upgrade skills target the seed.
     private static readonly string[] SeedUpgrades = { "SKILL_MucusSprayer", "SKILL_SolarBloom" };
 
-    // Per caster: the stage last logged and when (game seconds).
     private static readonly Dictionary<string, (string Stage, float At)> seedChecks = new(StringComparer.Ordinal);
 
-    // The rule of each unit's last decision; the focus decides a basic attack only in a damage rule (GroupAiFocus.Applies).
     private static readonly Dictionary<string, (string Rule, float At)> lastRules = new(StringComparer.Ordinal);
 
-    // The healer's stance looks at whether her last decision was a heal (GroupAiStance).
     internal static string LastRule(string guid) => lastRules.TryGetValue(guid, out var last) ? last.Rule : null;
 
-    // When that decision was made, in game time; negative infinity for none.
     internal static float LastRuleAt(string guid) => lastRules.TryGetValue(guid, out var last) ? last.At : float.NegativeInfinity;
 
-    // An elite enemy on the shield counts like the boss, for the shield wall only.
     private static string WallReason(GroupAiSituation s)
     {
         var tanking = s.BossTarget != null && s.BossTarget.Guid.ToString() == s.Guid;
         return GroupAiRules.ShieldWallReason(tanking, s.Boss != null, s.EliteOnMe != null);
     }
 
-    // The first free quick slot that keeps the energy reserve and reaches its target; skills for
-    // allies stay with the healer's rules. Line skills aim at the leader without a combat target.
     private static Choice Damage(GroupAiSituation s, string rule, float reserve = GroupAiRules.DamageReserve, params string[] skip)
     {
         if (s.Role == GroupAiRole.Heal && s.AnyAllyBelow(GroupAiRules.HealShare)) damageWhileAllyLow++;
@@ -243,7 +226,6 @@ internal static partial class GroupAiPolicy
         if (redeemed != null) return redeemed;
         foreach (var slot in s.Slots)
         {
-            // The vines are no damage skill (EscapeVines).
             if (!slot.Free || slot.Data == null || Array.IndexOf(skip, slot.Key) >= 0 || slot.Key == GroupAiRules.VinesSkill) continue;
             if (slot.Data.AffectTarget is AffectTarget.SingleAlly or AffectTarget.MultipleAlly || !HasReserve(s, slot, reserve)) continue;
             var self = slot.Data.TargetType == TargetType.SelfTarget;
@@ -252,13 +234,11 @@ internal static partial class GroupAiPolicy
             if (self)
             {
                 if (BuffRunning(s, slot)) continue;
-                // No Guardian's Taunt that every foe in its reach would break at once (healer_drop).
                 if (GroupAiCounterTank.TauntWasted(s, slot.Key, slot.Data)) continue;
                 at = s.Self.Position;
             }
             else
             {
-                // The focus (GroupAiFocus) picks the foe; a line skill keeps aiming along the leader.
                 target = GroupAiRules.IsLine((int)slot.Data.AreaType)
                     ? s.CombatTarget ?? leader ?? closest
                     : GroupAiFocus.Choose(s, slot.Data.Range, slot.Data.AffectTarget, s.CombatTarget ?? closest, rule);
@@ -268,7 +248,6 @@ internal static partial class GroupAiPolicy
             }
             if (GroupAiRules.CanHitAllies((int)slot.Data.AffectTarget))
             {
-                // Already checked by Redeem this decision: the hold goes on.
                 if (slot.Key == waitingOn)
                 {
                     return NewChoice("", null, GroupAiRules.RuleFor(rule + "-wait", slot.Key));
@@ -292,10 +271,6 @@ internal static partial class GroupAiPolicy
         return NewChoice("", null, rule + "-basic");
     }
 
-    // During the global cooldown: the healer's Lifebloom only, which is off the cooldown.
-    // (Lifebloom off the global cooldown, spammable while charges last): without Core's group AI
-    // the game's own decision puts no skill during the global cooldown; for a player unit with Lifebloom on its bar and
-    // its auto mark on, Core offers Lifebloom there (any role), the target comes from the same rules as DecideOffGcd.
     internal static ActiveSkill_Base NativeLifebloomOffGcd(DecidePlayerCombatBehaviour decide)
     {
         var owner = decide?._owner;
@@ -308,7 +283,6 @@ internal static partial class GroupAiPolicy
         return choice == null ? null : CombatDataManager.Instance?.GetActiveSkillData(choice.Skill);
     }
 
-    // The target of that native off-GCD Lifebloom for the game's DecideTarget (group AI off).
     internal static IEntity NativeOffGcdTarget(string unit, ActiveSkill_Base skill)
     {
         if (skill == null || skill.Key != LifebloomRules.SkillKey || !pending.TryGetValue(unit, out var planned) || planned.Skill != skill.Key) return null;
@@ -316,9 +290,6 @@ internal static partial class GroupAiPolicy
         return planned.Target;
     }
 
-    // (the game walked Frieren to a Lifebloom target one cell too far): the
-    // healer takes a skill only with its target in the exact range; closing in is the stance's job (mode=in, never nearer
-    // than 5). Every other role keeps the game's one extra cell (GroupAiRules.InRange).
     private static bool InReach(GroupAiSituation s, int distance, int range)
         => s.Role == GroupAiRole.Heal ? GroupAiRules.InRangeExact(distance, range) : GroupAiRules.InRange(distance, range);
 
@@ -328,9 +299,6 @@ internal static partial class GroupAiPolicy
     private static bool BuffRunning(GroupAiSituation s, GroupAiSituation.Slot slot)
         => buffUntil.TryGetValue(s.Guid + "|" + slot.Key, out var until) && GroupAiRules.BuffRunning(until, GameClock.Now, slot.Data?.Duration ?? 0f);
 
-    // "Ansage einlösen" (GroupAiRules.RedeemBlocker): the skill this unit announced comes first. Cast
-    // once its area is free; dropped (with the reason) when it is not ready or its target is out of
-    // reach; still waiting: waitingOn names it, and the order of the bar goes on as before.
     private static Choice Redeem(GroupAiSituation s, string rule, float reserve, IEntity leader, IEntity closest, string[] skip, out string waitingOn)
     {
         waitingOn = null;
@@ -344,7 +312,6 @@ internal static partial class GroupAiPolicy
         }
         if (key == null) return null;
         var skill = key.Substring(prefix.Length);
-        // A skill this call leaves out stays announced for the call that uses it.
         if (Array.IndexOf(skip, skill) >= 0) return null;
         var slot = s.Find(skill);
         var ready = slot != null && slot.Free && slot.Data != null;
@@ -397,8 +364,6 @@ internal static partial class GroupAiPolicy
 
     private static long Tick() => CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
 
-    // Friendly fire check of an area skill at the target cell, from the cell the unit will cast it
-    // from. A new hold is announced once: the cells are marked and the allies inside dodge.
     private static GroupAiRules.AreaPhase CheckArea(GroupAiSituation s, GroupAiSituation.Slot slot, Vector2Int at)
     {
         var allies = s.AlliesInArea(slot, at);
@@ -476,7 +441,6 @@ internal static partial class GroupAiPolicy
         }
     }
 
-    // When the boss last changed its target, for the late taunt count.
     private static void TrackBossTarget(GroupAiSituation s)
     {
         var target = s.BossTarget != null ? s.BossTarget.Guid.ToString() : "-";
@@ -485,9 +449,6 @@ internal static partial class GroupAiPolicy
         bossTargetSince = GameClock.Now;
     }
 
-    // With the group AI off, a player unit with Lifebloom on its quick slots logs at most
-    // every NativeProbeSeconds how the game checks it (slotNative) next to the own check and what the game chose. The skill hook
-    // calls it; it asks the group OneShot first (CoreProbes) and reads nothing of the game while the group is off.
     private const float NativeProbeSeconds = 5f;
     private static readonly Dictionary<string, float> nativeProbeAt = new(StringComparer.Ordinal);
 
@@ -511,8 +472,6 @@ internal static partial class GroupAiPolicy
         Log(GroupAiRules.NativeProbeLine(guid, own, native, result?.Key, Tick()));
     }
 
-    // (shieldUpOutsideBoss): every shield wall the skill step ends with, Core's or the game's, while
-    // neither a boss nor an elite is on the unit (GroupAiRules.ShieldUpOutsideBoss).
     internal static void NoteShieldUp(DecidePlayerCombatBehaviour decide, ActiveSkill_Base result)
     {
         if (result == null || result.Key != "SKILL_ShieldUp") return;

@@ -3,10 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace DungeonSettlersDelvers.Core;
 
-// What Core keeps inside a campaign save (CoreSaveBlock): the campaign's Apocalypse parts, Core's
-// items, own units and own skills, Lifebloom, research, tasks, the undressed corpses and the tactical formations, and per
-// party member the revive snapshot, the revives used, the revival sickness and the wound. Pure, so
-// the offline tests cover it. Unknown properties are kept as they are, so a newer Core's data survives an older one.
 internal sealed class CoreSaveData
 {
     internal const int Version = 1;
@@ -23,7 +19,6 @@ internal sealed class CoreSaveData
         return data;
     }
 
-    // Null when the block is missing, damaged or belongs to another campaign.
     internal static CoreSaveData Parse(string block, Guid campaign)
     {
         if (string.IsNullOrWhiteSpace(block)) return null;
@@ -53,8 +48,6 @@ internal sealed class CoreSaveData
         => root["campaign"] is JsonValue value && value.TryGetValue<string>(out var text) && Guid.TryParse(text, out var guid)
             ? guid : Guid.Empty;
 
-    // ---- own items (CoreSaveItems): which item entities are Core's, by GUID ----
-
     internal Dictionary<Guid, string> OwnedItems()
     {
         var result = new Dictionary<Guid, string>();
@@ -77,11 +70,6 @@ internal sealed class CoreSaveData
         foreach (var pair in owned) items[pair.Key.ToString("D")] = pair.Value;
         root["items"] = items;
     }
-
-    // ---- own item keys outside the item records (CoreSaveItems.Places): the item quick slot per unit and the cut
-    // entries of the storage rules' item lists, per rule GUID. "itemSlots": { "<unit>": "<key>" },
-    // "storageItems": { "<rule>": [ { "key": "<key>", "on": true, "at": 4 } ] } (at: the entry's place in the list, from 0);
-    // Extended Hotbar's two extra item slots per unit, "hotbarSlots": { "<unit>": [ "<key>", "" ] } ("" where none stood) ----
 
     private const string ItemSlotsName = "itemSlots";
     private const string StorageItemsName = "storageItems";
@@ -192,8 +180,6 @@ internal sealed class CoreSaveData
         root[StorageItemsName] = rules;
     }
 
-    // ---- own units (CoreSaveUnits): which unit entities are Core's enemies, by GUID ----
-
     internal Dictionary<Guid, string> OwnedUnits()
     {
         var result = new Dictionary<Guid, string>();
@@ -216,8 +202,6 @@ internal sealed class CoreSaveData
         foreach (var pair in owned) units[pair.Key.ToString("D")] = pair.Value;
         root["ownUnits"] = units;
     }
-
-    // ---- own skills (CoreSaveSkills): Core's skills on units, with their slot and timers ----
 
     internal List<CoreSaveSkills.Entry> OwnedSkills()
     {
@@ -269,8 +253,6 @@ internal sealed class CoreSaveData
         root["ownSkills"] = skills;
     }
 
-    // ---- the other packs' effects (CoreSavePackEffects): per unit the holder as the game wrote it ----
-
     internal List<CoreSavePackEffects.Entry> PackEffects()
     {
         var result = new List<CoreSavePackEffects.Entry>();
@@ -298,8 +280,6 @@ internal sealed class CoreSaveData
             effects.Add(new JsonObject { ["unit"] = entry.Unit.ToString("D"), ["key"] = entry.Key, ["holder"] = entry.Holder });
         root["packEffects"] = effects;
     }
-
-    // ---- the other packs' traits on recruit candidates (CoreSaveCandidates) ----
 
     internal List<CoreSaveCandidates.Entry> CandidateTraits()
     {
@@ -335,8 +315,6 @@ internal sealed class CoreSaveData
         root["candidateTraits"] = traits;
     }
 
-    // ---- the game's records that name Delvers keys (CoreSaveRecords) ----
-
     internal List<CoreSaveRecords.Entry> Records()
     {
         var result = new List<CoreSaveRecords.Entry>();
@@ -368,8 +346,6 @@ internal sealed class CoreSaveData
         }
         root["records"] = records;
     }
-
-    // ---- Lifebloom: the charges per unit (Lifebloom) ----
 
     internal Dictionary<Guid, LifebloomRules.Charges> LifebloomCharges()
     {
@@ -403,9 +379,6 @@ internal sealed class CoreSaveData
             };
         root["lifebloom"] = units;
     }
-
-    // ---- first aid (CoreSaveResearch, CoreSaveTasks): Core's research and the work orders for
-    // its recipes, kept out of the game's part ----
 
     internal IReadOnlyList<CoreSaveResearch.Entry> Research()
     {
@@ -468,7 +441,6 @@ internal sealed class CoreSaveData
         root["tasks"] = tasks;
     }
 
-    // The bandit room's placed parts (BanditRoomFeatureRules.Part): kind, map and anchor cell, short names k, m, x, y.
     internal List<BanditRoomFeatureRules.Part> RoomFeatures()
     {
         var result = new List<BanditRoomFeatureRules.Part>();
@@ -494,19 +466,12 @@ internal sealed class CoreSaveData
         foreach (var part in parts)
         {
             var entry = new JsonObject { ["k"] = part.Kind, ["m"] = part.Map, ["x"] = part.X, ["y"] = part.Y };
-            // A part without a floor keeps the entry it had before the seed.
             if (part.Seed != 0) entry["s"] = part.Seed;
             array.Add(entry);
         }
         root["roomFeatures"] = array;
     }
 
-    // The bandit camp of the floor (BanditCampFurnish): the floor's seed, the wagon's GUID while it stands, so its loot stays the
-    // camp's own after a save and a load, and the GUIDs of the buildings whose picture is mirrored (BanditCampFlip).
-    // flips: the buildings with their picture and their footprint mirrored (BanditCampFlip, BanditCampFootprint); box: the camp's
-    // cells on the shown map, for its wake (BanditCampWake).
-    // wakes: the camp's file wakes its bandits on entering (BanditCampWakeRules.WakesOnEnter); without "wake" in the block, as in
-    // every block written before, it does not.
     internal void SetCamp(int seed, Guid wagon, IEnumerable<Guid> flips, (int MinX, int MinY, int MaxX, int MaxY)? box = null, bool wakes = false)
     {
         var camp = new JsonObject { ["seed"] = seed };
@@ -532,7 +497,6 @@ internal sealed class CoreSaveData
 
     internal bool CampWakes() => root["camp"] is JsonObject camp && camp["wake"] is JsonValue value && value.TryGetValue(out bool wakes) && wakes;
 
-    // The test hook's wake (DelversCoreRuntime.SetCampWakeForTest): only for a camp with its box; off leaves no "wake", as SetCamp does.
     internal bool SetCampWake(bool wakes)
     {
         if (CampBox(out _) == null || root["camp"] is not JsonObject camp) return false;
@@ -541,8 +505,6 @@ internal sealed class CoreSaveData
         return true;
     }
 
-    // The cells the camp's boss party was placed on, by unit key (BanditCampHome): "homes": [ { "key": "<unit>", "x": 1, "y": 2 } ], only
-    // for a camp with its box. Without it, as in every block written before, nobody walks home.
     internal void SetCampHomes(IEnumerable<(string Key, int X, int Y)> homes)
     {
         if (root["camp"] is not JsonObject camp) return;
@@ -570,7 +532,6 @@ internal sealed class CoreSaveData
         return root["camp"] is JsonObject camp && Int(camp, "seed", out seed) && Guid.TryParse(Text(camp, "wagon"), out wagon) && wagon != Guid.Empty;
     }
 
-    // The wagon gathered: the camp keeps its mirrored pictures.
     internal void ClearCampWagon()
     {
         if (root["camp"] is not JsonObject camp) return;
@@ -588,12 +549,6 @@ internal sealed class CoreSaveData
         return flips;
     }
 
-    // ---- tactical formation (TacticalFormation): the campaign's formation book (TacticalFormationBook), "formations": {
-    // "active": 0, "sets": [ { "leader": "<guid>", "places": [ { "unit": "<guid>", "x": 1, "y": -1 } ], "summons": [ { "of":
-    // "<summoner>", "kind": "UNIT_Bubbleling", "n": 1, "x": 0, "y": -2 } ], "roles": { "<unit>": "tank" } }, {} ] }, eight sets, an
-    // empty one {}, "summons" only with summon places, "roles" only with a role that is not neutral (TacticalRoles); x to the leader's right and y to the front, each at most 4 cells. The first format, { "<leader>": [ places ] },
-    // is read as the first sets and written in the new one with the next save. ----
-
     private const string FormationsName = "formations";
 
     internal TacticalFormationBook FormationBook()
@@ -609,7 +564,6 @@ internal sealed class CoreSaveData
                         Roles(set["roles"] as JsonObject));
             return book;
         }
-        // The first format: one list of places per leader.
         var next = 0;
         foreach (var pair in formations)
         {
@@ -673,7 +627,6 @@ internal sealed class CoreSaveData
         return places;
     }
 
-    // A set's roles: "<unit>": "tank" | "damage" | "support"; an unknown word reads as neutral and is left out.
     private static Dictionary<Guid, TacticalRole> Roles(JsonObject list)
     {
         var roles = new Dictionary<Guid, TacticalRole>();
@@ -683,7 +636,6 @@ internal sealed class CoreSaveData
         return roles;
     }
 
-    // A set's summon places: summoner ("of"), kind (the unit key), number ("n", from 1) and the cell.
     private static List<TacticalFormationSummons.Place> SummonPlaces(JsonArray list)
     {
         var places = new List<TacticalFormationSummons.Place>();
@@ -696,8 +648,6 @@ internal sealed class CoreSaveData
         return places;
     }
 
-    // The priority casts per member, "casts": { "<unit>": ["<skill>", "", "<skill>", "", ""] }: learned
-    // active skills by place, the first place first, "" for an empty one. An entry from the time of three places gets empty ones.
     private const string CastsName = "casts";
 
     internal Dictionary<Guid, string[]> PriorityCasts()
@@ -715,7 +665,6 @@ internal sealed class CoreSaveData
         return result;
     }
 
-    // The casts of these members as the window left them: a member without one in casts loses the entry.
     internal void SetPriorityCasts(IEnumerable<Guid> members, IReadOnlyDictionary<Guid, string[]> casts)
     {
         if (root[CastsName] is not JsonObject units) units = new JsonObject();
@@ -735,8 +684,6 @@ internal sealed class CoreSaveData
         else root[CastsName] = units;
     }
 
-    // Members who are gone (dead, dismissed) leave every set of the book, their casts, the switched off list and the sleepers; a
-    // set whose leader is gone becomes empty. Returns how many entries went.
     internal int DropFormationUnits(Func<Guid, bool> present)
     {
         var removed = DropCasts(present) + DropGuids(FormationOffName, present) + DropGuids(FormationSleepName, present);
@@ -747,16 +694,12 @@ internal sealed class CoreSaveData
         return removed + dropped;
     }
 
-    // The members whose formation the player switched off (left click on the button, like the game's own
-    // options), "formationOff": [ "<unit>" ], sorted; a member not in the list has it on.
     private const string FormationOffName = "formationOff";
 
     internal bool IsFormationOff(Guid unit) => GuidSet(FormationOffName).Contains(unit.ToString("D"));
 
     internal void SetFormationOff(Guid unit, bool off) => SetGuid(FormationOffName, unit, off);
 
-    // The members Prioritize Sleep took out of the formation (TacticalFormationSleep), "formationSleep":
-    // [ "<unit>" ], sorted; each also stands in formationOff, and only these come back when they wake.
     private const string FormationSleepName = "formationSleep";
 
     internal bool IsFormationSleep(Guid unit) => GuidSet(FormationSleepName).Contains(unit.ToString("D"));
@@ -770,8 +713,6 @@ internal sealed class CoreSaveData
         return result;
     }
 
-    // The tempo button of the formation window (TacticalFormationTempo), "formationTempo": true; off without
-    // the field, as at first.
     private const string FormationTempoName = "formationTempo";
 
     internal bool FormationTempo => Flag(root, FormationTempoName);
@@ -817,10 +758,6 @@ internal sealed class CoreSaveData
 
     internal string Serialize() => root.ToJsonString();
 
-    // ---- campaign presence (CampaignPresence): the unique units this campaign has had ----
-    // "pv" the version, "pr" the bits of CampaignPresenceRules.Bits in hex, "px" ids outside the table. A block without "pv"
-    // comes from a Core before the field; the old marker files are looked at once then (CampaignPresenceBook.Adopt).
-
     internal bool HasPresence => root["pv"] != null;
 
     internal void StartPresence()
@@ -835,7 +772,6 @@ internal sealed class CoreSaveData
         return id != null && root["px"] is JsonArray extra && Contains(extra, id);
     }
 
-    // True when the id was not marked yet.
     internal bool SetPresenceSeen(string id)
     {
         if (string.IsNullOrEmpty(id) || PresenceSeen(id)) return false;
@@ -851,8 +787,6 @@ internal sealed class CoreSaveData
         return true;
     }
 
-    // Every mark gone, for a test campaign the tools forget (ForgetTestCampaign); "pv" stays, so no old marker file is taken over
-    // again. Returns how many marks went.
     internal int ClearPresence()
     {
         var count = 0;
@@ -872,8 +806,6 @@ internal sealed class CoreSaveData
         return false;
     }
 
-    // ---- Apocalypse ----
-
     internal ApocalypseMark Apocalypse
     {
         get
@@ -891,8 +823,6 @@ internal sealed class CoreSaveData
             root["apocalypse"] = new JsonObject { ["combat"] = value.Combat, ["management"] = value.Management };
         }
     }
-
-    // ---- revive ----
 
     internal IReadOnlyList<TraitStack> Snapshot(Guid unit)
     {
@@ -916,9 +846,6 @@ internal sealed class CoreSaveData
 
     internal void SetRevivesUsed(Guid unit, int count) => Unit(unit, true)["revives"] = Math.Max(0, count);
 
-    // The revival sickness with its remaining and total length in the game's duration units: when the effect is missing
-    // after a load, for instance because the
-    // campaign was played without Core for a while, Core puts it back with this remaining length.
     internal bool TryGetSickness(Guid unit, out double remaining, out double total)
     {
         remaining = total = 0;
@@ -942,12 +869,10 @@ internal sealed class CoreSaveData
 
     internal void ClearSickness(Guid unit) => Unit(unit, false)?.Remove("sickness");
 
-    // The bleeding wound's buffer in health points (WoundRules); 0 or missing means no wound.
     internal double WoundBuffer(Guid unit)
         => Unit(unit, false)?["wound"] is JsonValue value && value.TryGetValue<double>(out var buffer)
             && buffer > 0 && !double.IsInfinity(buffer) ? buffer : 0;
 
-    // Checked as it is written, rounded: a rest that rounds to 0 closes the wound and ends its lethal mark with it.
     internal void SetWoundBuffer(Guid unit, double buffer)
     {
         var written = double.IsInfinity(buffer) ? buffer : Math.Round(buffer, 3);
@@ -961,7 +886,6 @@ internal sealed class CoreSaveData
         Unit(unit, true)["wound"] = written;
     }
 
-    // The lethal wound (WoundRules.Stage.Fatal): kept until the wound closes, which also removes it; missing means not lethal.
     internal bool IsWoundFatal(Guid unit)
         => WoundBuffer(unit) > 0 && Unit(unit, false)?["woundfatal"] is JsonValue value && value.TryGetValue<bool>(out var fatal) && fatal;
 
@@ -970,8 +894,6 @@ internal sealed class CoreSaveData
         if (fatal && WoundBuffer(unit) > 0) Unit(unit, true)["woundfatal"] = true;
         else Unit(unit, false)?.Remove("woundfatal");
     }
-
-    // ---- equipment on the body (CorpseKeep, step 2): bandit corpses undressed, by GUID, sorted ----
 
     private const string UndressedName = "undressed";
 
@@ -1019,8 +941,6 @@ internal sealed class CoreSaveData
         return result;
     }
 
-    // Units with any data of their own (revive, sickness, wound): for the line when a save is bound and the
-    // wounded units (WoundedUnits).
     internal IReadOnlyList<Guid> Units()
     {
         var result = new List<Guid>();

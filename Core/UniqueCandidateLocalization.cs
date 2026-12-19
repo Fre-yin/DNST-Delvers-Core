@@ -4,7 +4,6 @@ namespace DungeonSettlersDelvers.Core;
 
 internal static class UniqueCandidateLocalization
 {
-    // The rows come from the plain list CoreTextRows.Registered, in its order.
     private static readonly TextKeyTableData[] Rows = BuildRows();
 
     // A loop, not a lambda over the tuples: it would need NullableAttribute, which the IL2CPP reference set lacks (CS0656).
@@ -69,7 +68,6 @@ internal static class UniqueCandidateLocalization
         registeredLanguage = language;
     }
 
-    // One row only, the same way as Register: the Steam guard's notice while the rest of Core stays off (SteamGuard).
     internal static void EnsureRow(string key)
     {
         var sheet = DataSheetManager.Instance?._text;
@@ -109,7 +107,6 @@ internal static class UniqueCandidateLocalization
         return true;
     }
 
-    // Each language laid out by CoreTextLayout (a number stays with its percent sign).
     private static TextKeyTableData Row(string key, UniqueCandidateTranslations text) => new()
     {
         Key = key,

@@ -26,7 +26,6 @@ public static partial class DelversCoreRuntime
             {
                 CoreStartup.Log("init");
                 ModLoader.LogStart();
-                // Started without Steam by an old mod loader: Core stays off, only the menu's tab and the notice (SteamGuard).
                 if (SteamGuard.Engage(harmony)) return;
                 VerifyGameBuild();
                 LoadIntegrityGuard.ResetLifecycle();
@@ -46,8 +45,6 @@ public static partial class DelversCoreRuntime
                 Bandages.Initialize();
                 BossItems.Initialize();
                 LifebloomBook.Initialize();
-                // The bandits' moves go through the group AI's zones (GroupAiZones) without the two
-                // knowing each other.
                 GroupAiBanditMoves.Order = GroupAiZones.OrderMove;
                 CoreProbes.Refresh();
                 initialized = true;
@@ -67,11 +64,6 @@ public static partial class DelversCoreRuntime
         }
     }
 
-    // PatchAll stops at the first broken class and may only say "IL Compile Error (unknown
-    // location)" (Melon, DS_B.0.4.29). Patching class by class names every broken
-    // class and its target in one start. Any failure still leaves Core not ready: the caller
-    // unpatches everything. The probe classes are not part of it: CoreProbes patches them when
-    // their group is on, and a failing one never stops Core.
     private static void PatchAllClasses(Harmony harmony)
     {
         var failures = PatchPlanRules.Apply(CoreProbeRules.WithoutProbeClasses(AccessTools.GetTypesFromAssembly(typeof(DelversCoreRuntime).Assembly)),
@@ -123,7 +115,6 @@ public static partial class DelversCoreRuntime
 
     private static int shieldWaveErrors;
 
-    // A failure outside the bands' own step (each band catches its own, CoreShieldBand.WaveFailed): three lines, then one note.
     private static void ShieldWaveFailed(Exception ex)
     {
         shieldWaveErrors++;
@@ -184,14 +175,12 @@ public static partial class DelversCoreRuntime
             TacticalFormationWindow.ResetLifecycle();
             ResetSummons();
             TacticalFormationTest.ResetLifecycle();
+            GroupAiFormationIdleActionPatch.ResetLifecycle();
             TacticalFormationButton.ResetLifecycle();
             WeakBandits.Reset();
         }
     }
 
-    // What the summons' parts know of a campaign's units (owners, followed targets, the probe's counts): a campaign that starts or
-    // is loaded begins without the last one's (ApocalypseDifficulty.StartCampaignRules), and so does a lifecycle reset. The path lines'
-    // look of the formation goes back to the game's here too.
     internal static void ResetSummons()
     {
         DelversSummons.Forget();
@@ -199,8 +188,6 @@ public static partial class DelversCoreRuntime
         SummonProbe.Reset();
         SummonSide.Reset();
         SummonFollowTarget.Reset();
-        // The path lines' looks: the elements may outlive a load, so they get the game's look back and the cache starts empty
-        // (TacticalFormationPathLook).
         try { TacticalFormationPathLook.Reset(); }
         catch (Exception ex) { DelversHost.Warning("CORE_TACTICAL_PATH_LOOK_RESET_FAILED: " + ex.Message); }
     }

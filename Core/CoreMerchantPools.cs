@@ -2,9 +2,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own items in the game's merchant pools (TradePoolTableData): one more entry in each of the
-// six parallel arrays. Used by the bandages; the revive scroll still carries its own copy of this
-// (ReviveScroll.AddToMerchants), to be moved here when it is touched next.
 internal static class CoreMerchantPools
 {
     // The guild merchant's pool key is this prefix plus the clan rank, or "…Safe" on safe floors.
@@ -30,7 +27,6 @@ internal static class CoreMerchantPools
         internal float DiscountTo { get; }
     }
 
-    // Every guild pool of the loaded table, sorted.
     internal static List<string> GuildPools(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table)
     {
         var guild = new List<string>();
@@ -40,8 +36,6 @@ internal static class CoreMerchantPools
         return guild;
     }
 
-    // The item's slot in the pool: the existing one, or a new last one. -1 when the pool is missing
-    // or its arrays differ in length (the restock loop runs over the chances).
     internal static int Insert(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table,
         string itemKey, Offer offer, float chance)
     {
@@ -85,7 +79,6 @@ internal static class CoreMerchantPools
         return count;
     }
 
-    // The chance of an item already in the pool; the pools are read at every restock.
     internal static void SetChance(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table,
         string pool, int slot, float chance)
     {

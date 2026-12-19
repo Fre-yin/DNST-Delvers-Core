@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The formation window's grid (TacticalFormationGrid) and the formations in Core's block of the save (CoreSaveData).
 internal static class TacticalFormationGridSection
 {
     internal static void Run()
@@ -57,7 +56,6 @@ internal static class TacticalFormationGridSection
                 && restored.CellOf(group[0]) == middle,
             "tactical grid: saved places come back around the middle, a member who left is ignored, a new member gets a default place");
 
-        // An older 8 by 8 formation: places up to seven cells away are drawn to the edge, two on one cell part.
         var wide = TacticalFormationGrid.Create(group, group[0], new List<TacticalFormationRules.Slot>
             { new(group[1], -7, 0), new(group[2], 7, 6), new(group[3], -6, 0) });
         var drawn = wide.Slots();
@@ -67,7 +65,6 @@ internal static class TacticalFormationGridSection
             "tactical grid: an older formation's far places are drawn to the edge, a second one on the same cell takes the nearest free cell");
     }
 
-    // The group list: the top member wears the crown, the order comes back from the save; no cap of eight.
     static void List()
     {
         var group = new List<Guid>();
@@ -118,7 +115,6 @@ internal static class TacticalFormationGridSection
             "tactical casts: saved casts come back for the group's members only");
     }
 
-    // The formation book (Core): eight sets per campaign, the active one counts.
     static void Book()
     {
         var leader = Guid.NewGuid();
@@ -129,7 +125,6 @@ internal static class TacticalFormationGridSection
             new TacticalFormationRules.Slot(a, 2, 2), new TacticalFormationRules.Slot(leader, 1, 1) });
         Check(set.Places.Count == 2, "tactical book: a set holds each member once and not its leader");
 
-        // The fixed selection: only the set's rows count.
         Check(TacticalFormationBook.Apply(set, new[] { a, leader, c }, out var crown, out var slots) && crown == leader
                 && slots.Count == 1 && slots[0].Unit == a && slots[0].X == 1 && slots[0].Y == 0,
             "tactical book: a member away keeps its place empty, one the set does not hold walks without the formation");
@@ -154,8 +149,6 @@ internal static class TacticalFormationGridSection
             "tactical book: a leader who is gone hands the crown to the next member, the places shifted onto it");
     }
 
-    // Casts he had set were gone after use. The window's way with the real classes, step by step: open,
-    // set, close, open again, turn a page and back, save and load; the casts must stay at every step.
     static void CastsKept()
     {
         var campaign = Guid.NewGuid();
@@ -243,7 +236,6 @@ internal static class TacticalFormationGridSection
             "tactical save: members who are gone leave the book, a leader who is gone hands the crown to the next member");
         Check(data.DropFormationUnits(unit => false) == 3 && !data.Serialize().Contains("formations"), "tactical save: an empty book leaves the block");
 
-        // The first format: { "<leader>": [ places ] } loads as the first set, active, and is written in the new one.
         var old = "{\"version\":1,\"campaign\":\"" + campaign.ToString("D") + "\",\"formations\":{\"" + leader.ToString("D")
             + "\":[{\"unit\":\"" + a.ToString("D") + "\",\"x\":-1,\"y\":-1},{\"unit\":\"" + b.ToString("D") + "\",\"x\":1,\"y\":-1}]}}";
         var first = CoreSaveData.Parse(old, campaign);
@@ -256,7 +248,6 @@ internal static class TacticalFormationGridSection
                 && again.Sets[0].Places[0].Unit == a && again.Sets[0].Places[0].X == -1 && again.Sets[0].Places[1].Unit == b && again.Sets[0].Places[1].X == 1,
             "tactical save: read in the first format, written in the new one and read again, the formation is the same");
 
-        // The switch on the button: only the members switched off are kept, on is the default.
         var switched = CoreSaveData.Create(campaign);
         Check(!switched.IsFormationOff(a) && !switched.Serialize().Contains("formationOff"), "tactical save: every member has the formation on at first");
         switched.SetFormationOff(a, true);

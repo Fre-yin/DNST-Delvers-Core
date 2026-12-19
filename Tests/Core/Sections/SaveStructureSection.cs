@@ -3,17 +3,12 @@ using System.Text.Json;
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The shape of a campaign save as a fixture (Tests/Core/Fixtures/save-structure.json): indented text, "$type" in the
-// component data, several units, storage policies, quick slots with an item quick slot, a mod's block and Core's block
-// at the end. Core works on the save as text, so its rules are read and written against this shape, not against
-// hand-made one-line JSON.
 internal static class SaveStructureSection
 {
     const string FixtureFile = "save-structure.json";
     const string HotbarProperty = "DungeonSettlers10Slots_Items";
     const string HerbalStandIn = "ITEM_Textile";
     const string LegacyStandIn = "ITEM_ThickTextile";
-    // The unit that carries this skill in the fixture's skill component, skill tree and quick slots.
     const string BorrowedSkill = "SKILL_StrangeSeed";
 
     static readonly string SavePath = Path.Combine(Path.GetTempPath(), "delvers-structure-test", "Saves", "Clan_AutoSave_1.json");
@@ -44,7 +39,6 @@ internal static class SaveStructureSection
         }
     }
 
-    // The fixture with plain line breaks, whatever a checkout did to them; null when the file is not found.
     static string ReadFixture()
     {
         var core = FindCoreSourceDirectory();
@@ -53,8 +47,6 @@ internal static class SaveStructureSection
         return File.Exists(path) ? File.ReadAllText(path).Replace("\r\n", "\n") : null;
     }
 
-    // The two forms a save text has: plain line breaks, and the game's own (its part with CRLF, the mods' blocks after it
-    // as they write them).
     static (string Form, string Text)[] LineBreakForms(string fixture)
     {
         var cut = fixture.IndexOf("\n,\"" + HotbarProperty + "\"", StringComparison.Ordinal);
@@ -113,8 +105,6 @@ internal static class SaveStructureSection
             "save structure: Core's block holds the snapshots of four units, two own bandages and the First Aid research");
     }
 
-    // The fixture is a save as Core wrote it up to 0.5.2: Frieren's traits and Zoltraak still in the game's part. 
-    // Core keeps them in its block (CoreSavePackKeys); this is the save after its first write, the shape Core writes now.
     internal static string PackKeysMoved(string fixture)
     {
         var campaign = CoreSaveBlock.CampaignOf(fixture);
@@ -127,7 +117,6 @@ internal static class SaveStructureSection
         return CoreSaveBlock.Append(game, data.Serialize());
     }
 
-    // The first save of an older save through the store gives exactly that shape, and reading it gives the keys back.
     static void PackKeysMoveIn(string fixture)
     {
         var moved = PackKeysMoved(fixture);
@@ -157,7 +146,6 @@ internal static class SaveStructureSection
 
     static void GamePartHoldsNoCoreKey(string text)
     {
-        // The game's part of a save written by Core names none of Core's keys; with nothing to cut, every cutting rule gives the text back.
         var game = CoreSaveBlock.Remove(text);
         var effects = CoreSaveEffects.Strip(game, out var removed);
         Check(!game.Contains("DelversCore") && !game.Contains(LifebloomRules.SkillKey) && game.Contains("\"" + HotbarProperty + "\""),
@@ -172,8 +160,6 @@ internal static class SaveStructureSection
             "save structure: with no key of Core's in the game's part, no cutting rule changes the text");
     }
 
-    // Reading, writing and reading again: Core's block comes out byte for byte; the game's part keeps its JSON. The text is
-    // compared without whitespace: restoring the First Aid research and cutting it again leaves a space in the table's line.
     static void RoundTrip(string form, string text)
     {
         var block = CoreSaveBlock.Extract(text);
@@ -205,7 +191,6 @@ internal static class SaveStructureSection
         Check(CoreSaveStore.Current.Serialize() == block && CoreSaveBlock.Extract(writtenAgain) == block && Squash(writtenAgain) == Squash(text),
             "save structure (" + form + "): another cycle gives the same block and the same JSON");
 
-        // The game's rewrite of a file (no campaign save running) keeps the file's block and puts this text's lists into it.
         CoreSaveStore.ResetLifecycle();
         var rewriteRead = CoreSaveStore.Remember(text, SavePath);
         var rewritten = CoreSaveStore.Decorate(SavePath + ".tmp", rewriteRead);
@@ -213,7 +198,6 @@ internal static class SaveStructureSection
             "save structure (" + form + "): a rewrite of the file keeps its block and its JSON");
     }
 
-    // What the game's own campaign save writes for the text it serialized.
     static string Write(string text, string path)
     {
         CoreSaveStore.SaveStarted();
@@ -223,7 +207,6 @@ internal static class SaveStructureSection
 
     static string Squash(string text) => new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray());
 
-    // A skill of Core's in the places the fixture shows (skill component, skill tree, quick slots): cut out, put back.
     static void OwnSkillsInTheirPlaces(string fixture)
     {
         var anchors = fixture.Split("\"" + BorrowedSkill + "\"").Length - 1;
@@ -239,7 +222,6 @@ internal static class SaveStructureSection
             "save structure: Lifebloom comes back into all three places, in the same slot (the order in a list may change)");
     }
 
-    // The first unit's skills as the game's three places hold them: component lists and AutoUse sorted, quick slots in order.
     static string SkillPlaces(string text)
     {
         using var document = JsonDocument.Parse(text);
@@ -260,7 +242,6 @@ internal static class SaveStructureSection
         return string.Join("|", places);
     }
 
-    // A pack's rename must reach every key of the fixture, in the indented text and in the compact form alike.
     static void KeyRenames(string fixture)
     {
         var renames = new Dictionary<string, string>
@@ -288,7 +269,6 @@ internal static class SaveStructureSection
     static string Rename(SaveKeyRenameRegistry registry, string text, out int tokens)
         => registry.Apply(text, out tokens, out _);
 
-    // The same JSON without indentation (duplicate properties stay).
     static string Compact(string text)
     {
         using var document = JsonDocument.Parse(text);
@@ -297,7 +277,6 @@ internal static class SaveStructureSection
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    // How many JSON tokens, property names and string values, are exactly this key.
     static int TokenCount(string json, string key)
     {
         var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));

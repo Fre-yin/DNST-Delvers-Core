@@ -1,9 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The formation window's looks that are pure: the order of the list's rows and what a drop on a row means (TacticalFormationListOrder),
-// the tooltip's title and text (TacticalFormationText), the path lines (TacticalFormationPathRules) and the summon places that go with a
-// summoner taken out (TacticalFormationSummons.GoWith).
 internal static class TacticalLookSection
 {
     internal static void Run()
@@ -19,8 +16,6 @@ internal static class TacticalLookSection
         TooltipLift();
     }
 
-    // The tooltip layers lifted above the open window go back when it closes: an added canvas at once, before Drop returns, so a
-    // new opening in the same frame adds a fresh one and lifts it (final review of 0.5.2, S1); the game's own canvas keeps its sorting.
     static void TooltipLift()
     {
         var added = new object();
@@ -46,7 +41,6 @@ internal static class TacticalLookSection
             "tactical look: a lifted layer sorts above the window and never lower than it was");
     }
 
-    // Summons planned before one lives: the kinds come from the party's summoning skills, as many places per summoner as the game allows.
     static void SummonCatalog()
     {
         var kinds = TacticalFormationSummonCatalog.KindsFor(new[] { "SKILL_Fireball", "SKILL_SummonBubbleToad", "SKILL_SummonBubbling", "SKILL_SummonBubbling" }, out var unknown);
@@ -64,7 +58,6 @@ internal static class TacticalLookSection
             "tactical look: a kind seen alive but not listed is bound by the rows alone; a listed kind knows its skill for the picture");
     }
 
-    // The dragged window stays wholly on the screen; one larger than the screen keeps its left and top edge (the title bar) on it.
     static void OnScreen()
     {
         Check(TacticalFormationScreenRules.Shift(100f, 900f, 1280f, false) == 0f, "tactical look: a window inside the screen stays where it was dragged");
@@ -76,7 +69,6 @@ internal static class TacticalLookSection
             "tactical look: a window larger than the screen keeps its left edge and its title bar on the screen");
     }
 
-    // Reading the game's frame for the window's looks: any failure, also one a game update brings, gives the drawn look and one line.
     static void FrameRead()
     {
         var lines = new List<string>();
@@ -136,7 +128,6 @@ internal static class TacticalLookSection
         var members = new[] { a, b, c, d };
         var summoner = new Dictionary<Guid, Guid> { [a1] = a, [c1] = c };
         var rows = TacticalFormationListOrder.Rows(members, new[] { a1, c1, orphan }, id => summoner.TryGetValue(id, out var s) ? s : Guid.Empty);
-        // Shown: a, a1, b, c, c1, d, orphan. The order after the drop, as the window applies it (TacticalFormationGrid.MoveInList).
         List<Guid> After(Guid dragged, int row)
         {
             var grid = TacticalFormationGrid.Create(members, Guid.Empty, null);
@@ -185,7 +176,6 @@ internal static class TacticalLookSection
         var follow = Guid.NewGuid();
         var off = Guid.NewGuid();
         var outside = Guid.NewGuid();
-        // The set places lead (middle), follow and off; off is switched off; outside is on but has no place of the set.
         var followers = TacticalFormationPathRules.Followers(lead, new[] { follow, off, lead }, unit => unit != off);
         Check(followers.SetEquals(new[] { follow }),
             "tactical look: the followers are the set's placed members with the formation on, not the middle, not one without a place");
@@ -205,8 +195,6 @@ internal static class TacticalLookSection
         Check(TacticalFormationPathRules.LineOf(true, true, off, off, offMiddle) == TacticalFormationPathRules.Line.Leader
                 && TacticalFormationPathRules.LineOf(true, true, follow, off, offMiddle) == TacticalFormationPathRules.Line.Follower,
             "tactical look: a middle switched off stays the middle, its line strong while others follow it");
-        // As the path look reads them (TacticalFormationPathRules.Read): a member there with its formation on but without a place of
-        // the set follows nobody.
         var set = new TacticalFormationBook.Set(lead, new[] { new TacticalFormationRules.Slot(follow, 0, -1), new TacticalFormationRules.Slot(off, 1, -1) });
         var (middle, read) = TacticalFormationPathRules.Read(set, new[] { lead, follow, off, outside }, unit => unit != off);
         Check(middle == lead && read.SetEquals(new[] { follow }),

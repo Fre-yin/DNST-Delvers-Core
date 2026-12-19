@@ -17,9 +17,6 @@ internal static class LifebloomRules
         internal int Stacks { get; }
         internal double Until { get; }
         internal double Power { get; }
-        // Share of the power one stack heals per second, and per stack at the bloom; fixed at the cast
-        // (players: settings, Core's enemies: NpcHealPerStack/NpcBurstPerStack). Not given (negative) means the player default; 0 is
-        // a valid setting and heals nothing.
         internal double PerStack { get; }
         internal double BurstShare { get; }
         internal bool Active => Stacks > 0;
@@ -61,24 +58,19 @@ internal static class LifebloomRules
     internal const float TableCooldown = 12f;
     internal const int MaxStacks = 3;
     internal const double DurationSeconds = 15.0;
-    // Players (variant B): 0.08 of the magic attack per stack and second, 0.15 per stack at the
-    // bloom (it mostly bloomed on full health); both in the settings file, capped.
     internal const string PlayerPerStackKey = "lifebloom.player.perstack";
     internal const string PlayerBurstKey = "lifebloom.player.burst";
     internal const double PlayerPerStackDefault = 0.08;
     internal const double PlayerBurstDefault = 0.15;
     internal const double PlayerPerStackMax = 0.5;
     internal const double PlayerBurstMax = 2.0;
-    // Core's enemies keep the numbers they healed with before (tick and bloom), decoupled from the players'.
     internal const double NpcHealPerStack = 0.04;
     internal const double NpcBurstPerStack = 0.25;
     internal const double RefreshBurstBelow = 3.0;
     internal const int MaxCharges = 3;
 
-    // The skill icon shows the charges left (CoreAssets.LifebloomSkillFor), clamped to 0..MaxCharges.
     internal static int IconCharges(int charges) => Math.Max(0, Math.Min(MaxCharges, charges));
 
-    // Lifebloom placed while the global cooldown runs (party AI, the game's AI without group AI, the herbalist).
     internal static string OgcdLine(string unit, int charges, string source)
         => $"CORE_LIFEBLOOM_OGCD unit={unit} charges={charges} source={source}";
 
@@ -91,7 +83,6 @@ internal static class LifebloomRules
     internal static bool PassesCooldownCheck(string skillKey, bool ownCooldownRunning)
         => SkipsGlobalCooldown(skillKey) && !ownCooldownRunning;
 
-    // The icon refresh on a charge change (no slot shown: slots=0, quiet, not an error).
     internal static string IconLine(Guid caster, int charges, int slots, int set, string source, string sprite)
         => $"CORE_LIFEBLOOM_ICON caster={caster:D} charges={charges} slots={slots} set={set} source={source} sprite={sprite ?? "-"}";
     internal const bool AttackSpeedAdjusted = false;
@@ -100,22 +91,16 @@ internal static class LifebloomRules
     // and how much intelligence plus willpower raise it.
     internal const string NpcPercentKey = "bandits.lifebloom.percent";
     internal const string NpcStatFactorKey = "bandits.lifebloom.statfactor";
-    // (balance test): 0.5 stays for now (was 1.0); the key still overrides it.
     internal const double NpcPercentDefault = 0.5;
     internal const double NpcStatFactorDefault = 1.0;
     internal const double NpcPercentMax = 10.0;
 
-    // A missing effect this close to the end counts as the end, not as a dispel.
     internal const double EndTolerance = 1.0;
 
     internal static readonly UniqueCandidateTranslations Name = new(
         "Lifebloom", "생명의 개화", "Floraison de vie", "Lebensblüte", "Цветение жизни",
         "生命绽放", "生命綻放", "命の開花", "Floración vital", "Floração vital");
 
-    // Tooltip step 1: the description names its numbers as the game's own skills do, {n} from the
-    // row's FloatValues (TooltipValues) and the stats as [STATUS_...] tags; the game's tooltip fills and colours both
-    // (Tooltip_Base.ApplyTooltipFormatText, StringTools.FormatText). Each language follows the phrasing of the game's own heals
-    // in it (SKILL_CheeringHowl, SKILL_StrangeSeed).
     internal static readonly UniqueCandidateTranslations SkillDescription = new(
         "Lets an ally bloom: restores [STATUS_HealthTotal] by {0}% of [STATUS_MagicAttackPower] per stack every second for {1} seconds and stacks up to {2} times. When it ends, it blooms once more for {3}% of [STATUS_MagicAttackPower] per stack. {4} charges.",
         "아군을 개화시킵니다: {1}초 동안 매초 중첩당 [STATUS_HealthTotal]을 [STATUS_MagicAttackPower]의 {0}%만큼 회복시키며, 최대 {2}번 중첩됩니다. 끝날 때 중첩당 [STATUS_MagicAttackPower]의 {3}%만큼 한 번 더 피어납니다. 충전 {4}회.",
@@ -145,9 +130,6 @@ internal static class LifebloomRules
     internal static string EffectNameKey => "TEXTKEY_" + EffectKey + "_NAME";
     internal static string EffectDescKey => "TEXTKEY_" + EffectKey + "_DESC";
 
-    // A cast on a target with the state before: one stack more, the duration renewed (never
-    // shortened), the power of this cast. burstStacks are the old stacks that bloom first when the
-    // buff was about to end.
     internal static State Cast(State before, double now, double power, out int burstStacks, double perStack = -1, double burstShare = -1)
     {
         burstStacks = 0;
@@ -157,14 +139,12 @@ internal static class LifebloomRules
             Math.Max(now + DurationSeconds, running ? before.Until : 0), power, perStack, burstShare);
     }
 
-    // The heal between two game seconds, up to the end of the buff.
     internal static double HealFor(State state, double from, double to)
     {
         if (!state.Active || to <= from) return 0;
         return Math.Max(0, Math.Min(to, state.Until) - from) * state.Stacks * state.PerStack * state.Power;
     }
 
-    // The bloom of stacks with the state's power and share (the state before a recast for the refresh bloom).
     internal static double Burst(State state, int stacks) => Math.Max(0, stacks) * state.BurstShare * state.Power;
 
     // The pending entry for a processed heal: the first with the same requested amount (rounding of the game's
@@ -178,17 +158,14 @@ internal static class LifebloomRules
         return -1;
     }
 
-    // What a heal really gave: the changes on head and body, never below zero.
     internal static double Effective(double head, double body) => Math.Max(0, head) + Math.Max(0, body);
 
-    // The players' settings; missing or negative values give the default, too large ones the cap.
     internal static double PlayerPerStack(double? setting)
         => setting is { } value && value >= 0 ? Math.Min(value, PlayerPerStackMax) : PlayerPerStackDefault;
 
     internal static double PlayerBurst(double? setting)
         => setting is { } value && value >= 0 ? Math.Min(value, PlayerBurstMax) : PlayerBurstDefault;
 
-    // The settings of Core's own enemies; missing or negative values give the default.
     internal static double NpcPercent(double? setting)
     {
         if (setting is { } value && value >= 0) return Math.Min(value, NpcPercentMax);
@@ -201,11 +178,9 @@ internal static class LifebloomRules
         return NpcStatFactorDefault;
     }
 
-    // Every point of intelligence plus willpower adds statFactor percent of the base percent.
     internal static double NpcEffectivePercent(double percent, double intelligence, double willpower, double statFactor)
         => Math.Min(NpcPercentMax, Math.Max(0, percent) * (1 + Math.Max(0, intelligence + willpower) * Math.Max(0, statFactor) / 100));
 
-    // The power that makes one stack heal percent of maxHealth per second.
     internal static double NpcPower(double maxHealth, double percent)
     {
         if (!(maxHealth > 0) || !(percent > 0)) return 0;
@@ -214,7 +189,6 @@ internal static class LifebloomRules
 
     internal static bool Expired(State state, double now) => state.Active && now >= state.Until;
 
-    // Why the buff blooms now: "end", "dispel" (the effect is gone early) or null while it runs.
     internal static string BloomReason(State state, double now, bool effectGone)
     {
         if (!state.Active) return null;
@@ -223,8 +197,6 @@ internal static class LifebloomRules
         return "dispel";
     }
 
-    // A heal split over head and body by what each is missing; never more than both miss together.
-    // At full health a tick goes out as no heal at all (the game would show a 0).
     internal static bool HealsThroughGame(double missingHead, double missingBody)
         => Math.Max(0, missingHead) + Math.Max(0, missingBody) > WoundRules.OverhealEpsilon;
 
@@ -256,7 +228,6 @@ internal static class LifebloomRules
         return 0;
     }
 
-    // Game seconds until the caster holds at least need charges again (0 when it does now).
     internal static double SecondsUntilCharges(Charges before, double now, int need)
     {
         var current = Recharge(before, now);
@@ -264,7 +235,6 @@ internal static class LifebloomRules
         return Math.Max(0, current.NextAt - now) + Math.Max(0, need - current.Count - 1) * current.Cooldown;
     }
 
-    // The charges that came back up to now.
     internal static Charges Recharge(Charges before, double now)
     {
         var count = before.Count;

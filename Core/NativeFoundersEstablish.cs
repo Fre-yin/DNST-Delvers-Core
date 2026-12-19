@@ -24,8 +24,6 @@ internal static class NativeFoundersEstablish
                 || !NativeFounders.IsNativePresetAvailable(entry)
                 || !MatchesRestriction(entry, restriction)) return;
 
-            // Respect the player's manually locked character details. Presets
-            // are fixed and must not silently overwrite those locks.
             var locks = restriction.Locks;
             if (locks.MajorStatsLocked || locks.MainTraitsLocked || locks.SubTraitsLocked) return;
 
@@ -34,7 +32,6 @@ internal static class NativeFoundersEstablish
                 || Contains(excludedNames, entry.NameTextKey)
                 || Contains(excludedNames, entry.Name)) return;
 
-            // Deterministic rare outcome within each matching race/gender group.
             var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(
                 $"{seed}|{slotIndex}|{refreshCount}|{entry.PresetKey}|native-founder"));
             if (!NextCampaignTest.Shared.Pending && BitConverter.ToUInt32(bytes, 0) % RollsPerFounder != 0) return;

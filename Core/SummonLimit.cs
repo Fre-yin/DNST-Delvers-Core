@@ -2,21 +2,6 @@ using HarmonyLib;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The map's summon cap per side (a bandit's summons as a player's). The game's
-// EntityLifecycleHelper.EnqueueDeathIfSummonLimitExceeded counts every living unit of the new summon's key on the map against
-// the map's cap (SKILL_SummonBubbling {4}: 4 bubblelings, SKILL_SummonBubbleToad {1}: 1 toad), whoever owns it, and those
-// with the least health die; so a bandit's bubbleling or toad took the place of the party's and back (with
-// the game's count alone). Its first filter is the key (the lambda <EnqueueDeathIfSummonLimitExceeded>b__0, interop name
-// _EnqueueDeathIfSummonLimitExceeded_b__0); the cap per unit (2 bubblelings, 1 toad) filters by summoner after it. A postfix
-// on that lambda leaves out a unit of the other side, Core's summons count among themselves and the party's among theirs; the
-// cap per unit stays the game's. The lambda runs while the game walks the map's living units, and reading them again
-// (GetAliveUnitsOnMap) rebuilds that very list ("Collection was modified"): so a prefix on the method
-// notes Core's units first, and the lambda only reads the summoner field. Without a Core unit on the map nothing changes.
-// Each death the cap queues (EnqueueLowestHealthDeaths, its pending set before and after) is logged with both sides while a
-// Core unit is on the map, the game's count too (SummonLimitForTest off), so a probe sees who dies at the cap.
-// Using up a bubbleling (CreatureCondition, for the toad and Embracing Wave) takes only the caster's own
-// (unit.Summoner == user), so it needs nothing.
-// Put on by hand (LatePatches) like the other lambdas: a missing target must never turn Core off.
 internal static class SummonLimit
 {
     private const string Name = "summon-limit";
@@ -29,11 +14,9 @@ internal static class SummonLimit
     private static bool noted;
     private static bool summonIsCore;
     private static int lines;
-    // The deaths apart from the left-out units (those used the cap up before a later death).
     private static int deathLines;
     private static int failures;
 
-    // Off only through SummonLimitForTest, for a probe of the game's own count.
     internal static bool On = true;
 
     internal static void ResetLifecycle()
@@ -62,11 +45,11 @@ internal static class SummonLimit
             var owner = DelversCoreRuntime.HarmonyOwner;
             if (owner == null) return false;
             var method = AccessTools.Method(typeof(EntityLifecycleHelper), Method);
-            var lambda = AccessTools.Method(typeof(EntityLifecycleHelper.__c__DisplayClass38_0), Lambda);
+            var lambda = AccessTools.Method(typeof(EntityLifecycleHelper.__c__DisplayClass51_0), Lambda);
             var deaths = AccessTools.Method(typeof(EntityLifecycleHelper), Deaths);
             if (method == null || lambda == null || deaths == null)
             {
-                DelversHost.Warning("CORE_PATCH_LATE_FAILED name=" + Name + " error=EntityLifecycleHelper." + (method == null ? Method : lambda == null ? "__c__DisplayClass38_0." + Lambda : Deaths) + " not found");
+                DelversHost.Warning("CORE_PATCH_LATE_FAILED name=" + Name + " error=EntityLifecycleHelper." + (method == null ? Method : lambda == null ? "__c__DisplayClass51_0." + Lambda : Deaths) + " not found");
                 return false;
             }
             var harmony = new Harmony(owner);
@@ -126,7 +109,6 @@ internal static class SummonLimit
         return before;
     }
 
-    // Each death the cap queued, with the new summon's side and the dying one's.
     internal static void PendingAfter(Il2CppSystem.Collections.Generic.IEnumerable<UnitEntity> candidates,
         Il2CppSystem.Collections.Generic.HashSet<Il2CppSystem.Guid> pending, List<string> before)
     {
@@ -149,7 +131,6 @@ internal static class SummonLimit
         catch (Exception ex) { Fail(ex); }
     }
 
-    // Whether a unit of the same key counts for the new summon's map cap: only on the summon's side. Reads no list.
     internal static void OnKey(UnitEntity summoned, UnitEntity unit, ref bool counts)
     {
         if (!active || !counts || summoned == null || unit == null) return;
@@ -171,8 +152,6 @@ internal static class SummonLimit
     }
 }
 
-// No [HarmonyPatch]: SummonLimit puts them on by hand. The method's parameters are map and summonedUnit, bound by name; the lambda's is unit, its
-// closure holds summonedUnit.
 internal static class SummonLimitPatch
 {
     private static void Before(MapType map, UnitEntity summonedUnit) => SummonLimit.Before(map, summonedUnit);
@@ -187,6 +166,6 @@ internal static class SummonLimitPatch
         Il2CppSystem.Collections.Generic.HashSet<Il2CppSystem.Guid> pendingDeaths, List<string> __state)
         => SummonLimit.PendingAfter(candidates, pendingDeaths, __state);
 
-    private static void Key(EntityLifecycleHelper.__c__DisplayClass38_0 __instance, UnitEntity unit, ref bool __result)
+    private static void Key(EntityLifecycleHelper.__c__DisplayClass51_0 __instance, UnitEntity unit, ref bool __result)
         => SummonLimit.OnKey(__instance?.summonedUnit, unit, ref __result);
 }

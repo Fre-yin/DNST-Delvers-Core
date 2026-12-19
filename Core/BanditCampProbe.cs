@@ -10,19 +10,6 @@ using RuntimeDungeonData = Il2CppRefactor.Runtime.RuntimeDungeonData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The room graph probe for the bandits' camp (rules: BanditCampRules), only with bandits.camp.probe in
-// Core's settings file or SetCampProbeForTest; off by default. Its three patch classes carry the group OneShot and are patched
-// only while that group is on (CoreProbes), and the key stays on top of the group: a run with the group on does not log a floor's
-// graph, about 40 lines each, unless this key is on as well. It only logs and changes nothing:
-// - RawDungeonDataContainer.SetDungeon (the overload with six arguments) remembers region, floor,
-//   phase and seed of the floor being generated;
-// - DungeonGeneratorStrategy.GeneratePrepared gets the generator's result (DungeonPreMapData);
-// - RuntimeDungeonData.OnAddMonsterGroup, which the generation calls right after SetDungeon with that
-//   result's rooms (RawRooms) only, logs the graph of every forest floor 4 (region 0, phase 4) once. The
-//   corridors (RawCorridors) come from the kept result: a room's ConnectedRooms names corridors only.
-// - A graph that cannot place a camp (no corridor links, no way to the portal) logs
-//   CORE_BANDITS_GRAPH_FAILED reason=empty|no-path; a missing corridor list stage=corridors.
-// Recon (CampProbeRecon) only looks for the generator and its level inputs, it generates nothing.
 internal static class BanditCampProbe
 {
     internal const string EnabledKey = "bandits.camp.probe";
@@ -30,7 +17,6 @@ internal static class BanditCampProbe
     internal const int ForestRegion = BanditCampChoice.ForestRegion;
     internal const int CampPhase = BanditCampChoice.CampPhase;
 
-    // At most this many floors per session are logged (each floor writes about 40 lines).
     internal const int FloorLogCap = 200;
 
     private static bool? testOverride;
@@ -39,10 +25,7 @@ internal static class BanditCampProbe
     private static int phase = -1;
     private static int seed;
     private static int floors;
-    // Set by SetDungeon, used by the first OnAddMonsterGroup after it: one log per generated floor.
     private static bool armed;
-    // The generator's result of the floor being prepared (only while the probe is on), taken by the
-    // next OnAddMonsterGroup.
     private static DungeonPreMapData prepared;
 
     internal static bool Enabled => testOverride ?? CoreSettings.CampProbeEnabled;
@@ -79,10 +62,8 @@ internal static class BanditCampProbe
 
     internal static void OnAddMonsterGroup(Il2CppSystem.Collections.Generic.List<DungeonPreRoomData> rows)
     {
-        // The kept result belongs to this call only; a later floor never pairs with it.
         var data = prepared;
         prepared = null;
-        // One log per generated floor: other callers of OnAddMonsterGroup without a SetDungeon before are skipped.
         if (!armed) return;
         armed = false;
         if (!Enabled || rows == null || region != ForestRegion || phase != CampPhase) return;
@@ -98,7 +79,6 @@ internal static class BanditCampProbe
             var row = rows[i];
             if (row != null) pairs.Add((row, NodeOf(row)));
         }
-        // The corridors of the same result: only when its rooms are the very list the game passed here.
         var corridorRows = data?.RawRooms != null && data.RawRooms.Pointer == rows.Pointer ? data.RawCorridors : null;
         if (corridorRows == null) DelversHost.Warning("CORE_BANDITS_GRAPH_FAILED stage=corridors reason=missing seed=" + seed);
         for (var i = 0; corridorRows != null && i < corridorRows.Count; i++)
@@ -126,7 +106,6 @@ internal static class BanditCampProbe
             DelversHost.Info(BanditCampRules.CorridorLine(seed, phase, entry.Key, entry.Value.Length, entry.Value.Width, entry.Value.Count));
     }
 
-    // Links: ConnectedRooms is checked pair by pair, without walking an IL2CPP set.
     private static void Link(List<(DungeonPreRoomData Row, BanditCampRules.Node Node)> pairs, List<BanditCampRules.Node> nodes)
     {
         foreach (var pair in pairs)
@@ -140,11 +119,9 @@ internal static class BanditCampProbe
 
     internal static int LongCorridor() => (int)Math.Max(0, CoreSettings.Number(LongCorridorKey) ?? 0);
 
-    // The graph of a whole generator result, rooms and corridors (the seed scan, BanditCampTemplates).
     internal static BanditCampRules.Result Evaluate(DungeonPreMapData data, int seed)
         => BanditCampRules.Evaluate(Graph(data).Nodes, QuestRoomKeys(), LongCorridor(), seed);
 
-    // A generator result's rooms and corridors as nodes with their links, each with its row (BanditCampBuilder builds on them).
     internal sealed class FloorGraph
     {
         internal readonly List<(DungeonPreRoomData Row, BanditCampRules.Node Node)> Pairs = new();
@@ -201,7 +178,6 @@ internal static class BanditCampProbe
                 var cell = cells[i];
                 node.Cells.Add((cell.x, cell.y));
             }
-        // Monster cells; -1 when the IL2CPP dictionary cannot be walked (the floor is still logged).
         var spawns = row.SpawnCategoryDic;
         if (spawns != null)
         {
@@ -218,7 +194,6 @@ internal static class BanditCampProbe
         return node;
     }
 
-    // Room keys of the game's quest NPCs (NPCSpawnConditionTable.SpawnDungeonRoomKey).
     internal static HashSet<string> QuestRoomKeys()
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -237,8 +212,6 @@ internal static class BanditCampProbe
     private const string GeneratorType = "Refactor.Map.DungeonGenerator.DSDungeonPreDataGenerator, Assembly-CSharp";
     private const string LevelInputType = "Refactor.Map.DungeonGenerator.DSLevelInput, Assembly-CSharp";
 
-    // Recon for a later seed scan, generating nothing: are the dungeon generator and the level inputs
-    // reachable here, and is a dungeon floor loaded right now?
     internal static string Recon()
     {
         var generator = Il2CppSystem.Type.GetType(GeneratorType);
@@ -259,7 +232,6 @@ internal static class BanditCampProbe
     }
 }
 
-// The floor being generated: region, floor, phase and seed (generation calls it before the rooms).
 [ProbeGroup(CoreProbeRules.OneShot)]
 [HarmonyPatch(typeof(RawDungeonDataContainer), nameof(RawDungeonDataContainer.SetDungeon),
     new[] { typeof(DungeonRegion), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(int) })]
@@ -272,8 +244,6 @@ internal static class BanditCampProbeSetDungeonPatch
     }
 }
 
-// The generator's result of the floor (rooms and corridors), before the strategy runs it: GeneratePrepared
-// only builds its routine (a coroutine, own method, one caller), whose preData is generationResult.PreData.
 [ProbeGroup(CoreProbeRules.OneShot)]
 [HarmonyPatch(typeof(DungeonGeneratorStrategy), "GeneratePrepared")]
 internal static class BanditCampProbePreparedPatch
@@ -285,7 +255,6 @@ internal static class BanditCampProbePreparedPatch
     }
 }
 
-// The floor's rooms (RawRooms only), right after SetDungeon (DungeonGeneratorStrategy.GeneratePrepared).
 [ProbeGroup(CoreProbeRules.OneShot)]
 [HarmonyPatch(typeof(RuntimeDungeonData), nameof(RuntimeDungeonData.OnAddMonsterGroup))]
 internal static class BanditCampProbeRoomsPatch

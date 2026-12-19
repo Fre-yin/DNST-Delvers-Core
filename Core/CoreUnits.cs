@@ -10,15 +10,6 @@ using StatUtility = Il2CppRefactor.Component.Status.StatUtility;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The forest bandits in the game (rules: CoreUnitRules), a part of combat Apocalypse
-// (ApocalypseRules.Bandits). Their rows are always registered: rows alone spawn
-// nothing, and saves keep the goblin stand-in (CoreSaveUnits).
-// - Before the game parses its unit table, each bandit gets a row copied from its goblin template:
-//   enemy NPC, elite trait, its skills, the pattern OnlyBasicAttack, the player's sprite height and
-//   the health of the settings (CoreUnitSheetPatch).
-// - On spawn a bandit loads the human player prefab of a visual profile picked by its guid and is
-//   dressed in its kit (CoreUnitSpawnObjectPatch, CoreUnitObjectPatch, CoreUnitFactoryPatch).
-// - A dead bandit keeps its kit on the body and drops no loot (CoreUnitDropPatch, CorpseKeep); undressing drops the kit (step 2, DropKit).
 internal static class CoreUnits
 {
     private const string PlayerRowKey = "UNIT_PlayerUnit";
@@ -28,8 +19,6 @@ internal static class CoreUnits
     private static CoreUnitRules.Definition spawningUnit;
     private const int DespawnLogCap = 200;
     private static int despawnLines;
-    // The unit being spawned, and the bodies of bandits by GUID, so an undressed corpse can be drawn naked
-    // (equipment on the body, step 2).
     private static string spawningGuid;
     private static bool spawningDead;
     private static readonly Dictionary<string, UnitObject> bodies = new(StringComparer.Ordinal);
@@ -41,7 +30,6 @@ internal static class CoreUnits
         var rows = table?.tableDatas;
         if (rows == null) return;
         var player = Find(rows, PlayerRowKey);
-        // The boss party and the weak bandits (CoreUnitRules.All); a weak one's health is its share of the boss row's.
         foreach (var unit in CoreUnitRules.All)
         {
             if (Find(rows, unit.Key) != null)
@@ -55,7 +43,6 @@ internal static class CoreUnits
                 DelversHost.Warning("CORE_UNIT_TEMPLATE_MISSING key=" + unit.Key + " template=" + unit.Template);
                 continue;
             }
-            // bandits.health.factor scales the row health (BanditArmorRules), 2 by default (stage B).
         var healthFactor = BanditArmorRules.HealthFactor(CoreSettings.Number(BanditArmorRules.HealthFactorKey));
         var health = BanditArmorRules.ScaledHealth(CoreUnitRules.HealthOf(template.MaxHealthTotal, CoreSettings.Number(CoreUnitRules.HealthKey(unit))), healthFactor * unit.HealthFactor);
             rows.Add(Copy(template, player, unit, health));
@@ -65,7 +52,6 @@ internal static class CoreUnits
         ReadTuning();
     }
 
-    // The bandits' numbers from the settings: the healer's lifebloom and the bleeding of their hits.
     private static void ReadTuning()
     {
         Lifebloom.NpcPercent = LifebloomRules.NpcPercent(CoreSettings.Number(LifebloomRules.NpcPercentKey));
@@ -85,9 +71,7 @@ internal static class CoreUnits
         row.Faction = (FactionType)CoreUnitRules.FactionEnemy; // trap-ok: table row before any spawn
         row.SubFaction = (SubFactionType)CoreUnitRules.SubFactionNpc; // trap-ok: table row before any spawn
         row.DefaultTraits = new Il2CppStringArray(CoreUnitRules.RowValues(CoreUnitRules.TraitsFor(unit)));
-        // The healer always has Lifebloom; its row is always registered.
         row.DefaultSkills = new Il2CppStringArray(CoreUnitRules.RowValues(CoreUnitRules.SkillsFor(unit, true)));
-        // Bandits drop exactly what they wear, when undressed; no goblin loot.
         row.OnDeathItemsAndDrops = new Il2CppStringArray(CoreUnitRules.RowValues(CorpseRules.BanditDeathLoot));
         row.FirstKillItemsAndDrops = new Il2CppStringArray(CoreUnitRules.RowValues(CorpseRules.BanditDeathLoot));
         row.BehaviourType = (EntityAI)CoreUnitRules.BehaviourDefaultEnemy;
@@ -95,7 +79,6 @@ internal static class CoreUnits
         row.OnDeathExp = t.OnDeathExp;
         row.BloodType = t.BloodType;
         row.Size = new Il2CppStructArray<int>(new[] { t.Size[0], t.Size[1] });
-        // The human prefab is as tall as a party member.
         row.SpriteHeight = player?.SpriteHeight ?? t.SpriteHeight;
         row.BodyHealthRatio_Head = t.BodyHealthRatio_Head;
         row.BodyHealthRatio_Body = t.BodyHealthRatio_Body;
@@ -104,8 +87,6 @@ internal static class CoreUnits
         row.MagicAttackPower = HealerRowMagic(unit, t.MagicAttackPower) * unit.MagicFactor;
         row.AttackSpeed = t.AttackSpeed;
         row.CriticalChance = t.CriticalChance;
-        // bandits.armor[.<role>].physical / .magic add to the template's resistance (BanditArmorRules), 50 by default (stage B);
-        // a weak bandit adds its level's own bonus instead (WeakBanditRules).
         row.PhysicalResistance = unit.ArmorBonus is double physical ? BanditArmorRules.RowResistance(t.PhysicalResistance, physical, null)
             : BanditArmorRules.RowResistance(t.PhysicalResistance,
                 CoreSettings.Number(BanditArmorRules.Key(null, unit.Role, "physical")), CoreSettings.Number(BanditArmorRules.Key(null, null, "physical")));
@@ -128,7 +109,6 @@ internal static class CoreUnits
             var parts = new List<string>();
             foreach (var pair in forms) parts.Add(pair.Key + "=" + pair.Value.Count);
             DelversHost.Info("CORE_UNIT_PROFILES forms=" + string.Join(",", parts));
-            // Probe: whether the game has the player prefab of every form (ResourceLoader.LoadUnitObject).
             var loader = ResourceLoader.Instance;
             var prefabs = new List<string>();
             foreach (var pair in forms)
@@ -142,20 +122,15 @@ internal static class CoreUnits
         }
     }
 
-    // The healer's row value is bandits.healer.matk itself (CoreUnitRules.MagicAttackOf); CORE_UNIT_MAGIC says what it gives
-    // on Normal. Every other role keeps the template's.
     private static float HealerRowMagic(CoreUnitRules.Definition unit, float template)
     {
         var row = CoreUnitRules.MagicAttackOf(unit, template, CoreSettings.Number(CoreUnitRules.HealerMagicKey));
         if (unit?.Role != "healer") return row;
-        // The affecter data is not loaded yet when the rows are registered (CORE_UNIT_MAGIC_FAILED in 4DC3E809), so Normal's
-        // measured modifier stands as a constant; the probe keeps checking it in the fight.
         var normal = CoreUnitRules.NormalMagicPerModifier;
         DelversHost.Info(GroupAiHealerSeedRules.MagicSetLine(CoreUnitRules.EffectiveOf(row, normal), normal, row));
         return row;
     }
 
-    // Around EntityObjectsContainer.SpawnUnitObject: the look of the bandit being created.
     internal static void BeginSpawn(UnitEntity entity)
     {
         spawningProfile = null;
@@ -164,7 +139,6 @@ internal static class CoreUnits
         spawningDead = entity != null && entity.IsDead;
         if (entity != null && CoreUnitRules.TryGet(entity.Key, out var definition))
         {
-            // The form by role (humans half of the time; the herbalist only female), then the profile within it.
             var forms = Profiles();
             var guid = CoreGame.GuidOf(entity);
             var form = CoreUnitRules.PickForm(guid, CoreUnitRules.HumanFormsFor(definition), CoreUnitRules.OtherFormsFor(definition),
@@ -188,7 +162,6 @@ internal static class CoreUnits
             ? CoreUnitRules.PlayerPrefabPrefix + CoreUnitRules.VisualTypeOf(spawningProfile.Key)
             : null;
 
-    // The prefab of a form was missing: a human profile of the unit's role takes over (logged), for the object and the look.
     internal static string Fallback(string key)
     {
         if (spawningUnit == null || key != spawningUnit.Key) return null;
@@ -211,9 +184,7 @@ internal static class CoreUnits
             return;
         }
         visual.SetProfileData(new UnitProfileData(spawningProfile));
-        // An undressed corpse stays naked after a load (equipment on the body, step 2).
         var undressed = spawningGuid != null && Guid.TryParse(spawningGuid, out var guid) && CorpseKeep.IsUndressed(guid);
-        // A loaded boss corpse without its part (BossItems.PartGone) is drawn so.
         var partGone = spawningDead && BossItems.PartGone(spawningUnit);
         var equipment = new BodyPartsStringDictionary();
         foreach (var (part, item) in CoreUnitRules.EquipInfo(spawningUnit, undressed, partGone))
@@ -224,10 +195,8 @@ internal static class CoreUnits
         DelversHost.Info($"CORE_UNIT_DRESSED key={spawningUnit.Key} profile={spawningProfile.Key} form={CoreUnitRules.VisualTypeOf(spawningProfile.Key)} kit={spawningUnit.Kit.Length} undressed={(undressed ? 1 : 0)}");
     }
 
-    // Step 2: the corpse's body drawn with every slot empty; false when the body is gone (a load draws it naked then).
     internal static bool DrawNaked(string guid, CoreUnitRules.Definition definition) => DrawCorpse(guid, definition, true, false);
 
-    // The corpse's body drawn again: undressed, or dressed without its boss part (BossItems.PartGone).
     internal static bool DrawCorpse(string guid, CoreUnitRules.Definition definition, bool undressed, bool partGone)
     {
         if (guid == null || definition == null || !bodies.TryGetValue(guid, out var body) || body == null) return false;

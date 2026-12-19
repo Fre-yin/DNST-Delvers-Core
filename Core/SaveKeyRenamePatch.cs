@@ -20,8 +20,6 @@ internal static class DelversSaveKeyRenamePatch
         }
         catch (Exception ex)
         {
-            // Leave the text untouched: the load then runs as if the pack were missing and
-            // Core's load guard blocks saving instead of losing data.
             DelversHost.Error("CORE_SAVE_KEY_RENAME_FAILED: " + ex.GetType().Name + ": " + ex.Message);
         }
     }

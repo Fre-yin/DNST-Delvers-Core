@@ -1,8 +1,5 @@
 namespace DungeonSettlersDelvers.Core;
 
-// Fixed traits are keyed by the character's stable profile ID and leased per
-// pack, so duplicate runtime initialization cannot replace or prematurely
-// remove another pack's registration. See FixedTraitRules.
 internal sealed class FixedTraitRegistry : ICoreRegistry
 {
     private readonly object gate = new();
@@ -42,7 +39,6 @@ internal sealed class FixedTraitRegistry : ICoreRegistry
         return false;
     }
 
-    // Profiles with fixed traits are unique characters of a pack.
     internal IReadOnlyList<string> ProfileKeys()
     {
         var registrations = this.registrations.Snapshot();
@@ -51,8 +47,6 @@ internal sealed class FixedTraitRegistry : ICoreRegistry
         return keys;
     }
 
-    // Report a failing restore once per registration; a broken save must not
-    // flood the log on every unit load.
     internal bool ShouldReportFailure(string profileKey)
     {
         if (!registrations.TryGet(profileKey, out var registration)) return false;

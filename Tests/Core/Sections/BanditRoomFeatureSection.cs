@@ -1,7 +1,6 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The bandit room's waterfall and wooden bridge: where they fit, the waterfall's frames and how the parts sort.
 internal static class BanditRoomFeatureSection
 {
     private const BanditRoomFeatureRules.Cell O = BanditRoomFeatureRules.Cell.Other;
@@ -9,7 +8,6 @@ internal static class BanditRoomFeatureSection
     private const BanditRoomFeatureRules.Cell W = BanditRoomFeatureRules.Cell.Water;
     private const BanditRoomFeatureRules.Cell X = BanditRoomFeatureRules.Cell.Wall;
 
-    // Rows from y = 0 upwards; outside the rows is Other.
     private static Func<int, int, BanditRoomFeatureRules.Cell> Grid(params BanditRoomFeatureRules.Cell[][] rows)
         => (x, y) => y >= 0 && y < rows.Length && x >= 0 && x < rows[y].Length ? rows[y][x] : O;
 
@@ -60,7 +58,6 @@ internal static class BanditRoomFeatureSection
                 && BanditRoomFeatureRules.Over((0, 0, 0, 0), (0, 0, 0, 0)) == (0, 0, 0, 0)
                 && BanditRoomFeatureRules.Over((255, 0, 0, 128), (0, 0, 255, 255)) == (128, 0, 127, 255),
             "bandit room: the bridge icon lays the rail over the deck with straight alpha; clear pixels show what lies below");
-        // Under a camp's bridge the floor has dirt, walkable for the game; only the two water cells, only water.
         var cells = new BanditCampCell[8, 3];
         for (var x = 0; x < 8; x++) cells[x, 1] = BanditCampCell.Water;
         cells[2, 1] = BanditCampCell.Grass;
@@ -106,7 +103,6 @@ internal static class BanditRoomFeatureSection
         CampWagon();
     }
 
-    // Every dungeon floor is the same map: a part carries its floor's seed and shows only there; one without a seed shows as before.
     static void FloorSeeds()
     {
         var parts = new List<BanditRoomFeatureRules.Part>();
@@ -158,14 +154,12 @@ internal static class BanditRoomFeatureSection
         Check(CoreSaveData.Parse(waking.Serialize(), waking.Campaign).CampWakes() && !CoreSaveData.Parse(quiet.Serialize(), quiet.Campaign).CampWakes()
                 && CoreSaveData.Parse(quiet.Serialize(), quiet.Campaign).CampBox(out _) == (510, 94, 553, 113),
             "bandit camp: whether the camp wakes on entering survives the block; a quiet camp keeps its box");
-        // The test hook's wake (SetCampWakeForTest): only for a built camp with its box, off leaves no entry.
         var forced = CoreSaveData.Create(Guid.NewGuid());
         var noCamp = forced.SetCampWake(true);
         forced.SetCamp(9, Guid.Empty, null, (510, 94, 553, 113), false);
         var on = forced.SetCampWake(true) && CoreSaveData.Parse(forced.Serialize(), forced.Campaign).CampWakes();
         var off = forced.SetCampWake(false) && !forced.Serialize().Contains("\"wake\"") && forced.CampBox(out _) == (510, 94, 553, 113);
         Check(!noCamp && on && off, "bandit camp: the test's wake goes only on a camp with its box, survives the block and goes again without a trace");
-        // The boss party stays in its camp (BanditCampHomeRules).
         var homed = CoreSaveData.Create(Guid.NewGuid());
         homed.SetCamp(9, Guid.Empty, null, (510, 94, 553, 113));
         homed.SetCampHomes(new[] { ("UNIT_A", 512, 100), ("UNIT_B", 520, 101) });

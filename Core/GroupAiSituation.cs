@@ -60,14 +60,12 @@ internal sealed class GroupAiSituation
     internal IEntity CombatTarget;
     internal UnitEntity Boss;
     internal UnitEntity Leader;
-    // An elite enemy whose target is this unit (GroupAiRules.ShieldWallReason), else null.
     internal UnitEntity EliteOnMe;
     internal IEntity BossTarget;
     internal float Energy;
     internal float MaxEnergy;
     internal bool GlobalCooldown;
     internal CombatState State;
-    // The first area skill skipped for friendly fire in this decision, for the rule log.
     internal string SkippedSkill;
     internal string SkippedAlly;
     internal string SkippedFlag;
@@ -103,7 +101,6 @@ internal sealed class GroupAiSituation
 
     internal bool AnyAllyBelow(float share) => AlliesBelow(share) > 0;
 
-    // Party members below the share, the unit itself included.
     internal int AlliesBelow(float share)
     {
         var count = Self.Share < share ? 1 : 0;
@@ -158,10 +155,7 @@ internal sealed class GroupAiSituation
             var unit = alive[i];
             if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy || GroupAiExcluded.Has(unit.Guid.ToString())) continue;
             s.Enemies.Add(FigureOf(inMap, unit, position));
-            // The bandits' boss party carries the boss marker for the boss HUD and the inscriptions only; for the party AI
-            // they stay a group (no "adds first" around one of them), as before.
             if (s.Boss == null && !CoreUnitRules.IsCoreUnit(unit.Key) && HasAffecter(unit, "AFFECTER_BossMonster")) s.Boss = unit;
-            // Only for the shield wall (GroupAiRules.ShieldWallReason); Boss and Leader stay as they are.
             if (s.EliteOnMe == null && HasAffecter(unit, "AFFECTER_EliteMonster")
                 && CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatTarget()?.Guid.ToString() == s.Guid)
                 s.EliteOnMe = unit;
@@ -241,12 +235,6 @@ internal sealed class GroupAiSituation
         }
     }
 
-    // The slot as the game's own DecideSkill checks it (the use check;
-    // the order, target null and the cooldown skipped; GroupAiRules.NativeStep). Before, Core checked against the closest enemy with the
-    // cooldown, not the game's verdict. The range check that
-    // follows in the game is not part of it. The null target goes through the entity overload of Convert; with null either
-    // overload leaves the target empty. Only read, never changes the choice; slotNative next to the own slot state shows
-    // why the game never casts an ally skill like Lifebloom.
     internal static string NativeStateOf(DecidePlayerCombatBehaviour decide, UnitEntity owner, string key)
     {
         try
@@ -256,9 +244,6 @@ internal sealed class GroupAiSituation
             var hasData = GroupAiRoles.Sheet(key) != null;
             var onCooldown = hasData && skills.HasCooldown(key);
             var autoUse = hasData && !onCooldown && skills.IsSkillAutoUse(key);
-            // The game's energy step (DecidePlayerCombatBehaviour.IsEnergyCondition, too little energy when less
-            // than 40 % of the maximum would stay after the skill's adjusted cost) is not mirrored yet: calling it needs the
-            // behaviour tree's assembly, which Core does not reference. Open.
             const bool energy = true;
             var skill = hasData && !onCooldown && autoUse ? CombatDataManager.Instance?.GetActiveSkillData(key) : null;
             var step = GroupAiRules.NativeStep(globalCooldown, hasData, onCooldown, autoUse, energy, skill != null);

@@ -12,15 +12,6 @@ using AffectTarget = Il2CppRefactor.Combat.AffectTarget;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The player's priority casts (GroupAiPriorityRules), read from the tactical menu's places (TacticalFormation.AllPriorityCasts).
-// Called from the game's skill choice (GroupAiDecideSkillPatch): without the full group AI first, so the places lead and the game
-// decides the rest ("einfacher Modus", on every difficulty); with it after the dodge, the moves, the bandage and the global
-// cooldown, right before Core's own choice. A place is ready when the unit has learned the skill, it takes part in the game's
-// auto choice (TacticalFormation.CastTakesPart) and the game's own check of its skill choice lets it through
-// (GroupAiSituation.NativeStateOf: global cooldown, cooldown, use check); the game then picks the target as for any of its skills.
-// A unit without auto attack takes no part at all, without a line. A member held in formation skips a place whose skill
-// reaches no foe from where it stands ("noreach"), so the choice does not come back every tick to a move the hold cancels (143
-// casts logged, none landed). CORE_AI_PRIORITY once per unit, place and change of result.
 internal static class GroupAiPriority
 {
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
@@ -32,11 +23,8 @@ internal static class GroupAiPriority
         noreachLogged.Clear();
     }
 
-    // Whether the priority places act at all: they belong to the tactical formation's window, so the comfort option tactical
-    // formation (QolText) switches them off with it; the places stay saved. The one place to change if they should act alone.
     internal static bool Applies => CoreSettings.TacticalEnabled;
 
-    // The first ready place's skill, else null. emergency: the healer in the author's emergency (full group AI only).
     internal static ActiveSkill_Base Pick(DecidePlayerCombatBehaviour decide, UnitEntity owner, bool emergency = false)
     {
         if (decide == null || owner == null || !Applies) return null;
@@ -62,11 +50,6 @@ internal static class GroupAiPriority
         return null;
     }
 
-    // For a held member of the formation a free skill aimed at foes
-    // that reaches none from where it stands is "noreach" for the rules (GroupAiPolicy.Decide), which take only free slots; its
-    // slots= in CORE_AI_RULE shows it, CORE_AI_FORMATION_NOREACH each time a skill of the unit falls out of reach (once per session
-    // hid the line of a later fight). Skills on allies or the unit itself stay as they are; nothing
-    // changes without a formation that holds the unit.
     internal static void MarkOutOfReach(GroupAiSituation s)
     {
         if (s?.Owner == null || !GroupAiFormation.Holds(s.Owner)) return;
@@ -84,8 +67,6 @@ internal static class GroupAiPriority
         }
     }
 
-    // A skill on the unit itself (TargetType.SelfTarget, a buff like Iron Clad) is always in reach; the others need a foe within their
-    // range from where the unit stands (Iron Clad, range 0, stayed noreach for a whole fight).
     private static bool InReach(UnitEntity owner, string key)
     {
         var data = DataSheetManager.Instance?.GetSkillData(key);

@@ -19,18 +19,10 @@ using UIInputType = Il2CppRefactor.Main.InputModule.UIInputType;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The inventory's option "Use on another character" (beside Shift with the quick slot): for the four
-// bandages, the game's aid kit, ointment and raw herbs of a party member. The game builds an item's options in
-// InteractionFactory.CreateInventoryInteraction, names each by its text key (InteractionUtil.GetInteractionTextKey) and turns a
-// chosen option's UIInput into an event (InputEventFactory.ConvertUIEventToEventData). Core adds one option of the game's use type
-// that carries its mark in the UIInput (ParamString2; the owner in ParamString1, the bag slot in ParamIndex2), names it with its
-// own text row, and when it is chosen switches into the target mode of BandageOnOther instead of the game's event (the caller
-// skips a null event). The target and the dressing are BandageOnOther's and Bandages.TakeOver's. CORE_USE_ON_OTHER per choice.
 internal static class UseOnOther
 {
     internal const string Mark = "DelversCore.UseOnOther";
     private const UIInputType UseType = UIInputType.InteractionOption_UseItem;
-    // Probe (group Items): whether the option went into an item's menu, per item of the four bandages, the kit, ointment and herbs.
     private const int ProbeCap = 40;
     private static int probeLines;
 
@@ -56,7 +48,7 @@ internal static class UseOnOther
             InteractionUIInput = input
         };
         if (options.Count > 0) option.InteractionType = options[0].InteractionType;
-        // Interaction is a struct: through the wrapper, never List.Add (FALLEN-CORE, trap 1).
+        // Interaction is a struct: through the wrapper, never List.Add.
         DelversNativeList.AddValue(options, option);
         Probe(owner, item.Key, slotIndex, options.Count, "added");
     }
@@ -124,9 +116,6 @@ internal static class UseOnOtherBySelectionPatch
 [HarmonyPatch]
 internal static class UseOnOtherByOwnerPatch
 {
-    // The overload with the owner's GUID third, found by its parameters. A game update that drops it (or adds a second one) only
-    // costs this option's second way: Prepare leaves the class out, and Core's other patches go on (a patch class that fails takes
-    // all of Core back).
     private static System.Reflection.MethodBase Target()
         => typeof(InteractionFactory).GetMethods(System.Reflection.BindingFlags.Instance
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)

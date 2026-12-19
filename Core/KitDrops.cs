@@ -3,12 +3,8 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// A bandit's kit dropped by undressing (CoreUnits.DropKit) in the condition KitDropRules gives it: the drop is noted, and when
-// the game spawns the item near there (EntityDataContainer.OnSpawnItem) its durability (StatType.Durability 69 of the item,
-// durability and repair) is set through the item's status (StatusComponent.AddValue).
 internal static class KitDrops
 {
-    // Drops waiting for the game's spawn: key and cell. One undressed corpse at a time.
     private const int PendingCap = 16;
     private static readonly List<(string Key, int X, int Y)> pending = new();
     private static int unmatchedLines;
@@ -22,7 +18,6 @@ internal static class KitDrops
         pending.Add((key, at.x, at.y));
     }
 
-    // A spawned item that belongs to a noted drop (KitDropRules.MatchDrop) gets its drop condition.
     internal static void OnSpawned(ItemEntity item, Vector2Int at)
     {
         if (item == null) return;

@@ -1,45 +1,21 @@
 namespace DungeonSettlersDelvers.Core;
 
-// The cells of a group's move order in formation (TacticalFormationMove). Pure, so the offline tests cover it.
-//   - The leader, when selected, goes to the clicked cell, its formation on or off, and the members with
-//     their formation on stand around it.
-//   - Every selected member with its formation on and a place in the set goes to its place around the clicked cell, turned the
-//     way to the click, with the same fallback as the formation (TacticalFormationRules.Place). With the leader not selected the
-//     members stand as if the leader stood at the click.
-//   - free is the group AI's cell check with the order's units' own cells counted as free (GroupAiFormation.Walkable).
-//   - Selected units with the formation off, summons and units outside the set keep the game's cell; one whose cell falls on a
-//     cell of the formation takes the nearest free cell beside it (AsideFor, when the game's cells are known).
-//   - Without the leader the way is read from the middle of the selected members to the click (Core's plan, always toward the click).
-// INTERPRETATION (not the author's words): a part selected with the leader (case b) arranges only the selected, the others follow the
-// formation as before.
 internal static class TacticalFormationMoveRules
 {
     private const int AsideRadius = 3;
-    // The tac window's grid reaches this far around its middle (9 x 9): a click without the leader farther off than this sets an
-    // anchor, and the anchor holds while the leader stays farther off.
     internal const int GridReach = 4;
 
-    // A member placed by hand in a fight (the formation breaks only where the player moves one member away
-    // alone in a fight) is let go when the fight ends; in a fight only the player's own move lets it go.
     internal static bool HandEnds(bool fightBefore, bool fightNow) => fightBefore && !fightNow;
 
     // How far the clicked cell may lie from the cell the game gave the leader and still be the anchor (Chebyshev).
     internal const int ClickReach = 1;
 
-    // The anchor of a group's order the game spread (TacticalFormationMove.Rewrite): with the leader among the units the clicked cell
-    // the game resolved when the leader can stand there (walkable, no figure on it) and the game gave the leader a cell at most
-    // ClickReach from it, else the cell the game gave the leader; without the leader the resolved click. The game's spread put the
-    // leader one cell beside a free click, though the leader goes to the clicked cell. A click the leader cannot reach (behind a door,
-    // across a gap) the game resolves to a reachable cell further off, which stays the anchor; walkable is no way there, and the game's
-    // path search is not asked. Known gap: a free cell right behind a wall one cell thick, next to the cell the game gave the leader,
-    // still counts as the click.
     internal static (int X, int Y) Anchor((int X, int Y)? leaderCell, (int X, int Y) resolved, Func<int, int, bool> free, Func<int, int, bool> figure)
         => leaderCell is not { } cell
            || (free(resolved.X, resolved.Y) && (figure == null || !figure(resolved.X, resolved.Y))
                && GroupAiRules.Distance(cell.X, cell.Y, resolved.X, resolved.Y) <= ClickReach)
             ? resolved : cell;
 
-    // Whether a cell lies outside the grid around a middle (Max(|dx|, |dy|) > GridReach).
     internal static bool OutsideGrid((int X, int Y) middle, (int X, int Y) cell)
         => Math.Max(Math.Abs(cell.X - middle.X), Math.Abs(cell.Y - middle.Y)) > GridReach;
 
@@ -60,7 +36,6 @@ internal static class TacticalFormationMoveRules
     internal sealed class Result
     {
         internal Dictionary<Guid, (int X, int Y)> Cells { get; } = new();
-        // The selected members with the formation on and a place (not the leader).
         internal HashSet<Guid> Placed { get; } = new();
         internal List<string> Lines { get; } = new();
         internal TacticalFormationRules.Facing Facing { get; init; }
@@ -69,7 +44,6 @@ internal static class TacticalFormationMoveRules
         internal Func<int, int, bool> Free { get; init; }
     }
 
-    // null when the order has nothing to arrange: no selected member with the formation on, or a click on the walkers' own spot.
     internal static Result Plan(Guid leader, (int X, int Y) leaderAt, (int X, int Y) click, IReadOnlyList<TacticalFormationRules.Slot> slots,
         IReadOnlyList<Unit> units, Func<int, int, bool> free, Func<int, int, bool> figure = null)
     {

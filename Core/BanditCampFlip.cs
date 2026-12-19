@@ -8,16 +8,6 @@ using BuildingRotation = Il2CppRefactor.Building.BuildingRotation;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The mirrored camp's pictures (the buildings themselves mirrored too). A building the room file marks FlipX
-// shows its picture mirrored left to right over its footprint; the game keeps the building's own footprint, so it is the picture
-// only, and without Core it shows unmirrored. The game draws a building's picture when its view is spawned (also after a load
-// and from the pool): EntityObjectFactory.SetSpriteRenderer sets flipX = (rotation 270), the graphic's Init keeps its position as
-// _originPivot, and ResetState returns there before and after every tween. So right after each activation of such a view the
-// picture is flipped once more, moved by twice the distance from its pivot to the middle of the footprint's box, and _originPivot
-// follows (the Modding Toolkit's mirror computes the same). The camp's GUIDs come from Core's block (CoreSaveData.CampFlips),
-// read once per block; nothing runs per frame. Like the footprint (BanditCampFootprint) it asks only the GUID, not the floor's
-// seed: the game gives every building a new GUID, so a GUID of the block marks the camp's building and no other, and picture and
-// footprint are always mirrored together.
 internal static class BanditCampFlip
 {
     private const int MirroredRotation = 270;
@@ -25,7 +15,6 @@ internal static class BanditCampFlip
     private static CoreSaveData readFrom;
     private static HashSet<Guid> flips = new();
 
-    // The camp was furnished: its block changed.
     internal static void Reload() => readFrom = null;
 
     internal static void OnActivated(EntityObjectsContainer container, IEntity entity)
@@ -57,7 +46,6 @@ internal static class BanditCampFlip
         var anchor = inMap.GetLogicalPosition(building.Guid);
         var middle = BoxMiddleX(building.Key, anchor, rotation);
         if (middle == null) return;
-        // The root stands on the anchor cell; the footprint box's middle lies that far from it.
         var target = view.Transform.position.x + (middle.Value - anchor.x);
         var moved = graphic._transform ?? renderer.transform;
         var shift = 2f * (target - renderer.transform.position.x);
@@ -65,7 +53,6 @@ internal static class BanditCampFlip
         graphic._originPivot = new Vector2(moved.localPosition.x, graphic._originPivot.y);
     }
 
-    // The middle x of the box around the footprint's blocked and occupied cells.
     private static float? BoxMiddleX(string key, Vector2Int anchor, BuildingRotation rotation)
     {
         var area = ConstructionCheckTool.GetBuildingAreaPositions(key, anchor, rotation);

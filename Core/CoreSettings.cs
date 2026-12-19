@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's switches in the Delvers menu, stored per game copy in
-// <persistentDataPath>\DungeonSettlersDelvers\Core\copies\<id>\settings.json (CoreSettingsCopyRules). Default is the
-// behaviour before the switches existed: every founder may be rolled.
 internal static class CoreSettings
 {
     private static CoreSettingsFile file;
@@ -22,7 +19,6 @@ internal static class CoreSettings
 
     internal static string FounderKey(NativeFounders.Entry entry) => "founders." + entry.PresenceId + ".enabled";
 
-    // Offers Apocalypse on the campaign screen. Off by default; existing campaigns keep theirs.
     internal const string ApocalypseKey = "apocalypse.offered";
 
     internal static bool ApocalypseAvailable => Get(ApocalypseKey, false);
@@ -33,8 +29,6 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING apocalypse={available.ToString().ToLowerInvariant()}");
     }
 
-    // Apocalypse refuses the player's pause and offers a short slow motion instead (ApocalypseTime).
-    // On by default; the switch is for players who want Apocalypse without that rule.
     internal const string NoPauseKey = "apocalypse.no-pause";
 
     internal static bool ApocalypseNoPause => Get(NoPauseKey, true);
@@ -45,9 +39,6 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING apocalypse-no-pause={on.ToString().ToLowerInvariant()}");
     }
 
-    // Single Apocalypse rules for campaigns without Apocalypse (ApocalypseRules), each off by
-    // default and read when a campaign is loaded or created. Only the names in
-    // ApocalypseOptionRules exist.
     internal static string OptionKey(string name) => "rules." + name;
 
     internal static bool Option(string name) => ApocalypseOptionRules.IsOption(name) && Get(OptionKey(name), false);
@@ -60,47 +51,30 @@ internal static class CoreSettings
         return true;
     }
 
-    // The first hints (FirstHints): on by default; each hint shows once, and that is kept here.
     internal const string HintsKey = "hints.enabled";
 
     internal static bool HintsEnabled => Get(HintsKey, true);
 
-    // The room graph probe of the bandits' camp (BanditCampProbe): only logs; off by default, set by hand.
     internal static bool CampProbeEnabled => Get(BanditCampProbe.EnabledKey, false);
 
-    // The diagnostics groups (CoreProbeRules): one key each, off by default, set by hand or by a test run. A probe only logs.
     internal static List<string> ProbeGroupsOn() => CoreProbeRules.OnGroups(Get);
 
-    // Bandits attack fallen player units as before (always) instead of only last (GroupAiRules.FinishReason).
     internal static bool FinishDownedAlways => Get(GroupAiRules.FinishDownedAlwaysKey, false);
-    // Bandits choose only the basic attack, in a marked test campaign (GroupAiRules.BasicOnlyActive); off by default.
     internal static bool BanditsBasicOnly => Get(GroupAiRules.BasicOnlyKey, false);
-    // The cone sparing of the greatsword (BanditConeRules), off by default.
     internal static bool SpareDownedInCone => Get(BanditConeRules.SpareKey, false);
-    // A fallen unit in a skill's own area no longer rules it out; the more damaging choice counts (BanditAreaRules).
     internal static bool AreaIgnoresDowned => Get(BanditAreaRules.IgnoresDownedKey, true);
 
-    // One bandit fighting wakes the band; on by default, switchable without a build.
     internal static bool GroupWake => Get(GroupAiRules.GroupWakeKey, true);
 
-    // Bandits vary: their hidden tactics (BanditTraitRules), their kits and combos; off, all as before, for the balance measurement.
     internal static bool BanditsVary => Get(BanditTraitRules.SwitchKey, true);
 
-    // The combos' calls: off until their texts are final (BanditComboCallText).
     internal static bool ComboCalls => Get(BanditComboRules.CallsKey, false);
-    // The combos' grace (BanditComboRules.Grace, 3 s): the seconds in which a starter waits for a partner's
-    // follow-up and both keep their combo skills for it; 0 turns it off, all as before, at most 10.
     internal static double ComboGrace => BanditComboRules.Grace(Number(BanditComboRules.GraceKey));
 
-    // The look ahead of the AI's health lines counts the heals in the window too, the bar's own course (GroupAiLowRules; net by
-    // default, off counts damage only).
     internal static bool LowNet => Get(GroupAiLowRules.NetKey, true);
 
-    // The display of Apocalypse's slow motion (ApocalypseSlowDisplay, read once per campaign): bar and
-    // effects on by default; the rim's strength from 0 (off) to 1, 0.42 by default (B2).
     internal static bool SlowBarEnabled => Get(ApocalypseSlowRules.BarKey, true);
 
-    // The pool from a deep wound on only after the unit stood still this long (WoundRules.PoolStill).
     internal static double PoolStillSeconds => WoundRules.PoolStill(Number(WoundRules.PoolStillKey));
 
     internal static double SlowRimStrength => ApocalypseSlowRules.RimStrength(Number(ApocalypseSlowRules.RimKey));
@@ -115,13 +89,9 @@ internal static class CoreSettings
     internal static void MarkHintShown(string hint) => Set("hints.shown." + hint, true);
     internal static void ForgetHint(string hint) => Set("hints.shown." + hint, false);
 
-    // The party's group AI (GroupAiSettings), off by default (a player option later, as a small Core
-    // patch; rather an accessibility feature, locked from Very Hard up, GroupAiLockRules).
-    // Core's own enemies and Lifebloom have no switch any more; ApocalypseRules.Bandits decides.
     internal static bool GroupAiEnabled => Get(GroupAiRules.EnabledKey, false);
     internal static bool GroupAiAddsFirst => Get(GroupAiRules.AddsFirstKey, true);
 
-    // The group AI's menu section; both off by default. Switching the AI on from off shows the notice.
     internal static bool GroupAiBandagesFromBag => Get(GroupAiBandageRules.FromBagKey, false);
 
     internal static void SetGroupAiEnabled(bool on)
@@ -139,21 +109,15 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING groupai-bandages-from-bag={on.ToString().ToLowerInvariant()}");
     }
 
-    // The lethal wound (WoundRules): only from heavy on (on by default); herbal and salve take a
-    // share of it unless this closes it (off by default).
     internal static bool FatalFromHeavyOnly => Get(WoundRules.FromHeavyOnlyKey, true);
     internal static bool FatalBandageCloses => Get(WoundRules.FatalBandageClosesKey, false);
 
-    // The game's healers and revivers count as healers in the party's focus (GroupAiFocus).
     internal static bool FocusNativeHealers => Get(GroupAiRules.FocusNativeHealersKey, true);
 
-    // Merchants offer the revive scroll (ReviveScroll). On by default.
     internal const string ReviveScrollKey = "revive.scroll.offered";
 
     internal static bool ReviveScrollOffered => Get(ReviveScrollKey, true);
 
-    // The comfort options (QolText), on by default: the shield band over the health bars and the tactical formation with its
-    // priority places. Read every frame or look, so a change acts at once.
     internal static bool ShieldBandShown => Get(QolText.ShieldBandKey, true);
 
     internal static void SetShieldBandShown(bool on)
@@ -170,7 +134,6 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING tactical={on.ToString().ToLowerInvariant()}");
     }
 
-    // A party water mage's bubblelings attack the mage's target (SummonFollowTarget); a bandit's do always.
     internal static bool SummonsFollowTarget => Get(QolText.SummonFollowKey, true);
 
     internal static void SetSummonsFollowTarget(bool on)
@@ -179,7 +142,6 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING summons-follow-target={on.ToString().ToLowerInvariant()}");
     }
 
-    // The warning before burying a dressed party corpse (CorpseBurialWarning), on by default.
     internal static bool BurialWarning => Get(CorpseRules.BurialWarningKey, true);
 
     internal static void SetBurialWarning(bool on)
@@ -223,8 +185,6 @@ internal static class CoreSettings
         }
     }
 
-    // A number from the file, null when it is missing or unreadable; the caller keeps its own
-    // default and range (CoreUnits).
     internal static double? Number(string key)
     {
         try
@@ -250,12 +210,10 @@ internal static class CoreSettings
         try { File().Set(key, value); }
         catch (Exception ex)
         {
-            // The value stays active for this session; only saving it failed.
             DelversHost.Error("CORE_SETTINGS_WRITE_FAILED key=" + key + ": " + ex);
         }
     }
 
-    // The file of this game copy (CoreSettingsCopyRules), prepared once a session.
     internal static string FilePath
     {
         get
@@ -274,7 +232,6 @@ internal static class CoreSettings
             }
             catch (Exception ex)
             {
-                // The copy's file stays the target; only its folder, note or first values failed. Defaults stay active.
                 copyPath = CoreSettingsCopyRules.CopyPath(root, game);
                 copyId = CoreSettingsCopyRules.CopyId(game);
                 DelversHost.Warning("CORE_SETTINGS_COPY_FAILED id=" + (copyId ?? "-") + ": " + ex.Message);

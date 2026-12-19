@@ -2,8 +2,6 @@ using DungeonSettlersDelvers.Core;
 using static TestKit;
 using static DungeonSettlersDelvers.Core.TacticalFormationRules;
 
-// The tactical formation's rules (TacticalFormationRules): the turn of the places with the leader's walk, the filter against
-// jumping between directions, the fallback of a blocked place and the default places.
 internal static class TacticalFormationSection
 {
     internal static void Run()
@@ -15,16 +13,32 @@ internal static class TacticalFormationSection
         Placing();
         Anchored();
         Defaults();
+        Key();
     }
 
-    // An anchored member holds its place (while the leader moves outside the grid, the members sent to the anchor do not
-    // move); the leader's followers make way for it (GroupAiFormationRules.PlaceWithAnchors).
+    static void Key()
+    {
+        static TacticalFormationKeyRules.Outcome Of(bool comfort = true, bool shown = true, bool allows = true, bool free = true, bool window = false, bool shift = false)
+            => TacticalFormationKeyRules.Of(comfort, shown, allows, free, window, shift);
+        Check(Of().Press == TacticalFormationKeyRules.Press.Switch && Of(shift: true).Press == TacticalFormationKeyRules.Press.Open,
+            "tactical key: J switches, Shift+J opens the window");
+        Check(Of(comfort: false).Why == "comfort-off" && Of(comfort: false, shift: true).Press == TacticalFormationKeyRules.Press.None,
+            "tactical key: with the comfort option off the key does nothing");
+        Check(Of(shown: false).Why == "no-button" && Of(allows: false).Why == "game-blocks" && Of(free: false).Why == "key-bound"
+                && Of(window: true, shift: true).Why == "window-open",
+            "tactical key: no button, a gate of the game, a binding with J or an open window keep the key still");
+        Check(TacticalFormationKeyRules.Key == 106 && TacticalFormationKeyRules.Label == "J", "tactical key: J is UnityEngine.KeyCode.J");
+        Check(TacticalFormationKeyRules.Free(new[] { 102, 103, 104 }) && !TacticalFormationKeyRules.Free(new[] { 104, 106 }),
+            "tactical key: free unless a binding of the game uses J");
+        Check(TacticalFormationKeyRules.Line(TacticalFormationKeyRules.Of(true, true, true, true, false, true), true, 4) == "CORE_TACTICAL_KEY press=Open shift=1 members=4"
+                && TacticalFormationKeyRules.Line(TacticalFormationKeyRules.Of(true, false, true, true, false, false), false, 0) == "CORE_TACTICAL_KEY press=None shift=0 members=0 why=no-button",
+            "tactical key: the log line");
+    }
+
     static void Anchored()
     {
         var a = Guid.NewGuid();
         var b = Guid.NewGuid();
-        // B's slot around the leader at (0,0) facing north is (3,-1); A, anchored at (3,0) facing north, has its place one behind:
-        // the same cell.
         var slots = new List<Slot> { new(b, 3, -1), new(a, 0, -1) };
         var anchors = new Dictionary<Guid, ((int X, int Y) Cell, Facing Facing)> { [a] = ((3, 0), Facing.North) };
         var places = GroupAiFormationRules.PlaceWithAnchors((0, 0), Facing.North, slots, anchors, (x, y) => true, (x, y) => false);
@@ -108,8 +122,6 @@ internal static class TacticalFormationSection
             "tactical: a turn of exactly 45 degrees counts");
     }
 
-    // Where the leader stops (StopFacing): the way it walked, a single cell too, the click's diagonal on open
-    // ground, the last stretch behind a corner.
     static void Stopping()
     {
         static bool Open(int x, int y) => true;
@@ -121,7 +133,6 @@ internal static class TacticalFormationSection
         Check(StopFacing(new[] { (0, 0), (1, 0), (2, 0), (3, -1) }, Open) == Facing.East
                 && StopFacing(new[] { (0, 0), (1, 0), (2, -1) }, Open) == Facing.SouthEast,
             "tactical stop: the nearest of eight directions (3 east 1 south is east, 2 east 1 south is southeast)");
-        // A wall south of the first three cells of the row y = -1: the way goes 3 east, then 2 south around it.
         static bool Wall(int x, int y) => !(y == -1 && x >= 0 && x <= 2);
         Check(StopFacing(new[] { (0, 0), (1, 0), (2, 0), (3, 0), (3, -1), (3, -2) }, Wall) == Facing.South,
             "tactical stop: behind a corner the last stretch counts (3 east, 2 south around a wall: south)");
@@ -144,7 +155,6 @@ internal static class TacticalFormationSection
         var east = Place(10, 10, Facing.East, slots, (x, y) => true);
         Check(east[0] == (9, 11) && east[1] == (9, 9) && east[2] == (8, 10), "tactical: walking east the group stands west of the leader");
 
-        // a's place (9, 9) is blocked: the nearest free cell on the leader's left side within two cells.
         var blocked = Place(10, 10, Facing.North, slots, (x, y) => (x, y) != (9, 9));
         Check(blocked[0] == (9, 10) && blocked[1] == (11, 9) && blocked[2] == (10, 8),
             "tactical: a blocked place falls back to the nearest free cell on the same side");
@@ -153,7 +163,6 @@ internal static class TacticalFormationSection
             "tactical: without a free cell on the same side another free cell near the place is taken");
         Check(leftWall[1] == (11, 9) != (leftWall[0] == (11, 9)), "tactical: never two members on one cell");
 
-        // Only the mirrored place is free near the leader.
         var far = new[] { new Slot(a, -4, 0) };
         var onlyMirror = Place(20, 20, Facing.North, far, (x, y) => (x, y) == (24, 20));
         Check(onlyMirror[0] == (24, 20), "tactical: a blocked place without a free cell near it takes the mirrored place");
@@ -164,12 +173,10 @@ internal static class TacticalFormationSection
         var notLeader = Place(20, 20, Facing.North, new[] { new Slot(a, 0, -1) }, (x, y) => (x, y) == (20, 20));
         Check(notLeader[0] == null, "tactical: nobody is sent onto the leader's cell");
 
-        // b's own place is free; a's fallback must not take it even though a comes first.
         var order = Place(10, 10, Facing.North, new[] { new Slot(a, 0, -1), new Slot(b, 1, -1) }, (x, y) => (x, y) != (10, 9));
         Check(order[1] == (11, 9) && order[0] != (11, 9) && order[0] != null,
             "tactical: a member whose place is free keeps it against another member's fallback");
 
-        // No cap of eight. Forty members on the default places, each on its own cell, none on the leader's.
         var forty = new List<Slot>();
         var offsets = new List<(int X, int Y)>();
         for (var y = -MaxOffset; y <= MaxOffset && offsets.Count < 40; y++)
@@ -187,7 +194,6 @@ internal static class TacticalFormationSection
             if (cell is { } got && seen.Add(got) && got.Item1 >= 30) placedHalf++;
         Check(placedHalf == seen.Count && placedHalf >= 30, "tactical: with half the ground blocked they fall back onto the free half, no two on a cell");
 
-        // Terrain on the place mirrors first, a figure on it takes the nearest free cell first.
         var single = new[] { new Slot(a, -1, -1) };
         Func<int, int, bool> noFigure = (x, y) => false;
         var wall = Place(10, 10, Facing.North, single, (x, y) => (x, y) != (9, 9), noFigure);

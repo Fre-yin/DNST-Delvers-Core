@@ -10,19 +10,6 @@ using ConstructionMode = Il2CppRefactor.Control.ConstructionMode;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The camp built into the floor (BanditCampBuilder) furnished once, on the first game tick after the arrival on that floor, the
-// way the Modding Toolkit furnishes its custom rooms (in the game): buildings through the construction mode's
-// spawn helper, neutral (BanditCampFurnishRules), on the file's floor tiles laid first (the helper's SpawnFloor and
-// SpawnFloorDeco, as the Modding Toolkit lays them), every one of the file's (the room is drawn as it is, also
-// where the game's own build check would refuse a cell; the helper checks nothing itself, the check only reports), items exactly
-// on their cells, the waterfall and the bridge
-// (BanditRoomFeatureView.Place), the four bandits through the game's SpawnUnitRequested as enemies. Then nothing more runs per
-// tick than one check; a floor loaded from a save brings its camp's things itself and is never furnished again.
-//
-// The wagon: gathered, the game drops a building's loot (DropHelper.DropFromBuilding) and leaves its remnant. For the camp's wagon,
-// noted with the floor's seed in Core's block (CoreSaveData.CampWagon), the camp's own loot drops instead
-// (BanditCampWagonDropPatch); without Core it drops the wagon's native loot. Room parts of earlier floors leave the block when a
-// camp is furnished (BanditRoomFeatureRules.Prune).
 internal static class BanditCampFurnish
 {
     private static BanditCampBuilt done;
@@ -36,8 +23,6 @@ internal static class BanditCampFurnish
         if (!CoreGame.CampaignReady || CoreGame.CurrentMap != MapType.Dungeon) return;
         var dungeon = CoreGame.Flow?._campaignData?.DungeonDataContainer;
         if (dungeon == null) return;
-        // The floor's rooms come with the arrival; until then the next tick asks again. On the way down the floor before is still
-        // shown for a while after the camp's floor was built, so only the camp's own room ends the wait (one lookup per tick).
         var rooms = dungeon.GetRooms();
         if (rooms == null || rooms.Count == 0) return;
         if ((int)dungeon.GetCurrentSelectedRegion() != camp.Region || dungeon.GetCurrentFloor() != camp.Floor || !rooms.ContainsKey(camp.CampId)) return;
@@ -105,7 +90,6 @@ internal static class BanditCampFurnish
             }
             catch (Exception) { skipped++; }
         }
-        // The buildings stand with their mirrored footprints: the camp's entry is written whatever follows them throws.
         try
         {
             var helper = CoreGame.Flow?._campaignHelperSet?.EntityLifecycleHelper;
@@ -198,15 +182,11 @@ internal static class BanditCampFurnish
         return false;
     }
 
-    // The camp's own loot on the wagon's cell, through the game's item spawn (the game lays a dropped stack there or beside it).
     internal static bool DropWagonLoot(MapType map, BuildingEntity building, Il2CppSystem.Collections.Generic.List<ItemEntity> dropped)
     {
         var data = CoreSaveStore.Current;
         if (data == null || building == null || !BanditCampFurnishRules.IsWagon(building.Key) || !data.CampWagon(out var seed, out var wagon)) return false;
         if (!Guid.TryParse(building.Guid.ToString(), out var guid) || guid != wagon || seed != BanditRoomFeatureView.FloorSeed()) return false;
-        // Through the game's own spawn request, as a bandit's kit drops (CoreUnits.DropKit): the game lays each stack on the
-        // wagon's cell or a free one beside it. Spawned straight onto the wagon's own, taken cell, only the book stayed in the
-        // .
         var at = CoreGame.InMap.GetLogicalPosition(building.Guid);
         var count = 0;
         foreach (var (key, amount) in BanditCampFurnishRules.WagonLoot)

@@ -11,16 +11,6 @@ using Execution = Il2CppRefactor.Combat.Execution;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The solar bloom of a bandit shoots the party (the target choice in the plant's own routine).
-// The bloom's attack routine (Passive_SolarBloomAttack.<AttackRoutine>, state 0) takes the first unit or building on its area
-// for which EntityExtensions.IsHostile(bloom, it) holds; the bloom keeps its table faction Ally, so that is an Enemy unit, a
-// bandit, never the party. On a found target it sets its cooldown (_timeCounter = Values[5]), yields Execution.None and goes to
-// state 2; the shot (state 4) goes to <entity>5__3. For a bloom of a bandit (CoreFaction) Core takes, after that step, the
-// living player or ally unit on the area nearest to the bloom instead: in place of the game's target, or with the game's own
-// yield when the game found none. Without a party unit the game's target is dropped and the cooldown cleared, so the bloom
-// tries again next tick. Every other bloom and step stays the game's. CORE_BANDIT_BLOOM_TARGET per change, capped. The
-// sprayer and the sun heart bloom need nothing: they ask the summoner's hostility (GetHostilesOnArea), which is the party for
-// a bandit (CORE_MUCUS_SPRAYER_HIT side=player only).
 internal static class BanditSolarBloom
 {
     private const int CooldownValue = 5;
@@ -44,7 +34,6 @@ internal static class BanditSolarBloom
             if (target != null) routine._entity_5__3 = target;
             else
             {
-                // The yield of Execution.None stays; the next MoveNext ends the routine (state -1).
                 routine._entity_5__3 = null;
                 routine.__1__state = -1;
                 passive._timeCounter = 0;
@@ -64,7 +53,6 @@ internal static class BanditSolarBloom
             DelversHost.Info(CoreFactionRules.BloomLine(bloom.Guid.ToString(), step, target?.Guid.ToString(), CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0));
     }
 
-    // The living player or ally unit on the bloom's area nearest to the bloom.
     private static IEntity PartyTarget(IInMapDataSupplier inMap, BloomPassive passive, IEntity bloom)
     {
         var area = passive._area;

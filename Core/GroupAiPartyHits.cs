@@ -10,8 +10,6 @@ using IExecutionData = Il2CppRefactor.Combat.IExecutionData;
 
 namespace DungeonSettlersDelvers.Core;
 
-// B (the vines counted as a threat only a foe whose combat target was the healer): who landed a hit
-// on a party unit, kept for WindowSeconds. Fed from the same damage hook as the bandits' (GroupAiBanditDamagePatch).
 internal static class GroupAiPartyHits
 {
     internal const float WindowSeconds = 2f;
@@ -27,7 +25,6 @@ internal static class GroupAiPartyHits
         if (target == null || target.Faction != FactionType.Player) return;
         var attacker = damage.User?.TryCast<UnitEntity>();
         if (attacker == null || attacker.Faction != FactionType.Enemy) return;
-        // The formation counts every attack, hit or not (GroupAiFormation), with or without the group AI.
         GroupAiFormation.OnAttacked(target);
         if (!GroupAiSettings.Enabled) return;
         if ((damage.GetLog()?.TryCast<DamageExecutionLog>()?.TotalDamage ?? 0f) <= 0f) return;
@@ -38,7 +35,6 @@ internal static class GroupAiPartyHits
         list.Add((attacker.Guid.ToString(), now));
     }
 
-    // Whether the enemy hit the party unit within WindowSeconds.
     internal static bool HitWithin(string unit, string enemy)
     {
         if (unit == null || enemy == null || !hits.TryGetValue(unit, out var list)) return false;

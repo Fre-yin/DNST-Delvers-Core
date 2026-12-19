@@ -1,12 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// The skill book for Lifebloom.
 internal static class LifebloomBookSection
 {
     internal static void Run()
     {
-        // The author's skill book for Lifebloom: blue, 5000, own icon, cloth in the save, follows the bandits' option.
         Check(LifebloomBookRules.ItemKey == "ITEM_DelversCoreLifebloomBook" && LifebloomBookRules.SkillKey == "SKILL_DelversCoreLifebloomBook"
                 && LifebloomBookRules.IconFile == "Lifebloom_Skillbuch_16x16.png" && LifebloomBookRules.StandIn == "ITEM_Textile"
                 && LifebloomBookRules.Price == 5000 && LifebloomBookRules.RarityValue == 2

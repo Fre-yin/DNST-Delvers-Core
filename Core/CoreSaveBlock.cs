@@ -3,11 +3,6 @@ using System.Text.Json;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's own data inside a campaign save: one top-level property "DelversCore" at the end of the
-// save's JSON (research).
-// The game reads its 24 named properties and never touches an unknown one; its header
-// reader stops at the header, long before the end (TryReadSaveHeader). Without Core the block is ignored and lost on the
-// next save. Pure text work, so the offline tests cover it; never re-parses the whole save.
 internal static class CoreSaveBlock
 {
     internal const string PropertyName = "DelversCore";
@@ -60,8 +55,6 @@ internal static class CoreSaveBlock
         return match.Success && Guid.TryParse(match.Groups[1].Value, out var guid) ? guid : Guid.Empty;
     }
 
-    // (version 4): a block applies its lists to a save text only when both name the same campaign; a text or a
-    // block without a campaign keeps the old way (offline texts, blocks older than the campaign field).
     internal static bool BlockApplies(Guid blockCampaign, Guid textCampaign)
         => blockCampaign == Guid.Empty || textCampaign == Guid.Empty || blockCampaign == textCampaign;
 
@@ -99,7 +92,6 @@ internal static class CoreSaveBlock
         return index;
     }
 
-    // Index just after the object that starts at 'start', or -1. Strings and escapes count.
     private static int ObjectEnd(string text, int start)
     {
         var depth = 0;

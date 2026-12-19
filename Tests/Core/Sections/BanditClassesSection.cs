@@ -1,15 +1,12 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Short class names and roles of the bandits.
 internal static class BanditClassesSection
 {
-    // (17./): short class names, at most 20 characters; that they are robbers says the journal text.
     const int MaxNameLength = 20;
 
     internal static void Run()
     {
-        // (17./): short class names, any people for three roles, the herbalist only female, humans half the time.
         {
             var names = new[] { CoreUnitRules.BladeName, CoreUnitRules.GuardName, CoreUnitRules.ArcherName, CoreUnitRules.HealerName };
             var healer = CoreUnitRules.Units.First(u => u.Role == "healer");
@@ -44,6 +41,6 @@ internal static class BanditClassesSection
                     .All(d => d.AllLanguages.Count == 10 && d.AllLanguages.All(text => !string.IsNullOrWhiteSpace(text) && text.IndexOf('-') < 0
                         && text.IndexOf('–') < 0 && text.IndexOf('—') < 0))
                 && CoreUnitRules.DescKey(CoreUnitRules.Prefix + "ForestBanditGuard") == "TEXTKEY_UNIT_DelversCoreForestBanditGuard_DESC",
-            "bandits: every bandit has a description in 10 languages (drafts), under the game's _DESC key");
+            "bandits: every bandit has a description in 10 languages, under the game's _DESC key");
     }
 }

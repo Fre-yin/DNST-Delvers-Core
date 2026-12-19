@@ -1,12 +1,10 @@
 using DungeonSettlersDelvers.Core;
 using static TestKit;
 
-// Core settings file: founder switches in the Delvers menu.
 internal static class CoreSettingsSection
 {
     internal static void Run()
     {
-        // Core settings file: founder switches in the Delvers menu.
         var settingsRoot = Path.Combine(Path.GetTempPath(), "delvers-settings-test-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -32,7 +30,6 @@ internal static class CoreSettingsSection
                     && typedSettings.TakeTypeWarning() == "CORE_SETTINGS_TYPE key=founders.lowell.enabled value=\"no\" fallback=1"
                     && typedSettings.TakeTypeWarning() == null,
                 "a value of the wrong type falls back to the default and is named once");
-            // corpse.burial.warning=0 left the warning on; switches take 0/1 and their texts too.
             File.WriteAllText(settingsPath, "{\"a\": 0, \"b\": 1, \"c\": \"false\", \"d\": \"TRUE\", \"e\": \"0\", \"f\": 2, \"g\": false}");
             var numericSettings = new CoreSettingsFile(settingsPath);
             Check(!numericSettings.Get("a", true) && numericSettings.Get("b", false) && !numericSettings.Get("c", true) && numericSettings.Get("d", false)

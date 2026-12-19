@@ -3,26 +3,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace DungeonSettlersDelvers.Core;
 
-// Core's bandits carry Core's difficulty row instead of the game's (rules: BanditDifficultyRules).
-// - The rows: one per combat difficulty, made from the game's Normal row, added with Core's other effects after the game parses its
-//   effect table (ReviveEffectsSheetPatch). Not shown to the player, as the game's.
-// - The swap: right after the game gave its row at the spawn (UnitSpawner.SetEnemyAffecter, which hands it to the map's tick handler
-//   unforced), a Core unit's game row goes -1 stack and Core's +1, the way the game's skills and traits give effects (Toolkit, camp
-//   run the old row 0 stacks, the new 1, health and its maximum change together). Both go into the same unforced queue
-//   behind the game's row: the handler keeps forced events in a queue of their own, and a forced -1 sometimes ran before the game's
-//   +1 and found nothing to take (game row and Core row both on the unit). Once per spawn; every
-//   other enemy keeps the game's. The postfix also leaves the game's other rows of that call (awareness, weather) alone.
-// - A bandit's summoned unit (its bubblelings and toad: game keys, faction Enemy) gets the game's row in the same call; the game
-//   creates it with its summoner already set (EntityDataContainer.CreateUnit, before SetEnemyAffecter), so the swap finds the
-//   owner and gives the summon the row its owner carries.
-// - After a load: Core's effects never reach the save (CoreSaveEffects), so every living Core unit without a difficulty row gets
-//   Core's back (ReviveCampaign.OnCampaignLoaded). A Core unit that still carries the game's row stood before this rule (a camp
-//   already built) and keeps it.
-// - Health: the game moves the current health neither when a row lowers its maximum nor when it raises it; it clamps only on a
-//   change of the health itself. Behind each swap head and body go to their share of the maximum the rows leave
-//   (BanditDifficultyRules.HealthAfter), with a hundredth less so the game clamps too; a unit spawns full, so it stands full at its
-//   row's maximum, and a camp switched in a test keeps its share. After a load only the clamp. CORE_BANDIT_DIFFICULTY_HEALTH.
-// Without Core's rows (the effect table refused them) the game's row stays. CORE_BANDIT_DIFFICULTY per swap, capped.
 internal static class BanditDifficulty
 {
     private static bool rowsReady;
@@ -75,7 +55,6 @@ internal static class BanditDifficulty
         Swap(unit, map, summon ? OwnerLevel(unit, level) : level, BanditDifficultyRules.GameKeyOf(level), summon ? "summon" : "spawn");
     }
 
-    // The level of the Core row the summon's owner carries; fallback when the owner carries none or is not found.
     private static int OwnerLevel(UnitEntity summon, int fallback)
     {
         var owner = DelversSummons.OwnerUnitOf(summon.Cast<IEntity>());
@@ -93,7 +72,6 @@ internal static class BanditDifficulty
         var own = BanditDifficultyRules.RowOf(level);
         if (own == null) return;
         var entity = unit.Cast<IEntity>();
-        // What the row taken away gives now: nothing while the game's row still waits in the queue (a spawn).
         var removed = removeKey != null && CoreGame.Affecters(unit)?.Has(removeKey) == true ? HealthPercentOf(removeKey) : 0f;
         if (removeKey != null)
             CoreGame.Apply(map, new AffecterApplyData(entity, removeKey, -1, 0f, false, null).Cast<IApplyData>(), Unforced);
@@ -124,7 +102,6 @@ internal static class BanditDifficulty
         return (now, top, to);
     }
 
-    // The MaxHealthTotalPerModifier a row of the effect table gives, 0 without one.
     private static float HealthPercentOf(string key)
     {
         var stats = DataSheetManager.Instance?.GetAffecterData(key)?.AdjustStats;
@@ -167,8 +144,6 @@ internal static class BanditDifficulty
         if (units > 0) DelversHost.Info(BanditDifficultyRules.RestoreLine(units, given, kept, level));
     }
 
-    // Test only (SetBanditDifficultyForTest): every living Core unit and bandit summon of the shown map takes the row of level instead of the
-    // difficulty row it carries, the game's or Core's. Returns the number of units.
     internal static int SetForTest(int level)
     {
         if (!rowsReady || BanditDifficultyRules.RowOf(level) == null) return -1;
@@ -203,7 +178,6 @@ internal static class BanditDifficulty
         return false;
     }
 
-    // The difficulty row a unit carries, Core's first; null for none.
     private static string Carried(AffecterComponent affecters)
     {
         foreach (var row in BanditDifficultyRules.Table)
