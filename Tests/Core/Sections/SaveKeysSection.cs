@@ -8,7 +8,7 @@ internal static class SaveKeysSection
     {
         "active", "apocalypse", "at", "autoUse", "body", "box", "camp", "campaign", "candidateTraits", "casts", "combat", "cooldown", "count", "duration", "extra", "flip",
         "formationOff", "formationSleep", "formationTempo", "formations", "holder", "homes", "hotbarSlots", "index",
-        "itemSlots", "items", "k", "key", "kind", "leader", "lifebloom", "list", "m", "management", "n", "name", "next", "of", "on", "ownSkills", "ownUnits", "packEffects", "places", "profile", "queue",
+        "itemAmounts", "itemSlots", "items", "k", "key", "kind", "leader", "lifebloom", "list", "m", "management", "n", "name", "next", "of", "on", "ownSkills", "ownUnits", "packEffects", "places", "profile", "queue",
         "pr", "pv", "px", "records", "remaining", "research", "revives", "roles", "roomFeatures", "s", "seed", "sets", "sickness", "slot", "snapshot", "storageItems", "summons", "tasks", "text",
         "total", "undressed", "unit", "units", "version", "wagon", "wake", "wound", "woundfatal", "x", "y"
     };

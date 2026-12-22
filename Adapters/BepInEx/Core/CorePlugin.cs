@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core.BepInEx;
 
-[BepInPlugin(DelversCoreRuntime.BepInExPluginId, "Dungeon Settlers Delvers: Core", "0.5.5")]
+[BepInPlugin(DelversCoreRuntime.BepInExPluginId, "Dungeon Settlers Delvers: Core", "0.5.6")]
 [BepInProcess("DungeonSettlers.exe")]
 public sealed class CorePlugin : BasePlugin
 {

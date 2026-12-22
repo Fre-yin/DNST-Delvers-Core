@@ -4,11 +4,11 @@
 
 Gemeinsamer Kern für Charakter-Mods in Dungeon Settlers. Core bringt die Story-Figuren **Lowell, Liana und Kragas** in die Rekrutierung und stellt Charakterpaketen eine kleine, stabile API bereit.
 
-**Version 0.5.5 für BepInEx. Core-API 1.15.0.**
+**Version 0.5.6 für BepInEx. Core-API 1.15.0.**
 
 ## Downloads
 
-Das Mod-Paket `DelversCore-0.5.5-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
+Das Mod-Paket `DelversCore-0.5.6-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 
 ## Funktionen
 
@@ -37,7 +37,7 @@ Das Mod-Paket `DelversCore-0.5.5-BepInEx.zip` liegt unter [Releases](../../relea
 
 ## Voraussetzungen
 
-- Windows x64 und Dungeon Settlers **DS_B.0.4.41** (Steam-Build 27498443). Für DS_B.0.4.29 bleibt Core 0.5.3 passend. Bei einer anderen Spielversion bleibt Core inaktiv und meldet das im Log.
+- Windows x64 und Dungeon Settlers **DS_B.0.4.42** (Steam-Build 27594528). Für DS_B.0.4.41 bleibt Core 0.5.5 passend, für DS_B.0.4.29 Core 0.5.3. Bei einer anderen Spielversion bleibt Core inaktiv und meldet das im Log.
 - Separat installiertes **BepInEx 6 Unity IL2CPP x64** (getestet mit 6.0.0-be.788). BepInEx 5, Mono und MelonLoader werden nicht unterstützt.
 
 ## Installation
@@ -49,6 +49,8 @@ Das Mod-Paket `DelversCore-0.5.5-BepInEx.zip` liegt unter [Releases](../../relea
 Vor der ersten Nutzung Spielstände sichern. Core läuft allein; Charakterpakete benötigen Core.
 
 ## Getestet
+
+Für 0.5.6 bestanden offline 1917 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.42 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.5.
 
 Für 0.5.5 bestanden offline 1847 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.41 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.4.
 

@@ -25,6 +25,10 @@ internal static class CoreSaveBlock
         return json.Substring(start, end - start);
     }
 
+    // Whether the text names a block at all, also a damaged one.
+    internal static bool Mentions(string json)
+        => !string.IsNullOrEmpty(json) && json.LastIndexOf(Marker, StringComparison.Ordinal) >= 0;
+
     // The save text with the block as its last property; an existing block is replaced. Returns
     // the text unchanged when it does not end like a JSON object or the block is not one.
     internal static string Append(string json, string block)

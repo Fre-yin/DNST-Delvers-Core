@@ -4,11 +4,11 @@
 
 Shared core for Dungeon Settlers character mods. Core brings the story characters **Lowell, Liana and Kragas** into recruitment and gives character packs a small, stable API.
 
-**Version 0.5.5 for BepInEx. Core API 1.15.0.**
+**Version 0.5.6 for BepInEx. Core API 1.15.0.**
 
 ## Downloads
 
-The mod package `DelversCore-0.5.5-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
+The mod package `DelversCore-0.5.6-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
 
 The automatically generated source-code archives are not installation packages.
 
@@ -39,7 +39,7 @@ The automatically generated source-code archives are not installation packages.
 
 ## Requirements
 
-- Windows x64 and Dungeon Settlers **DS_B.0.4.41** (Steam build 27498443). For DS_B.0.4.29, Core 0.5.3 stays the right version. On another game version Core stays inactive and says so in the log.
+- Windows x64 and Dungeon Settlers **DS_B.0.4.42** (Steam build 27594528). For DS_B.0.4.41, Core 0.5.5 stays the right version; for DS_B.0.4.29, Core 0.5.3. On another game version Core stays inactive and says so in the log.
 - A separately installed **BepInEx 6 Unity IL2CPP x64** (tested with 6.0.0-be.788). BepInEx 5, Mono and MelonLoader are not supported.
 
 ## Installation
@@ -51,6 +51,8 @@ The automatically generated source-code archives are not installation packages.
 Back up your saves before first use. Core runs on its own; character packs need Core.
 
 ## Tested
+
+For 0.5.6, 1917 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.42 together with Frieren 0.5.3 and Extended Hotbar 1.0.5.
 
 For 0.5.5, 1847 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.41 together with Frieren 0.5.3 and Extended Hotbar 1.0.4.
 

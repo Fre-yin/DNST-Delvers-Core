@@ -1,0 +1,4 @@
+Runs on Dungeon Settlers 0.4.42 (Steam build 27594528). For 0.4.41, use 0.5.5. Works with Frieren 0.5.3 and Extended Hotbar 1.0.5.
+If you kept playing without Core, Core brings your items back on the next load: revive scrolls, the Lifebloom book, bandages and boss items, plus storage rules and quick slots that are still empty.
+Items you moved to another slot or split off without Core stay as they are.
+Core API 1.15.0. Tested: 1917 Core checks, in game on DS_B.0.4.42.

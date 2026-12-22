@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.6: 22.12.2026
+
+- Läuft mit Dungeon Settlers 0.4.42 (Steam Build 27594528). Ältere Fassungen des Spiels lädt Core nicht. Wer noch auf 0.4.41 spielt, bleibt bei 0.5.5.
+- Spielstände: Wurde ein Spielstand zwischendurch ohne Core gespeichert, holt Core beim nächsten Laden die Wiederbelebungsrolle, das Skillbuch Lebensblüte, die Verbände und die Bossteile zurück, dazu Lagerregeln und Schnellplätze, die noch leer sind.
+- Zurück kommt nur, was sich sicher zuordnen lässt. Was ohne Core in einen anderen Platz gelegt oder abgeteilt wurde, bleibt, was es ist. War zuletzt Core 0.5.5 oder älter aktiv, kommt der ganze Stapel zurück, auch Stoff, der ohne Core dazugelegt wurde.
+- Das gilt auch für ältere Spielstände ohne Core, wenn du inzwischen mit Core weitergespielt hast. Spielst du danach noch einmal ohne Core, lade zuerst den Spielstand, mit dem du weiterspielen willst. In den anderen kommt dann vielleicht nicht mehr alles zurück.
+- Bevor Core danach zum ersten Mal speichert, legt es seine bisherigen Daten der Kampagne einmal als Kopie daneben.
+- Frieren 0.5.3 läuft mit dieser Fassung weiter.
+- Geprüft: 1917 Prüfungen für Core und 134 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.42, zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.5.
+
 ## 0.5.5: 22.12.2026
 
 - Formation: Jede Rolle gibt im Dungeon einen kleinen Bonus, solange die Formation für die Figur an ist. Tank: 5 % weniger erlittener Schaden, 5 % Blockchance, 5 % Ausweichchance. Schaden: 5 % kritische Trefferchance, 3 % Trefferchance, 3 % Schaden, Abklingzeitreduktion +3. Support: Abklingzeitreduktion +10, 10 % weniger Energiekosten, 5 % mehr Heilung. Ein Symbol in der Effektleiste zeigt den Bonus.

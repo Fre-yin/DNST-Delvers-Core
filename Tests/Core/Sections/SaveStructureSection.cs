@@ -112,6 +112,10 @@ internal static class SaveStructureSection
         var skills = new List<CoreSaveSkills.Entry>();
         var effects = new List<CoreSavePackEffects.Entry>();
         var game = CoreSavePackEffects.ToNative(CoreSaveSkills.ToNative(CoreSaveBlock.Remove(fixture), skills), effects);
+        CoreSaveItems.Clear();
+        CoreSaveItems.Register(BandageText.HerbalItemKey, HerbalStandIn);
+        CoreSaveItems.RegisterLegacy(BandageText.HerbalItemKey, LegacyStandIn);
+        data.SetItemAmounts(CoreSaveItemReturn.Amounts(game, data.OwnedItems()));
         data.SetOwnedSkills(skills);
         data.SetPackEffects(effects);
         return CoreSaveBlock.Append(game, data.Serialize());

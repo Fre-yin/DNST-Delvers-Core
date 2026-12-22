@@ -6,8 +6,8 @@ internal static class LoadPatchCompatibilityRules
     private const string ExtendedHotbarBepInExAssembly = "DungeonSettlersHotbar.BepInEx";
     // 1.0.2 changed only author name, license texts and an audit-only Harmony id;
     // both load patches are identical to 1.0.1. 1.0.3 binds the patch arguments by name and adds a read-only API; both load
-    // patches keep their classes, methods, phases and logic.
-    private static readonly string[] ReviewedExtendedHotbarVersions = { "1.0.1.0", "1.0.2.0", "1.0.3.0", "1.0.4.0" };
+    // patches keep their classes, methods, phases and logic. 1.0.5 only names the next game build.
+    private static readonly string[] ReviewedExtendedHotbarVersions = { "1.0.1.0", "1.0.2.0", "1.0.3.0", "1.0.4.0", "1.0.5.0" };
 
     internal static bool IsKnownExtendedHotbar(string target, string stage,
         string assemblyName, string assemblyVersion, string declaringType, string methodName)

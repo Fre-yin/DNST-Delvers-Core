@@ -3,7 +3,7 @@ namespace DungeonSettlersDelvers.Core;
 // The game's effect numbers (Refactor.FX.VFXID) that Core compares with plain numbers in its rules, which run without the game.
 // The game renumbers this enum with new effects (0.4.38 moved most of them by 5 to 8), so each number stands here once, beside the
 // name the game gives it, and CoreVfxPatches compares the table with the game's enum when the first effect is created: a mismatch
-// is logged (CORE_VFX_ID_MISMATCH) instead of silently tinting or hiding the wrong effect. Values of build 27498443 (0.4.41).
+// is logged (CORE_VFX_ID_MISMATCH) instead of silently tinting or hiding the wrong effect. Values of build 27594528 (0.4.42).
 internal static class GameVfxIds
 {
     internal const int Bleeding = 4;

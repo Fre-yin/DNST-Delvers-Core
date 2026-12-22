@@ -12,6 +12,7 @@ internal static class CoreSaveStore
     private static HashSet<string> waitedNow = new(StringComparer.Ordinal);
     private static readonly HashSet<string> reported = new(StringComparer.Ordinal);
     private static int savesInProgress;
+    private static bool copyArchiveFirst;
     private static string archiveRoot;
 
     internal static CoreSaveData Current { get; private set; }
@@ -35,6 +36,7 @@ internal static class CoreSaveStore
         lock (reported) reported.Clear();
         savesInProgress = 0;
         archiveRoot = null;
+        copyArchiveFirst = false;
         BeforeOwnSave = null;
         KnownKey = null;
         LegacyPresence = null;
@@ -49,6 +51,10 @@ internal static class CoreSaveStore
     internal static string ArchivePath(Guid campaign)
         => archiveRoot == null || campaign == Guid.Empty ? null : Path.Combine(archiveRoot, campaign.ToString("D") + ".json");
 
+    // The archive as it was before the first save that followed a save without block; one per campaign, never replaced or read.
+    internal static string ArchiveCopyPath(Guid campaign)
+        => ArchivePath(campaign) is { } path ? path + ".before" : null;
+
     internal static bool ForgetArchive(Guid campaign)
     {
         var path = ArchivePath(campaign);
@@ -56,6 +62,7 @@ internal static class CoreSaveStore
         try
         {
             File.Delete(path);
+            File.Delete(ArchiveCopyPath(campaign));
             return true;
         }
         catch (Exception ex)
@@ -182,14 +189,15 @@ internal static class CoreSaveStore
     }
 
     // A save text without Core's block was written without Core (or before it). The other packs' effects and skills it held out
-    // then live on in the campaign's archive, so they come back from there; Core's own lists stay as the save has them.
+    // then live on in the campaign's archive, so they come back from there. Of Core's own lists only the items and their places
+    // come back (CoreSaveItemReturn); the others stay as the save has them.
     private static string RestorePacksFromArchive(string json, HashSet<string> waited)
     {
         var campaign = CoreSaveBlock.CampaignOf(json);
         if (campaign == Guid.Empty) return json;
-        var archived = CoreSaveData.Parse(ReadArchive(campaign), campaign);
+        var archived = ParseArchive(ArchivePath(campaign), campaign);
         if (archived == null) return json;
-        var text = json;
+        var text = RestoreItemsFromArchive(json, campaign, archived);
         var skills = PackSkillsOf(archived.OwnedSkills());
         if (skills.Count > 0)
         {
@@ -200,6 +208,65 @@ internal static class CoreSaveStore
         }
         text = RestorePackEffects(text, archived.PackEffects(), "archive", waited);
         return RestoreCandidatesAndRecords(text, archived, "archive", waited);
+    }
+
+    // What a campaign file holds of Core's own items: their keys, amounts and places.
+    private sealed class ArchivedItems
+    {
+        internal Dictionary<Guid, string> Owned = new();
+        internal Dictionary<Guid, int> Amounts = new();
+        internal CoreSaveItems.Places Places = new();
+    }
+
+    // Not for a text with a damaged block: what that block held is unknown.
+    // After the first save with Core the archive only knows that save. An older save without Core's block then finds its items in
+    // the copy of the archive from before (CopyArchiveOnce): an item comes back when the archive or the copy allows it.
+    private static string RestoreItemsFromArchive(string json, Guid campaign, CoreSaveData archived)
+    {
+        if (CoreSaveBlock.Mentions(json)) return json;
+        var items = ItemsOf(archived, "archive-items");
+        var copy = ItemsOf(ParseArchive(ArchiveCopyPath(campaign), campaign), "archive-copy-items");
+        if (items == null && copy == null) return json;
+        items ??= new ArchivedItems();
+        var added = copy == null ? 0 : AddFromCopy(json, items, copy);
+        var left = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var back = CoreSaveItemReturn.Select(json, items.Owned, items.Amounts, left);
+        var text = CoreSaveItems.FromNative(json, back, null, out _);
+        text = CoreSaveItems.FromNative(text, null, items.Places, out var places);
+        text = CoreSaveItems.FromNative(text, null, copy?.Places, out var copyPlaces);
+        DelversHost.Info(CoreSaveItemReturn.Line(back, items.Amounts, places + copyPlaces, left) + " fromCopy=" + added);
+        return text;
+    }
+
+    private static ArchivedItems ItemsOf(CoreSaveData data, string stage)
+    {
+        if (data == null) return null;
+        try
+        {
+            var items = new ArchivedItems { Owned = data.OwnedItems(), Amounts = data.ItemAmounts(), Places = data.ItemPlaces() };
+            return items.Owned.Count == 0 && !items.Places.Any ? null : items;
+        }
+        catch (ArgumentException ex)
+        {
+            Report(stage, ex);
+            return null;
+        }
+    }
+
+    private static int AddFromCopy(string json, ArchivedItems items, ArchivedItems copy)
+    {
+        var ignored = new Dictionary<string, int>();
+        var allowed = CoreSaveItemReturn.Select(json, items.Owned, items.Amounts, ignored);
+        var added = 0;
+        foreach (var pair in CoreSaveItemReturn.Select(json, copy.Owned, copy.Amounts, ignored))
+        {
+            if (allowed.ContainsKey(pair.Key)) continue;
+            items.Owned[pair.Key] = pair.Value;
+            if (copy.Amounts.TryGetValue(pair.Key, out var amount)) items.Amounts[pair.Key] = amount;
+            else items.Amounts.Remove(pair.Key);
+            added++;
+        }
+        return added;
     }
 
     private static List<CoreSaveSkills.Entry> PackSkillsOf(List<CoreSaveSkills.Entry> skills)
@@ -238,9 +305,10 @@ internal static class CoreSaveStore
         var source = "save";
         if (data == null)
         {
-            data = CoreSaveData.Parse(ReadArchive(campaign), campaign);
+            data = ParseArchive(ArchivePath(campaign), campaign);
             source = data != null ? "archive" : "new";
         }
+        copyArchiveFirst = source == "archive";
         Current = data ?? CoreSaveData.Create(campaign);
         DelversHost.Info($"CORE_SAVE_DATA_BOUND campaign={campaign:D} source={source} units={Current.Units().Count}");
         waitedNow = WaitedOf(savePath);
@@ -271,7 +339,11 @@ internal static class CoreSaveStore
             DelversHost.Info($"CORE_PRESENCE_ADOPTED campaign={campaign:D} adopted={adopted} skipped={skipped} saveTime={(saved.HasValue ? "1" : "0")}");
     }
 
-    internal static void Unbind() => Current = null;
+    internal static void Unbind()
+    {
+        Current = null;
+        copyArchiveFirst = false;
+    }
 
     // Binding the block of the loaded file failed: Current is still the throwaway
     // campaign of the load's start, and its block must not reach the save or the campaign's file.
@@ -284,6 +356,7 @@ internal static class CoreSaveStore
     internal static void BeginNewCampaign(Guid campaign)
     {
         Current = CoreSaveData.Create(campaign);
+        copyArchiveFirst = false;
         waitedNow = new HashSet<string>(StringComparer.Ordinal);
         DelversHost.Info($"CORE_SAVE_DATA_BOUND campaign={campaign:D} source=new units=0");
         CampaignPresenceBook.Bound(Current);
@@ -320,6 +393,7 @@ internal static class CoreSaveStore
         var owned = new Dictionary<Guid, string>();
         var places = new CoreSaveItems.Places();
         stripped = CoreSaveItems.ToNative(stripped, owned, places);
+        var amounts = CoreSaveItemReturn.Amounts(stripped, owned);
         if (places.Any) DelversHost.Info($"CORE_SAVE_ITEMS_KEPT_OUT slots={places.QuickSlots.Count} storage={places.Storage.Count} hotbar={places.HotbarSlots.Count}");
         if (places.Missed > 0)
             DelversHost.Warning($"CORE_SAVE_ITEMS_SHAPE_UNKNOWN missed={places.Missed} (written as stand-ins, not restored on load)");
@@ -351,6 +425,7 @@ internal static class CoreSaveStore
             try { BeforeOwnSave?.Invoke(); }
             catch (Exception ex) { Report("before-save", ex); }
             Current.SetOwnedItems(owned);
+            Current.SetItemAmounts(amounts);
             Current.SetItemPlaces(places);
             Current.SetOwnedUnits(units);
             Current.SetResearch(research);
@@ -370,6 +445,7 @@ internal static class CoreSaveStore
                 return stripped;
             known ??= CoreSaveData.Create(Guid.Empty);
             known.SetOwnedItems(owned);
+            known.SetItemAmounts(amounts);
             known.SetItemPlaces(places);
             known.SetOwnedUnits(units);
             known.SetResearch(research);
@@ -396,9 +472,19 @@ internal static class CoreSaveStore
     internal static string WrittenLine(bool own, Guid campaign, string file)
         => own ? $"CORE_SAVE_WRITTEN scope=own campaign={campaign:D} file={file}" : $"CORE_SAVE_WRITTEN scope=rewrite file={file}";
 
-    private static string ReadArchive(Guid campaign)
+    // A file that names a field twice counts as damaged, like any other text that is not a block.
+    private static CoreSaveData ParseArchive(string path, Guid campaign)
     {
-        var path = ArchivePath(campaign);
+        try { return CoreSaveData.Parse(ReadArchive(path), campaign); }
+        catch (ArgumentException ex)
+        {
+            Report("archive-parse", ex);
+            return null;
+        }
+    }
+
+    private static string ReadArchive(string path)
+    {
         if (path == null || !File.Exists(path)) return null;
         try { return File.ReadAllText(path); }
         catch (Exception ex)
@@ -417,6 +503,7 @@ internal static class CoreSaveStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            CopyArchiveOnce(campaign, path);
             File.WriteAllText(temp, block);
             File.Move(temp, path, true);
         }
@@ -426,6 +513,20 @@ internal static class CoreSaveStore
             try { if (File.Exists(temp)) File.Delete(temp); }
             catch (Exception) {  }
         }
+    }
+
+    private static void CopyArchiveOnce(Guid campaign, string path)
+    {
+        if (!copyArchiveFirst) return;
+        copyArchiveFirst = false;
+        try
+        {
+            var copy = ArchiveCopyPath(campaign);
+            if (!File.Exists(path) || File.Exists(copy)) return;
+            File.Copy(path, copy);
+            DelversHost.Info("CORE_SAVE_ARCHIVE_COPIED file=" + Path.GetFileName(copy));
+        }
+        catch (Exception ex) { Report("archive-copy", ex); }
     }
 
     internal static void Report(string stage, Exception ex)

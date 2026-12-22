@@ -71,6 +71,32 @@ internal sealed class CoreSaveData
         root["items"] = items;
     }
 
+    // The amounts of the own items, for their return from the archive (CoreSaveItemReturn), by GUID: "itemAmounts". Blocks up to Core
+    // 0.5.5 have none.
+    private const string ItemAmountsName = "itemAmounts";
+
+    internal Dictionary<Guid, int> ItemAmounts()
+    {
+        var result = new Dictionary<Guid, int>();
+        if (root[ItemAmountsName] is not JsonObject amounts) return result;
+        foreach (var pair in amounts)
+            if (Guid.TryParse(pair.Key, out var guid) && pair.Value is JsonValue value && value.TryGetValue<int>(out var amount) && amount > 0)
+                result[guid] = amount;
+        return result;
+    }
+
+    internal void SetItemAmounts(IReadOnlyDictionary<Guid, int> amounts)
+    {
+        if (amounts.Count == 0)
+        {
+            root.Remove(ItemAmountsName);
+            return;
+        }
+        var entries = new JsonObject();
+        foreach (var pair in amounts) entries[pair.Key.ToString("D")] = pair.Value;
+        root[ItemAmountsName] = entries;
+    }
+
     private const string ItemSlotsName = "itemSlots";
     private const string StorageItemsName = "storageItems";
     private const string HotbarSlotsName = "hotbarSlots";

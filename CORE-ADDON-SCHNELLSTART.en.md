@@ -9,9 +9,9 @@ What the addon does at the end: it loads with the game, checks that Delvers Core
 ## 1. What you need
 
 - Windows 10 or 11, 64 bit.
-- Dungeon Settlers version DS_B.0.4.41. With another game version Core stays off and says so in the log.
+- Dungeon Settlers version DS_B.0.4.42. With another game version Core stays off and says so in the log.
 - BepInEx 6 for Unity IL2CPP x64 (tested with 6.0.0-be.788), installed in the game folder. Start the game once with BepInEx until the main menu appears, then quit. Only then does the folder `BepInEx\interop` exist.
-- Delvers Core 0.5.5, installed as described in its README. In the game the options then show "Delvers" as the last tab.
+- Delvers Core 0.5.6, installed as described in its README. In the game the options then show "Delvers" as the last tab.
 - The .NET SDK 6 or newer from [dotnet.microsoft.com](https://dotnet.microsoft.com/download). Check the installation in a command prompt:
 
   ```

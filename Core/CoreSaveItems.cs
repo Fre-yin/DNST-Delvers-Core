@@ -107,6 +107,10 @@ internal static class CoreSaveItems
         StandIns[ownKey] = nativeKey;
     }
 
+    internal static bool IsStandIn(string ownKey, string nativeKey)
+        => StandIns.TryGetValue(ownKey, out var native)
+            && (native == nativeKey || (LegacyStandIns.TryGetValue(ownKey, out var legacy) && legacy.Contains(nativeKey)));
+
     private static readonly Dictionary<string, HashSet<string>> LegacyStandIns = new(StringComparer.Ordinal);
 
     internal static void RegisterLegacy(string ownKey, string nativeKey)
@@ -272,8 +276,7 @@ internal static class CoreSaveItems
         for (var match = pattern.Match(json); match.Success; match = match.NextMatch())
         {
             if (!Guid.TryParse(match.Groups[1].Value, out var guid) || !owned.TryGetValue(guid, out var own)
-                || !StandIns.TryGetValue(own, out var native)
-                || (native != match.Groups[3].Value && !(LegacyStandIns.TryGetValue(own, out var legacy) && legacy.Contains(match.Groups[3].Value)))) continue;
+                || !IsStandIn(own, match.Groups[3].Value)) continue;
             text.Append(json, copied, match.Groups[3].Index - copied).Append(own);
             copied = match.Groups[3].Index + match.Groups[3].Length;
             restored++;

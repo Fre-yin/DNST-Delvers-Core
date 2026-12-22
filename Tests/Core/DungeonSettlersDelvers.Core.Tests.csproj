@@ -68,6 +68,7 @@
     <Compile Include="../../Core/CoreSaveBlock.cs" Link="CoreSaveBlock.cs" />
     <Compile Include="../../Core/CoreSaveData.cs" Link="CoreSaveData.cs" />
     <Compile Include="../../Core/CoreSaveEffects.cs" Link="CoreSaveEffects.cs" />
+    <Compile Include="../../Core/CoreSaveItemReturn.cs" Link="CoreSaveItemReturn.cs" />
     <Compile Include="../../Core/CoreSaveItems.cs" Link="CoreSaveItems.cs" />
     <Compile Include="../../Core/CoreSaveStore.cs" Link="CoreSaveStore.cs" />
     <Compile Include="../../Core/PackIntegrationRegistry.cs" Link="PackIntegrationRegistry.cs" />
