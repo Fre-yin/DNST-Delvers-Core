@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Version = '0.5.4',
+    [string]$Version = '0.5.5',
     [string]$MelonGameDir = '',
     [string]$BepInExGameDir = '',
     [switch]$ValidateOnly,
@@ -163,6 +163,7 @@ $CoreAssets = [ordered]@{
     'Guide_9004.png' = @(796, 284)
     'Guide_9008.png' = @(796, 284)
     'Guide_9009.png' = @(796, 284)
+    'Guide_9010.png' = @(796, 284)
 }
 
 $CoreSounds = @('Lifebloom_Wirken.wav', 'Lifebloom_Aufbluehen.wav')

@@ -136,6 +136,17 @@ internal static class GroupAiPlayerRolesSection
             "tank: a taken cell in reach leaves it on the last free cell before it");
         Check(GroupAiRoleRules.GatherCell((0, 0), (2, 0), 2, (0, 0), open) == null,
             "tank: no walk when the taunt already reaches");
+        // The tank at (448,143), the foe at (447,149), reach 5: the first cell on the way, (447,144), is taken.
+        Func<int, int, bool> taken = (x, y) => (x, y) != (447, 144);
+        Check(GroupAiRoleRules.GatherCell((448, 143), (447, 149), 5, (448, 143), open) == (447, 144)
+                && GroupAiRoleRules.GatherCell((448, 143), (447, 149), 5, (448, 143), taken) == (448, 145),
+            "tank: with the first cell in reach taken it goes to the next one from which the taunt reaches");
+        Check(GroupAiRoleRules.GatherCell((0, 0), (6, 0), 3, (0, 0), (x, y) => (x, y) != (3, 0)) == (4, 0)
+                && GroupAiRoleRules.GatherCell((0, 0), (6, 0), 3, (0, 0), (x, y) => y != 0) == (4, -1),
+            "tank: of the cells in reach the one with the fewest steps, then the straighter way");
+        Check(GroupAiRoleRules.GatherCell((0, 0), (5, 0), 3, (-2, 0), (x, y) => (x, y) != (2, 0)) == (1, 0)
+                && GroupAiRoleRules.GatherCell((0, 0), (5, 0), 3, (-2, 0), (_, _) => false) == null,
+            "tank: no cell beyond the grid's edge; with none in reach it comes as near as the straight way allows");
         Check(GroupAiRoleRules.StepInCell((0, 0), (3, 0), (4, 1), (0, 0), open) == (3, 1),
             "tank without taunt: steps in next to the attacker, between it and the attacked member");
         Check(GroupAiRoleRules.StepInCell((0, 0), (3, 0), (4, 1), (0, 0), (x, y) => (x, y) != (3, 1)) == (4, 0),

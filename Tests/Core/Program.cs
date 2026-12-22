@@ -93,6 +93,7 @@ var sections = new (string Name, Action Run)[]
     ("TacticalSleep", TacticalSleepSection.Run),
     ("TacticalMove", TacticalMoveSection.Run),
     ("TacticalTempo", TacticalTempoSection.Run),
+    ("TacticalRoleBonus", TacticalRoleBonusSection.Run),
     ("TacticalSelection", TacticalSelectionSection.Run),
     ("GroupAiPlayerRoles", GroupAiPlayerRolesSection.Run),
     ("TacticalLook", TacticalLookSection.Run),

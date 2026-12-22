@@ -4,11 +4,11 @@
 
 Gemeinsamer Kern für Charakter-Mods in Dungeon Settlers. Core bringt die Story-Figuren **Lowell, Liana und Kragas** in die Rekrutierung und stellt Charakterpaketen eine kleine, stabile API bereit.
 
-**Version 0.5.4 für BepInEx. Core-API 1.13.0.**
+**Version 0.5.5 für BepInEx. Core-API 1.15.0.**
 
 ## Downloads
 
-Das Mod-Paket `DelversCore-0.5.4-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
+Das Mod-Paket `DelversCore-0.5.5-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 
 ## Funktionen
 
@@ -28,7 +28,7 @@ Das Mod-Paket `DelversCore-0.5.4-BepInEx.zip` liegt unter [Releases](../../relea
 - **Ausrüstung bleibt am Körper:** Gefallene behalten ihre angelegte Ausrüstung. Vor dem Begraben einer angezogenen Gefallenen fragt Core nach.
 - **Schildband:** Ein Wabenband über den Leisten zeigt den Schild einer Figur im Verhältnis zu ihrem Leben, bis 200 %.
 - **KI für die Gruppe (experimentell):** auf Wunsch Zielwahl, Abstand, Ausweichen und Verbände für Figuren auf automatischem Angriff; bis Schwer, standardmäßig aus.
-- **Taktische Formation (experimentell):** Je Figur ein Platz in einer Aufstellung, der die Gruppe im Dungeon hinter einem Anführer folgt, dazu fünf Plätze für Fähigkeiten, die eine Figur zuerst wirkt. Im Delvers Menü abschaltbar.
+- **Taktische Formation:** Je Figur ein Platz in einer Aufstellung, der die Gruppe im Dungeon hinter einem Anführer folgt, dazu fünf Plätze für Fähigkeiten, die eine Figur zuerst wirkt. Im Delvers Menü abschaltbar. Jede Rolle gibt im Dungeon einen kleinen Bonus.
 - **Spielhilfe:** Ganz unten in der Spielhilfe des Spiels erklärt der Bereich „Delvers“ die Regeln und Schalter von Delvers, mit eigenen Bildern.
 - **Eigene Daten im Spielstand:** Apocalypse und die Daten der Wiederbelebung speichert Core in einem eigenen Feld „DelversCore“ im Spielstand, das das Spiel ohne Core überliest, und zusätzlich in einer Datei je Kampagne unter `DungeonSettlersDelvers\Core\campaigns`.
 - **Logs ohne Kontonamen:** Core ersetzt den Benutzerordner in seinen Logzeilen durch `<user>`.
@@ -49,6 +49,8 @@ Das Mod-Paket `DelversCore-0.5.4-BepInEx.zip` liegt unter [Releases](../../relea
 Vor der ersten Nutzung Spielstände sichern. Core läuft allein; Charakterpakete benötigen Core.
 
 ## Getestet
+
+Für 0.5.5 bestanden offline 1847 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.41 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.4.
 
 Für 0.5.4 bestanden offline 1827 Prüfungen für Core und 133 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.41 zusammen mit Frieren 0.5.2 und Extended Hotbar 1.0.4.
 

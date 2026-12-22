@@ -8,7 +8,7 @@ public static partial class DelversCoreRuntime
     // static readonly, not const: a const would be baked into every pack at its build time, so an older pack would report its
     // own Core version after a Core update. The minimum versions below stay const on purpose: they are the pack's own
     // requirement. The version goes up with every change of the public API.
-    public static readonly string ApiVersion = "1.13.0";
+    public static readonly string ApiVersion = "1.15.0";
     public const string MinimumApiVersionForUniqueCandidatePredicates = "1.1.0";
     public const string MinimumApiVersionForFixedTraits = "1.2.0";
     public const string MinimumApiVersionForLoadIntegrations = "1.3.0";

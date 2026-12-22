@@ -135,6 +135,13 @@ public static partial class DelversCoreRuntime
         catch (Exception ex) { return "error=" + ex.Message; }
     }
 
+    // "<unit>=<role>:<stacks>|…", "-" for none: the role effects on the party of every loaded map (TacticalRoleBonus.Status).
+    public static string FormationRoleBonusStatusForTest()
+    {
+        try { return TacticalRoleBonus.Status(); }
+        catch (Exception ex) { return "error=" + ex.Message; }
+    }
+
     public static bool FormationResetForTest() => LoadedTestCampaign() && FormationStep("reset", TacticalFormationWindow.ResetGrid);
 
     // "Test formation": saves, closes and lines the group up; the CORE_TACTICAL_TEST_* lines follow.

@@ -15,18 +15,32 @@ using KeyInputType = Il2CppRefactor.Main.InputModule.KeyInputType;
 namespace DungeonSettlersDelvers.Core;
 
 // The game side of TacticalFormationKeyRules. The game reads its keys once a frame in InputDispatcher.Update; right after it Core
-// looks at J. Whether the game would take a key now is its own gate for the option row's keys (InputFilter, the condition of
-// BehaviourOption_RestFirst, H: no popup, campaign running, no cheat console) and KeyInputDispatcher.IsTextInputFocused, so J
-// rests wherever H rests. A binding of the game with J (a player may bind it) takes the key; KeySetting.RebuildInputIndex runs on
+// looks at the formation's key. Whether the game would take a key now is its own gate for the option row's keys (InputFilter, the condition of
+// BehaviourOption_RestFirst, H: no popup, campaign running, no cheat console) and KeyInputDispatcher.IsTextInputFocused, so the
+// key rests wherever H rests. A binding of the game with the key takes it; KeySetting.RebuildInputIndex runs on
 // every change of the bindings, never per frame. The gate and the bindings belong to the game's input, not to a campaign: no reset
 // on a load.
 internal static class TacticalFormationKey
 {
     private static InputFilter filter;
+    private static List<int> bound = new();
+    private static int? current;
     private static bool keyFree = true;
-    private static bool? loggedFree;
+    private static (int Key, bool Free)? logged;
 
     internal static bool KeyFree => keyFree;
+
+    // The chosen key, read from the setting once.
+    internal static int Current => current ??= TacticalFormationKeyRules.Of(CoreSettings.Number(TacticalFormationKeyRules.SettingKey));
+
+    internal static bool FreeOf(int key) => TacticalFormationKeyRules.Free(key, bound);
+
+    internal static void Choose(int key)
+    {
+        CoreSettings.SetTacticalKey(key);
+        current = key;
+        Check();
+    }
 
     internal static void TakeFilter(InputFilter gate) => filter = gate;
 
@@ -36,16 +50,22 @@ internal static class TacticalFormationKey
         if (index == null) return;
         var keys = new List<int>();
         foreach (var pair in index) keys.Add((int)pair.Key.KeyCode);
-        keyFree = TacticalFormationKeyRules.Free(keys);
-        if (loggedFree == keyFree) return;
-        loggedFree = keyFree;
-        DelversHost.Info($"CORE_TACTICAL_KEY_BINDING key={TacticalFormationKeyRules.Label} free={(keyFree ? 1 : 0)}");
+        bound = keys;
+        Check();
+    }
+
+    private static void Check()
+    {
+        keyFree = FreeOf(Current);
+        if (logged == (Current, keyFree)) return;
+        logged = (Current, keyFree);
+        DelversHost.Info($"CORE_TACTICAL_KEY_BINDING key={TacticalFormationKeyRules.Label(Current)} free={(keyFree ? 1 : 0)}");
         TacticalFormationButton.ShowKeyAll();
     }
 
     internal static void Frame()
     {
-        if (!Input.GetKeyDown((KeyCode)TacticalFormationKeyRules.Key)) return;
+        if (!Input.GetKeyDown((KeyCode)Current)) return;
         Press(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
     }
 

@@ -1,0 +1,7 @@
+Formation: each role gives a small bonus in dungeons, shown by an icon in the effect bar. Tank: less damage taken, guard and dodge chance. Damage: critical chance, hit chance, damage and cooldown reduction. Support: cooldown reduction, lower energy costs and more healing done.
+The formation key J can be changed in the Delvers menu.
+The tactical formation is no longer experimental.
+The game guide explains the roles on their own page.
+The tank finds a free cell for its taunt when its way is blocked.
+Translations use more of the game's own words.
+Core API 1.15.0. Tested: 1847 Core checks, in game on DS_B.0.4.41.

@@ -16,7 +16,7 @@ Delvers Core adds Lowell, Liana and Kragas as recruits in Custom Expedition and 
 
 [b]Shield band.[/b] A band over the health bar shows a character's shield.
 
-[b]Tactical formation (experimental).[/b] Each character gets a place in a lineup that follows a leader through the dungeon, plus places for skills the character casts first.
+[b]Tactical formation.[/b] Each character gets a place in a lineup that follows a leader through the dungeon, plus places for skills the character casts first.
 
 [b]Group AI (experimental).[/b] Optional target choice, spacing, dodging and bandages for characters left on auto attack; up to Hard, off by default.
 
@@ -28,7 +28,7 @@ Delvers Core adds Lowell, Liana and Kragas as recruits in Custom Expedition and 
 
 Windows x64, Dungeon Settlers DS_B.0.4.41 (Steam build 27498443) and BepInEx 6 for Unity IL2CPP x64, tested with 6.0.0-be.788. Delvers runs on BepInEx only.
 
-[url=https://www.nexusmods.com/dungeonsettlers/mods/13]Delvers Frieren[/url] 0.5.2 works with Core 0.5.4. [url=https://www.nexusmods.com/dungeonsettlers/mods/5]Extended Hotbar[/url] 1.0.1 to 1.0.4 is recognized as compatible.
+[url=https://www.nexusmods.com/dungeonsettlers/mods/13]Delvers Frieren[/url] 0.5.3 works with Core 0.5.4 or later. [url=https://www.nexusmods.com/dungeonsettlers/mods/5]Extended Hotbar[/url] 1.0.1 to 1.0.4 is recognized as compatible.
 
 [size=4][b]Installation[/b][/size]
 
@@ -36,19 +36,21 @@ Back up your saves first. Then extract the ZIP into the Dungeon Settlers game fo
 
 Moving from MelonLoader: remove the old Core DLLs from Mods/ and UserLibs/ first.
 
-[size=4][b]New in 0.5.4[/b][/size]
+[size=4][b]New in 0.5.5[/b][/size]
 
-Runs on Dungeon Settlers 0.4.41 (update 4, Steam build 27498443). For 0.4.29, stay on 0.5.3. Coming from 0.5.2, update straight to 0.5.4 and do not go back to 0.5.2 afterwards.
+Formation: each role gives a small bonus in dungeons, shown by an icon in the effect bar. Tank: less damage taken, guard and dodge chance. Damage: critical chance, hit chance, damage and cooldown reduction. Support: cooldown reduction, lower energy costs and more healing done.
 
-Formation: J switches the formation, Shift+J opens its window. A member holding its place no longer walks off for idle actions.
+The formation key J can be changed in the Delvers menu.
 
-Roles work without the group AI too. The tank pulls foes with Guardian's Taunt or Vile Insult, the support plants its Strange Seed beside a member in danger, tank and damage use Ironclad only below 30 % health.
+The tactical formation is no longer experimental.
 
-Livestock no longer counts as a foe.
+The game guide explains the roles on their own page.
 
-Adjusted: Falcon Eyes gives +2 attack range only to Basic Bow Attack, Rapid Fire, Arrow Rain, Ankle Break and Sniping Shot.
+The tank finds a free cell for its taunt when its way is blocked.
 
-Adapted to update 4: Falcon Eyes, the summon limit, saving and the blood display. Bandits: Sniping Shot matches the game.
+Translations use more of the game's own words.
+
+Core API 1.15.0. Tested: 1847 Core checks, in game on DS_B.0.4.41.
 
 [size=4][b]Reporting problems[/b][/size]
 

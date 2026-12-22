@@ -27,9 +27,20 @@ internal static class TacticalFormationSection
         Check(Of(shown: false).Why == "no-button" && Of(allows: false).Why == "game-blocks" && Of(free: false).Why == "key-bound"
                 && Of(window: true, shift: true).Why == "window-open",
             "tactical key: no button, a gate of the game, a binding with J or an open window keep the key still");
-        Check(TacticalFormationKeyRules.Key == 106 && TacticalFormationKeyRules.Label == "J", "tactical key: J is UnityEngine.KeyCode.J");
-        Check(TacticalFormationKeyRules.Free(new[] { 102, 103, 104 }) && !TacticalFormationKeyRules.Free(new[] { 104, 106 }),
-            "tactical key: free unless a binding of the game uses J");
+        Check(TacticalFormationKeyRules.Default == 106 && TacticalFormationKeyRules.Label(TacticalFormationKeyRules.Default) == "J",
+            "tactical key: J is the default, UnityEngine.KeyCode.J");
+        Check(TacticalFormationKeyRules.Free(106, new[] { 102, 103, 104 }) && !TacticalFormationKeyRules.Free(106, new[] { 104, 106 })
+                && TacticalFormationKeyRules.Free(107, new[] { 104, 106 }),
+            "tactical key: free unless a binding of the game uses the chosen key");
+        Check(TacticalFormationKeyRules.Of(107) == 107 && TacticalFormationKeyRules.Of((double?)null) == 106 && TacticalFormationKeyRules.Of(27) == 106
+                && TacticalFormationKeyRules.Of(107.5) == 106 && TacticalFormationKeyRules.Of(1e12) == 106,
+            "tactical key: the saved key counts, a missing or unknown one is J");
+        Check(string.Join(" ", new[] { 97, 122, 48, 57, 282, 293, 256, 265, 326, 327 }.Select(TacticalFormationKeyRules.Label))
+                == "A Z 0 9 F1 F12 Num 0 Num 9 M4 M5"
+                && TacticalFormationKeyRules.Choosable.Count == 60
+                && TacticalFormationKeyRules.Choosable.Select(TacticalFormationKeyRules.Label).Distinct().Count() == 60
+                && !TacticalFormationKeyRules.Choosable.Any(key => key is 27 or 13 or 32 or 303 or 304 or 323 or 324 or 325),
+            "tactical key: letters, digits, F keys, number pad and side buttons are offered, each with its own label");
         Check(TacticalFormationKeyRules.Line(TacticalFormationKeyRules.Of(true, true, true, true, false, true), true, 4) == "CORE_TACTICAL_KEY press=Open shift=1 members=4"
                 && TacticalFormationKeyRules.Line(TacticalFormationKeyRules.Of(true, false, true, true, false, false), false, 0) == "CORE_TACTICAL_KEY press=None shift=0 members=0 why=no-button",
             "tactical key: the log line");

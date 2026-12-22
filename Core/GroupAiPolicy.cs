@@ -80,6 +80,7 @@ internal static partial class GroupAiPolicy
         GroupAiFightStart.Reset();
         SummonControl.Reset();
         TacticalFormationTempo.ResetLifecycle();
+        TacticalRoleBonus.ResetLifecycle();
         TacticalFormationMove.Reset();
         GroupAiPriority.Reset();
         GroupAiTacRoles.Reset();

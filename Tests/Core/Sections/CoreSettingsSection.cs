@@ -24,6 +24,10 @@ internal static class CoreSettingsSection
                     && !new CoreSettingsFile(settingsPath).Get("founders.kragas.enabled", true)
                     && !new CoreSettingsFile(settingsPath).Get("founders.lowell.enabled", true),
                 "unknown keys of a newer Core survive a write");
+            new CoreSettingsFile(settingsPath).Set(TacticalFormationKeyRules.SettingKey, 107);
+            Check(new CoreSettingsFile(settingsPath).GetNumber(TacticalFormationKeyRules.SettingKey) == 107
+                    && File.ReadAllText(settingsPath).Contains("future.setting", StringComparison.Ordinal),
+                "a number is stored and read back");
             File.WriteAllText(settingsPath, "{\"founders.lowell.enabled\": \"no\"}");
             var typedSettings = new CoreSettingsFile(settingsPath);
             Check(typedSettings.Get("founders.lowell.enabled", true) && typedSettings.Get("founders.lowell.enabled", true)

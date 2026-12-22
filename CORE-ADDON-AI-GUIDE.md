@@ -10,11 +10,11 @@ Shared integration also lets us handle changes from game updates centrally in Co
 
 ## Check the version first
 
-Source review: 19 December 2026.
+Source review: 22 December 2026.
 
 | Source | Package version | Core API version | Status |
 | --- | --- | --- | --- |
-| Release reviewed for this guide | 0.5.4 | 1.13.0 | Current release, game version DS_B.0.4.41 |
+| Release reviewed for this guide | 0.5.5 | 1.15.0 | Current release, game version DS_B.0.4.41 |
 | Last release for DS_B.0.4.29 | 0.5.3 | 1.12.0 | For users who stay on that game version |
 | Last MelonLoader release | 0.4.1 | 1.4.0 | Baseline for users who have not updated |
 
@@ -57,7 +57,7 @@ This is an API request, not a claim that these methods already exist.
 
 For example, a Sceptre addon might request registration of a weapon and its basic attack, a primary Sceptre tree and a secondary Devout tree. The request should describe equipment restrictions, skill learning and save behavior. It should not assume that a method named `RegisterWeapon` already exists.
 
-## Public integration in 0.5.4
+## Public integration in 0.5.5
 
 Namespace: `DungeonSettlersDelvers.Core`. The minimum API version of each group is available as a constant on `DelversCoreRuntime`, for example `MinimumApiVersionForMenuPages`.
 
@@ -134,7 +134,7 @@ Core's adapter owns Core initialization and host binding. An addon must not call
 
 ## Content interfaces that still need work
 
-Core 0.5.4 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
+Core 0.5.5 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
 
 There are useful internal examples:
 
@@ -173,4 +173,4 @@ Before a release, test each supported loader with a fresh campaign and an existi
 
 Provide the Core package and API versions, loader version, relevant public types, a short reproduction and the desired result. Attach only the necessary sanitized log excerpt (`DelversLogPrivacy.Mask` helps). State whether the issue is a missing Core hook, an addon implementation problem or an unverified hypothesis. For a missing hook, use the issue template "Request a Core hook".
 
-This guide was checked against the source of Core 0.5.4. It does not certify a third party addon or replace its build and game tests.
+This guide was checked against the source of Core 0.5.5. It does not certify a third party addon or replace its build and game tests.

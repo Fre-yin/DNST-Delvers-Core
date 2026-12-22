@@ -2,7 +2,7 @@ using HarmonyLib;
 using MelonLoader;
 
 [assembly: MelonInfo(typeof(DungeonSettlersDelvers.Core.MelonLoader.CoreMod),
-    "Dungeon Settlers Delvers: Core", "0.5.4", "Fre-yin")]
+    "Dungeon Settlers Delvers: Core", "0.5.5", "Fre-yin")]
 [assembly: MelonGame(null, "DungeonSettlers")]
 [assembly: HarmonyDontPatchAll]
 

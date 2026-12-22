@@ -14,9 +14,21 @@ internal static class QolText
         "Barra de escudo");
 
     internal static readonly UniqueCandidateTranslations Tactical = new(
-        "Tactical formation (experimental)", "전술 대형 (실험적)", "Formation tactique (expérimentale)", "Taktische Formation (experimentell)",
-        "Тактический строй (экспериментально)", "战术队形（实验性）", "戰術隊形（實驗性）", "戦術隊形（試験的）", "Formación táctica (experimental)",
-        "Formação tática (experimental)");
+        "Tactical formation", "전술 대형", "Formation tactique", "Taktische Formation", "Тактический строй", "战术队形", "戰術隊形",
+        "戦術隊形", "Formación táctica", "Formação tática");
+
+    // The formation's key (TacticalFormationKeyChoice): its row, the button while it waits, and a key the game binds ({0}).
+    internal static readonly UniqueCandidateTranslations Key = new(
+        "Formation key", "대형 단축키", "Touche de formation", "Taste der Formation", "Клавиша строя", "队形按键", "隊形按鍵", "隊形のキー",
+        "Tecla de formación", "Tecla da formação");
+
+    internal static readonly UniqueCandidateTranslations KeyWaiting = new(
+        "Press a key", "키를 누르세요", "Appuyez sur une touche", "Taste drücken", "Нажмите клавишу", "按下一个键", "按下一個鍵",
+        "キーを押してください", "Pulsa una tecla", "Pressione uma tecla");
+
+    internal static readonly UniqueCandidateTranslations KeyTaken = new(
+        "{0}: used by the game", "{0}: 게임에서 사용 중", "{0} : prise par le jeu", "{0}: vom Spiel belegt", "{0}: занята игрой",
+        "{0}：游戏已占用", "{0}：遊戲已佔用", "{0}：ゲームで使用中", "{0}: la usa el juego", "{0}: usada pelo jogo");
 
     internal static readonly UniqueCandidateTranslations SummonFollow = new(
         "Bubblelings attack the water mage's target", "버블링이 물 마법사의 대상을 공격", "Les Bubblelings attaquent la cible du mage de l'eau",
@@ -26,6 +38,7 @@ internal static class QolText
 
     internal static IEnumerable<(string Key, UniqueCandidateTranslations Text)> All => new[]
     {
-        ("qol.section", Section), ("qol.shield-band.name", ShieldBand), ("qol.tactical.name", Tactical), ("qol.summons-follow-target.name", SummonFollow)
+        ("qol.section", Section), ("qol.shield-band.name", ShieldBand), ("qol.tactical.name", Tactical), ("qol.tactical-key.name", Key),
+        ("qol.tactical-key.waiting", KeyWaiting), ("qol.tactical-key.taken", KeyTaken), ("qol.summons-follow-target.name", SummonFollow)
     };
 }

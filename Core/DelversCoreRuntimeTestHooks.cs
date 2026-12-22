@@ -264,10 +264,14 @@ public static partial class DelversCoreRuntime
         return true;
     }
 
-    // The formation's key J pressed (TacticalFormationKey), with shift Shift+J, only in a marked test campaign: a posted key never
+    // The formation's key pressed (TacticalFormationKey), with or without shift, only in a marked test campaign: a posted key never
     // reaches Input. Returns Switch, Open or None (CORE_TACTICAL_KEY names the reason), notest.
     public static string TacticalKeyForTest(bool shift)
         => LoadedTestCampaign() ? TacticalFormationKey.Press(shift) : "notest";
+
+    // A key (UnityEngine.KeyCode) pressed while the menu waits for the formation's key; false for a key not offered or bound by the
+    // game. The choice is saved like the player's own.
+    public static bool TacticalKeyChoiceForTest(int keyCode) => LoadedTestCampaign() && TacticalFormationKeyChoice.Choose(keyCode);
 
     // Test tool: the herbalist healerGuid casts her Strange Seed at targetGuid's cell (null: the nearest hostile) at her next
     // decision in combat, or with upgrade grows her seed into the mucus sprayer. Returns queued or nohealer;

@@ -185,6 +185,7 @@
     <Compile Include="../../Core/TacticalFormationSleepRules.cs" Link="TacticalFormationSleepRules.cs" />
     <Compile Include="../../Core/TacticalFormationMoveRules.cs" Link="TacticalFormationMoveRules.cs" />
     <Compile Include="../../Core/TacticalFormationTempoRules.cs" Link="TacticalFormationTempoRules.cs" />
+    <Compile Include="../../Core/TacticalRoleBonusRules.cs" Link="TacticalRoleBonusRules.cs" />
     <Compile Include="../../Core/TacticalFormationSummons.cs" Link="TacticalFormationSummons.cs" />
     <Compile Include="../../Core/TacticalFormationListOrder.cs" Link="TacticalFormationListOrder.cs" />
     <Compile Include="../../Core/TacticalFormationPathRules.cs" Link="TacticalFormationPathRules.cs" />

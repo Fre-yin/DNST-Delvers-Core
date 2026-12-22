@@ -76,10 +76,24 @@ internal static class GroupAiRoleRules
         return pick;
     }
 
+    // The cell a gathering tank walks to: on the straight way to the foe the first cell from which the taunt reaches it (Manhattan,
+    // as the taunt's area). With that cell taken or beyond the grid's edge, the nearest free cell from which the taunt reaches, within
+    // GridReach around the leader's cell. With none, the last free cell of the straight way. Null when the taunt already reaches or no
+    // step brings the tank nearer.
     internal static (int X, int Y)? GatherCell((int X, int Y) from, (int X, int Y) foe, int tauntReach, (int X, int Y) leader,
         Func<int, int, bool> free)
     {
         var reach = Math.Max(1, tauntReach);
+        if (GroupAiRules.Manhattan(from.X, from.Y, foe.X, foe.Y) <= reach) return null;
+        var line = LineCell(from, foe, reach, leader, free);
+        if (line is { } cell && GroupAiRules.Manhattan(cell.X, cell.Y, foe.X, foe.Y) <= reach) return cell;
+        return ReachCell(from, foe, reach, leader, free) ?? line;
+    }
+
+    // Step by step toward the foe (a diagonal counts as one): the first free cell in reach, else the last free one before it, never
+    // beyond GridReach around the leader's cell.
+    private static (int X, int Y)? LineCell((int X, int Y) from, (int X, int Y) foe, int reach, (int X, int Y) leader, Func<int, int, bool> free)
+    {
         (int X, int Y)? best = null;
         var at = from;
         while (GroupAiRules.Manhattan(at.X, at.Y, foe.X, foe.Y) > reach)
@@ -88,6 +102,24 @@ internal static class GroupAiRoleRules
             if (next == foe || GroupAiRules.Distance(next.X, next.Y, leader.X, leader.Y) > GridReach) break;
             at = next;
             if (free == null || free(at.X, at.Y)) best = at;
+        }
+        return best;
+    }
+
+    // The free cell in reach of the foe with the fewest steps from the tank; on a tie the straighter way, then the one nearer the foe.
+    private static (int X, int Y)? ReachCell((int X, int Y) from, (int X, int Y) foe, int reach, (int X, int Y) leader, Func<int, int, bool> free)
+    {
+        (int X, int Y)? best = null;
+        var bestCost = (Steps: int.MaxValue, Way: int.MaxValue, ToFoe: int.MaxValue);
+        for (var x = leader.X - GridReach; x <= leader.X + GridReach; x++)
+        for (var y = leader.Y - GridReach; y <= leader.Y + GridReach; y++)
+        {
+            var toFoe = GroupAiRules.Manhattan(x, y, foe.X, foe.Y);
+            if (toFoe == 0 || toFoe > reach) continue;
+            var cost = (Steps: GroupAiRules.Distance(x, y, from.X, from.Y), Way: GroupAiRules.Manhattan(x, y, from.X, from.Y), ToFoe: toFoe);
+            if (cost.CompareTo(bestCost) >= 0 || (free != null && !free(x, y))) continue;
+            best = (x, y);
+            bestCost = cost;
         }
         return best;
     }
@@ -112,7 +144,7 @@ internal static class GroupAiRoleRules
             bestToVictim = toVictim;
             bestToTank = toTank;
         }
-        return best ?? GatherCell(from, foe, 1, leader, free);
+        return best ?? LineCell(from, foe, 1, leader, free);
     }
 
     internal static (int X, int Y)? ApproachCell((int X, int Y) from, (int X, int Y) foe, int range, Func<int, int, bool> free)

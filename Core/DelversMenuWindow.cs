@@ -65,6 +65,7 @@ internal static class DelversMenuWindow
         if (root == null) return;
         generation++;
         CloseDropdown();
+        TacticalFormationKeyChoice.End();
         UnityEngine.Object.Destroy(root);
         root = null;
         panel = null;
@@ -81,6 +82,7 @@ internal static class DelversMenuWindow
     {
         if (root == null) return false;
         if (dropdown != null) CloseDropdown();
+        else if (TacticalFormationKeyChoice.End()) Refresh();
         else Close();
         return true;
     }
@@ -181,6 +183,7 @@ internal static class DelversMenuWindow
                 Close();
                 yield break;
             }
+            if (TacticalFormationKeyChoice.Frame()) Refresh();
             if (Time.unscaledTime >= next)
             {
                 next = Time.unscaledTime + RefreshSeconds;

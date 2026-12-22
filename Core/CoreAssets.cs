@@ -103,8 +103,13 @@ internal static class CoreAssets
             var (r, g, b, a) = BanditRoomFeatureRules.Over((upper[i].r, upper[i].g, upper[i].b, upper[i].a), (lower[i].r, lower[i].g, lower[i].b, lower[i].a));
             mixed[i] = new Color32(r, g, b, a);
         }
+        return Made(mixed, width, height, name);
+    }
+
+    private static Sprite Made(Color32[] pixels, int width, int height, string name)
+    {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        texture.SetPixels32(mixed);
+        texture.SetPixels32(pixels);
         texture.Apply();
         texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
         var sprite = Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 16f, 0u, SpriteMeshType.FullRect);
@@ -259,6 +264,34 @@ internal static class CoreAssets
             DelversHost.Info($"CORE_ASSETS roles loaded={RoleFiles.Length - missing.Count} missing={(missing.Count == 0 ? "-" : string.Join(",", missing))}");
         }
         return roleIcons[(int)role];
+    }
+
+    // The role's symbol for the effect bar: unscaled in the middle of a transparent picture whose side fits the interface size
+    // (TacticalRoleBonusRules.IconSideFor), so its pixels stay even. The side is chosen once per game start, each picture is
+    // made once; null without the file.
+    private static readonly Sprite[] roleEffectIcons = new Sprite[RoleFiles.Length];
+    private static int roleEffectSide;
+
+    internal static Sprite RoleEffectIcon(TacticalRole role)
+    {
+        ref var made = ref roleEffectIcons[(int)role];
+        if (made) return made;
+        var symbol = RoleIcon(role);
+        if (!symbol) return null;
+        if (roleEffectSide == 0)
+        {
+            var scale = UIScaleManager.Instance;
+            roleEffectSide = TacticalRoleBonusRules.IconSideFor(scale ? scale.Scale : 1.0, Screen.height);
+        }
+        var side = roleEffectSide;
+        var width = (int)symbol.rect.width;
+        var height = (int)symbol.rect.height;
+        var source = symbol.texture.GetPixels32();
+        var pixels = new Color32[side * side];
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            pixels[(y + TacticalRoleBonusRules.IconMargin(side, height)) * side + x + TacticalRoleBonusRules.IconMargin(side, width)] = source[y * width + x];
+        return made = Made(pixels, side, side, "Effekt_" + TacticalRoles.Word(role));
     }
 
     private static void LoadFormation()

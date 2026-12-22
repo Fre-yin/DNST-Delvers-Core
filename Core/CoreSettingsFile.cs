@@ -77,7 +77,11 @@ internal sealed class CoreSettingsFile
         }
     }
 
-    internal void Set(string key, bool value)
+    internal void Set(string key, bool value) => SetValue(key, value);
+
+    internal void Set(string key, double value) => SetValue(key, value);
+
+    private void SetValue(string key, JsonNode value)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A setting key is required.", nameof(key));
         lock (gate)

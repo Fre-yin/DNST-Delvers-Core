@@ -412,76 +412,122 @@ internal static class GuideTopicText
         "Formation", "대형", "Formation", "Formation", "Строй", "队形", "隊形", "隊形", "Formación", "Formação");
 
     private static readonly UniqueCandidateTranslations FormationText = new(
-        "The tactical formation is still experimental." + Paragraph
-            + "The formation lines your group up around the group leader. Select a member of your group. The formation button then appears at the bottom, next to Auto Skill, Hold Position and Prioritize Sleep. Left click turns it on or off for that member, right click opens the window." + Paragraph
+        "The formation lines your group up around the group leader. Select a member of your group. The formation button then appears at the bottom, next to Auto Skill, Hold Position and Prioritize Sleep. Left click turns it on or off for that member, right click opens the window." + Paragraph
+            + "J switches the formation of the selection, Shift and J opens the window. The key can be changed in the Delvers menu under Quality of life." + Paragraph
             + "The top member of the list is the group leader. Drag a member to the top to make them the leader. Drag members to their places in the grid, the top is the front. Use the arrows to switch between 8 formations, the one shown is used." + Paragraph
-            + "Roles set a member's place in the formation and how it acts in combat, with or without the group AI, as long as Auto Skill is on and Hold Position is off. The Tank draws foes away from the others with its taunts. Damage moves toward the foes when none is in reach and returns to its place afterwards. Support heals members in danger first." + Paragraph
+            + "In the formation window each member gets a role. The Roles topic explains what they do." + Paragraph
             + "Each member has 5 slots for skills. They prefer the first one that is ready. This only applies to members with Auto Skill." + Paragraph
             + "In a dungeon the group follows the leader in this formation. In combat they line up and attack whatever is in reach. Afterwards each member returns to their place." + Paragraph
             + "In the village, \"Test formation\" shows the formation for 20 seconds.",
-        "전술 대형은 아직 실험적인 기능입니다." + Paragraph
-            + "대형으로 그룹 리더를 중심으로 그룹을 배치합니다. 그룹의 대원을 선택하면 아래쪽 자동 스킬, 명령 대기, 휴식 우선 옆에 대형 버튼이 나타납니다. 왼쪽 클릭으로 그 대원의 대형을 켜거나 끄고, 오른쪽 클릭으로 창을 엽니다." + Paragraph
+        "대형으로 그룹 리더를 중심으로 그룹을 배치합니다. 그룹의 대원을 선택하면 아래쪽 자동 스킬, 명령 대기, 휴식 우선 옆에 대형 버튼이 나타납니다. 왼쪽 클릭으로 그 대원의 대형을 켜거나 끄고, 오른쪽 클릭으로 창을 엽니다." + Paragraph
+            + "J 키는 선택한 대원의 대형을 켜거나 끄고, Shift와 J는 창을 엽니다. 키는 Delvers 메뉴의 편의 기능에서 바꿀 수 있습니다." + Paragraph
             + "목록 맨 위의 대원이 그룹 리더입니다. 대원을 맨 위로 끌어 리더로 만드세요. 격자에서 대원을 각자의 자리로 끌어 놓으세요. 위쪽이 앞쪽입니다. 화살표로 8개의 대형을 오갈 수 있으며, 표시된 대형이 적용됩니다." + Paragraph
-            + "역할은 대형에서 대원의 자리와 전투에서의 행동을 정합니다. 자동 스킬이 켜져 있고 명령 대기가 꺼져 있으면 그룹 AI가 없어도 적용됩니다. 탱커는 도발로 다른 대원에게서 적을 끌어옵니다. 딜러는 사거리 안에 적이 없으면 적에게 다가가고, 그 뒤 자기 자리로 돌아갑니다. 서포터는 위험에 처한 대원부터 치유합니다." + Paragraph
+            + "대형 창에서 각 대원에게 역할을 정합니다. 역할이 하는 일은 역할 항목에서 설명합니다." + Paragraph
             + "각 대원은 스킬 자리 5개를 가집니다. 그중 준비된 첫 번째 스킬을 우선 사용합니다. 자동 스킬이 켜진 대원에게만 적용됩니다." + Paragraph
             + "던전에서 그룹은 이 대형으로 리더를 따라갑니다. 전투에서는 자리를 잡고 사거리 안의 적을 공격합니다. 그 뒤 각 대원이 자기 자리로 돌아갑니다." + Paragraph
             + "마을에서는 \"대형 시험\"이 20초 동안 대형을 보여 줍니다.",
-        "La formation tactique est encore expérimentale." + Paragraph
-            + "La formation place le groupe autour du chef de groupe. Sélectionnez un membre du groupe. Le bouton de la formation apparaît alors en bas, à côté de Compétence auto, Rester sur place et Prioriser le sommeil. Clic gauche : l'active ou la désactive pour ce membre. Clic droit : ouvre la fenêtre." + Paragraph
+        "La formation place le groupe autour du chef de groupe. Sélectionnez un membre du groupe. Le bouton de la formation apparaît alors en bas, à côté de Compétence auto, Rester sur place et Prioriser le sommeil. Clic gauche : l'active ou la désactive pour ce membre. Clic droit : ouvre la fenêtre." + Paragraph
+            + "J active ou désactive la formation de la sélection, Maj et J ouvre la fenêtre. La touche se change dans le menu Delvers, sous Confort." + Paragraph
             + "Le membre en haut de la liste est le chef de groupe. Faites glisser un membre en haut pour en faire le chef. Faites glisser les membres à leur place dans la grille, le haut est l'avant. Les flèches passent d'une formation à l'autre parmi 8, celle affichée s'applique." + Paragraph
-            + "Les rôles fixent la place d'un membre dans la formation et sa façon d'agir au combat, avec ou sans l'IA de groupe, tant que Compétence auto est active et Rester sur place inactif. Le Tank attire les ennemis loin des autres avec ses provocations. Dégâts avance vers les ennemis quand aucun n'est à portée, puis revient à sa place. Soutien soigne d'abord les membres en danger." + Paragraph
+            + "Dans la fenêtre de formation, chaque membre reçoit un rôle. Le sujet Rôles explique ce qu'ils font." + Paragraph
             + "Chaque membre a 5 emplacements de compétences. Il utilise en priorité la première qui est prête. Cela ne vaut que pour les membres avec Compétence auto." + Paragraph
             + "Dans un donjon, le groupe suit le chef dans cette formation. En combat, il se met en place et attaque ce qui est à portée. Ensuite, chaque membre retourne à sa place." + Paragraph
             + "Au village, « Tester la formation » montre la formation pendant 20 secondes.",
-        "Die taktische Formation ist noch experimentell." + Paragraph
-            + "Mit der Formation stellst du deine Gruppe um den Gruppenanführer auf. Wähle eine Figur deiner Gruppe. Unten neben Autoskill, Position halten und Schlaf priorisieren erscheint dann der Knopf für die Formation. Linksklick schaltet sie für diese Figur an oder aus, Rechtsklick öffnet das Fenster." + Paragraph
+        "Mit der Formation stellst du deine Gruppe um den Gruppenanführer auf. Wähle eine Figur deiner Gruppe. Unten neben Autoskill, Position halten und Schlaf priorisieren erscheint dann der Knopf für die Formation. Linksklick schaltet sie für diese Figur an oder aus, Rechtsklick öffnet das Fenster." + Paragraph
+            + "Die Taste J schaltet die Formation der Auswahl um, Shift und J öffnet das Fenster. Die Taste lässt sich im Delvers Menü unter Komfort ändern." + Paragraph
             + "Die oberste Figur der Liste ist der Gruppenanführer. Ziehe eine Figur nach oben, um sie zum Anführer zu machen. Ziehe die Figuren im Raster an ihre Plätze, oben ist vorne. Mit den Pfeilen wechselst du zwischen 8 Formationen, die angezeigte gilt." + Paragraph
-            + "Die Rollen bestimmen den Platz einer Figur in der Formation und wie sie im Kampf handelt, mit und ohne Gruppen KI, solange Autoskill an und Position halten aus ist. Der Tank zieht mit seinen Provokationen die Gegner von den anderen weg. Schaden geht auf die Gegner zu, wenn keiner in Reichweite ist, und kehrt danach an seinen Platz zurück. Support heilt zuerst Figuren in Gefahr." + Paragraph
+            + "Im Formationsfenster bekommt jede Figur eine Rolle. Was die Rollen tun, steht im Thema Rollen." + Paragraph
             + "Jede Figur hat 5 Plätze für Fähigkeiten. Die erste bereite davon setzt sie bevorzugt ein. Das gilt nur für Figuren mit Autoskill." + Paragraph
             + "Im Dungeon folgt die Gruppe dem Anführer in dieser Aufstellung. Im Kampf stellt sie sich auf und greift an, was in Reichweite ist. Danach kehrt jede Figur an ihren Platz zurück." + Paragraph
             + "Im Dorf zeigt „Formation testen“ die Aufstellung für 20 Sekunden.",
-        "Тактический строй пока экспериментальный." + Paragraph
-            + "Строй расставляет отряд вокруг лидера группы. Выберите члена отряда. Внизу, рядом с «Автонавык», «Удерживать позицию» и «Отдавать приоритет сну», появится кнопка строя. Левый щелчок включает или выключает строй для этого члена отряда, правый щелчок открывает окно." + Paragraph
+        "Строй расставляет отряд вокруг лидера группы. Выберите члена отряда. Внизу, рядом с «Автонавык», «Удерживать позицию» и «Отдавать приоритет сну», появится кнопка строя. Левый щелчок включает или выключает строй для этого члена отряда, правый щелчок открывает окно." + Paragraph
+            + "J включает или выключает строй выбранных членов отряда, Shift и J открывает окно. Клавишу можно сменить в меню Delvers в разделе «Удобство»." + Paragraph
             + "Лидер группы стоит первым в списке. Перетащите члена отряда наверх, чтобы сделать его лидером. Расставьте членов отряда по местам в сетке, верх означает перед. Стрелками можно переключаться между 8 строями, действует показанный." + Paragraph
-            + "Роли задают место члена отряда в строю и то, как он действует в бою, с ИИ отряда и без него, пока включён Автонавык и выключено Удерживать позицию. Танк провокациями отвлекает врагов от остальных. Урон идёт к врагам, если никого нет в досягаемости, и потом возвращается на своё место. Поддержка сначала лечит тех, кто в опасности." + Paragraph
+            + "В окне строя каждый член отряда получает роль. Что делают роли, описано в разделе «Роли»." + Paragraph
             + "У каждого члена отряда 5 мест для навыков. Он предпочитает первый готовый из них. Это действует только для тех, у кого включён «Автонавык»." + Paragraph
             + "В подземелье отряд следует за лидером в этом строю. В бою он занимает места и атакует всё, что в досягаемости. После боя каждый возвращается на своё место." + Paragraph
             + "В деревне «Проверить строй» показывает расстановку 20 секунд.",
-        "战术队形目前仍是实验性功能。" + Paragraph
-            + "队形让队伍围绕队长站位。选择队伍中的一名成员，下方的自动技能、原地停留和优先睡眠旁就会出现队形按钮。左键为该成员开启或关闭队形，右键打开窗口。" + Paragraph
+        "队形让队伍围绕队长站位。选择队伍中的一名成员，下方的自动技能、原地停留和优先睡眠旁就会出现队形按钮。左键为该成员开启或关闭队形，右键打开窗口。" + Paragraph
+            + "J 键切换所选成员的队形，Shift 和 J 打开窗口。可在 Delvers 菜单的便利功能中更改该按键。" + Paragraph
             + "列表最上方的成员就是队长。把成员拖到最上方即可让其成为队长。在网格中把成员拖到各自的位置，上方为前方。用箭头可在 8 个队形之间切换，显示的队形即为生效的队形。" + Paragraph
-            + "角色决定成员在队形中的位置以及在战斗中的行动，无论是否开启队伍 AI，只要开启自动技能并关闭原地停留即可。坦克用挑衅把敌人从其他成员身边引开。输出在射程内没有敌人时会走向敌人，之后回到自己的位置。辅助优先治疗处于危险中的成员。" + Paragraph
+            + "在队形窗口中，每名成员都会获得一个职责。职责的作用见“职责”主题。" + Paragraph
             + "每名成员有 5 个技能位置，会优先使用其中第一个就绪的技能。这只适用于开启了自动技能的成员。" + Paragraph
             + "在地下城中，队伍按此队形跟随队长。战斗时队伍会站好位置，攻击射程内的敌人。战斗结束后，每名成员回到自己的位置。" + Paragraph
             + "在村庄里，“测试队形”会展示队形 20 秒。",
-        "戰術隊形目前仍是實驗性功能。" + Paragraph
-            + "隊形讓隊伍圍繞隊長站位。選擇隊伍中的一名成員，下方的自動技能、保持位置和優先睡眠旁就會出現隊形按鈕。左鍵為該成員開啟或關閉隊形，右鍵開啟視窗。" + Paragraph
+        "隊形讓隊伍圍繞隊長站位。選擇隊伍中的一名成員，下方的自動技能、保持位置和優先睡眠旁就會出現隊形按鈕。左鍵為該成員開啟或關閉隊形，右鍵開啟視窗。" + Paragraph
+            + "J 鍵切換所選成員的隊形，Shift 和 J 開啟視窗。可在 Delvers 選單的便利功能中更改該按鍵。" + Paragraph
             + "清單最上方的成員就是隊長。把成員拖到最上方即可讓其成為隊長。在網格中把成員拖到各自的位置，上方為前方。用箭頭可在 8 個隊形之間切換，顯示的隊形即為生效的隊形。" + Paragraph
-            + "角色決定成員在隊形中的位置以及在戰鬥中的行動，無論是否開啟隊伍 AI，只要開啟自動技能並關閉保持位置即可。坦克用挑釁把敵人從其他成員身邊引開。輸出在射程內沒有敵人時會走向敵人，之後回到自己的位置。輔助優先治療處於危險中的成員。" + Paragraph
+            + "在隊形視窗中，每名成員都會獲得一個職責。職責的作用見「職責」主題。" + Paragraph
             + "每名成員有 5 個技能位置，會優先使用其中第一個就緒的技能。這只適用於開啟了自動技能的成員。" + Paragraph
             + "在地下城中，隊伍按此隊形跟隨隊長。戰鬥時隊伍會站好位置，攻擊射程內的敵人。戰鬥結束後，每名成員回到自己的位置。" + Paragraph
             + "在村莊裡，「測試隊形」會展示隊形 20 秒。",
-        "戦術隊形はまだ試験的な機能です。" + Paragraph
-            + "隊形では、グループリーダーを中心にグループを配置します。グループの仲間を選ぶと、下のオートスキル、その場で待機、睡眠優先の横に隊形のボタンが出ます。左クリックでその仲間の隊形をオンまたはオフにし、右クリックでウィンドウを開きます。" + Paragraph
+        "隊形では、グループリーダーを中心にグループを配置します。グループの仲間を選ぶと、下のオートスキル、その場で待機、睡眠優先の横に隊形のボタンが出ます。左クリックでその仲間の隊形をオンまたはオフにし、右クリックでウィンドウを開きます。" + Paragraph
+            + "Jキーで選択中の仲間の隊形を切り替え、ShiftとJでウィンドウを開きます。キーはDelversメニューの快適機能で変更できます。" + Paragraph
             + "リストの一番上の仲間がグループリーダーです。仲間を一番上へドラッグするとリーダーになります。グリッドで仲間をそれぞれの位置へドラッグします。上が前です。矢印で 8 つの隊形を切り替えられ、表示中の隊形が使われます。" + Paragraph
-            + "役割は隊形での仲間の位置と戦闘での行動を決めます。オートスキルがオンでその場で待機がオフなら、グループAIがなくても働きます。タンクは挑発で敵をほかの仲間から引き離します。アタッカーは射程内に敵がいないと敵に近づき、その後自分の位置に戻ります。サポートは危険な仲間から先に回復します。" + Paragraph
+            + "隊形ウィンドウで各仲間に役割を割り当てます。役割の働きは「役割」のトピックで説明しています。" + Paragraph
             + "仲間ごとにスキルの枠が 5 つあります。その中で最初に準備できたスキルを優先して使います。オートスキルがオンの仲間だけに適用されます。" + Paragraph
             + "ダンジョンではグループがこの隊形でリーダーについて行きます。戦闘では位置につき、射程内の敵を攻撃します。その後、各仲間は自分の位置に戻ります。" + Paragraph
             + "村では「隊形を試す」で隊形を 20 秒間確認できます。",
-        "La formación táctica todavía es experimental." + Paragraph
-            + "La formación coloca al grupo alrededor del líder del grupo. Selecciona a un miembro del grupo. El botón de la formación aparece abajo, junto a Habilidad automática, Mantener posición y Priorizar el sueño. Clic izquierdo: la activa o la desactiva para ese miembro. Clic derecho: abre la ventana." + Paragraph
+        "La formación coloca al grupo alrededor del líder del grupo. Selecciona a un miembro del grupo. El botón de la formación aparece abajo, junto a Habilidad automática, Mantener posición y Priorizar el sueño. Clic izquierdo: la activa o la desactiva para ese miembro. Clic derecho: abre la ventana." + Paragraph
+            + "J activa o desactiva la formación de la selección, Mayús y J abre la ventana. La tecla se cambia en el menú Delvers, en Comodidad." + Paragraph
             + "El miembro de arriba de la lista es el líder del grupo. Arrastra a un miembro arriba para hacerlo líder. Arrastra a los miembros a sus puestos en la cuadrícula; arriba es el frente. Con las flechas cambias entre 8 formaciones; se usa la que se muestra." + Paragraph
-            + "Los roles determinan el puesto de un miembro en la formación y cómo actúa en combate, con o sin la IA de grupo, mientras Habilidad automática esté activa y Mantener posición inactiva. El Tanque aleja a los enemigos de los demás con sus provocaciones. Daño avanza hacia los enemigos cuando no hay ninguno a su alcance y después vuelve a su puesto. Apoyo cura primero a los miembros en peligro." + Paragraph
+            + "En la ventana de formación cada miembro recibe un rol. El tema Roles explica lo que hacen." + Paragraph
             + "Cada miembro tiene 5 huecos para habilidades. Usa antes la primera que esté lista. Solo vale para miembros con Habilidad automática." + Paragraph
             + "En una mazmorra el grupo sigue al líder con esta formación. En combate se coloca y ataca lo que está a su alcance. Después, cada miembro vuelve a su puesto." + Paragraph
             + "En el pueblo, «Probar formación» muestra la formación durante 20 segundos.",
-        "A formação tática ainda é experimental." + Paragraph
-            + "A formação posiciona o grupo em volta do líder do grupo. Selecione um membro do grupo. O botão da formação aparece embaixo, ao lado de Habilidade automática, Manter posição e Priorizar sono. Clique esquerdo: ativa ou desativa para esse membro. Clique direito: abre a janela." + Paragraph
+        "A formação posiciona o grupo em volta do líder do grupo. Selecione um membro do grupo. O botão da formação aparece embaixo, ao lado de Habilidade automática, Manter posição e Priorizar sono. Clique esquerdo: ativa ou desativa para esse membro. Clique direito: abre a janela." + Paragraph
+            + "J liga ou desliga a formação da seleção, Shift e J abre a janela. A tecla pode ser trocada no menu Delvers, em Conforto." + Paragraph
             + "O membro no topo da lista é o líder do grupo. Arraste um membro para o topo para que ele seja o líder. Arraste os membros para seus lugares na grade; o topo é a frente. Use as setas para alternar entre 8 formações; vale a que está sendo mostrada." + Paragraph
-            + "As funções definem o lugar de um membro na formação e como ele age em combate, com ou sem a IA de grupo, enquanto Habilidade automática estiver ativa e Manter posição desativada. O Tanque afasta os inimigos dos outros com suas provocações. Dano avança até os inimigos quando nenhum está ao alcance e depois volta ao seu lugar. Suporte cura primeiro os membros em perigo." + Paragraph
+            + "Na janela de formação, cada membro recebe uma função. O tópico Funções explica o que elas fazem." + Paragraph
             + "Cada membro tem 5 espaços para habilidades. Ele usa primeiro a primeira que estiver pronta. Isso vale apenas para membros com Habilidade automática." + Paragraph
             + "Na masmorra, o grupo segue o líder nesta formação. Em combate, ele toma posição e ataca o que estiver ao alcance. Depois, cada membro volta ao seu lugar." + Paragraph
             + "Na vila, \"Testar formação\" mostra a formação por 20 segundos.");
+
+    private static readonly UniqueCandidateTranslations RolesTitle = new(
+        "Roles", "역할", "Rôles", "Rollen", "Роли",
+        "职责", "職責", "役割", "Roles", "Funções");
+
+    private static readonly UniqueCandidateTranslations RolesText = new(
+        "Roles set a member's place in the formation and how it acts in combat, with or without the group AI, as long as Auto Skill is on and Hold Position is off. The Tank draws foes away from the others with its taunts. Damage moves toward the foes when none is in reach and returns to its place afterwards. Support heals members in danger first." + Paragraph
+            + "The role is chosen with the button beside each member in the formation window." + Paragraph
+            + "In a dungeon each role gives a bonus while the formation is on for that member and at least two members are there. Tank: 5% less damage taken, 5% guard chance, 5% dodge chance. Damage: 5% critical chance, 3% hit chance, 3% damage, cooldown reduction +3. Support: cooldown reduction +10, 10% lower energy costs, 5% more healing done. Neutral gives no bonus." + Paragraph
+            + "While the bonus applies, the member's effect bar shows the symbol of its role. The tooltip lists the bonus.",
+        "역할은 대형에서 대원의 자리와 전투에서의 행동을 정합니다. 자동 스킬이 켜져 있고 명령 대기가 꺼져 있으면 그룹 AI가 없어도 적용됩니다. 탱커는 도발로 다른 대원에게서 적을 끌어옵니다. 딜러는 사거리 안에 적이 없으면 적에게 다가가고, 그 뒤 자기 자리로 돌아갑니다. 서포터는 위험에 처한 대원부터 치유합니다." + Paragraph
+            + "역할은 대형 창에서 각 대원 옆의 버튼으로 고릅니다." + Paragraph
+            + "던전에서는 그 대원의 대형이 켜져 있고 대원이 두 명 이상 있는 동안 각 역할이 보너스를 줍니다. 탱커: 받는 피해량 5% 감소, 가드율 +5%, 회피율 +5%. 딜러: 치명타 확률 +5%, 명중률 +3%, 주는 피해량 +3%, 스킬 재사용 대기 시간 감소 +3. 서포터: 스킬 재사용 대기 시간 감소 +10, 스킬 기력 소모량 10% 감소, 주는 치유량 5% 증가. 중립은 보너스가 없습니다." + Paragraph
+            + "보너스가 적용되는 동안 대원의 효과 표시줄에 역할 아이콘이 나타납니다. 툴팁에 보너스가 표시됩니다.",
+        "Les rôles fixent la place d'un membre dans la formation et sa façon d'agir au combat, avec ou sans l'IA de groupe, tant que Compétence auto est active et Rester sur place inactif. Le Tank attire les ennemis loin des autres avec ses provocations. Dégâts avance vers les ennemis quand aucun n'est à portée, puis revient à sa place. Soutien soigne d'abord les membres en danger." + Paragraph
+            + "Le rôle se choisit dans la fenêtre de formation avec le bouton à côté de chaque membre." + Paragraph
+            + "Dans un donjon, chaque rôle donne un bonus tant que la formation est active pour ce membre et qu'au moins deux membres sont présents. Tank : 5 % de dégâts subis en moins, probabilité de garde +5 %, probabilité d'esquive +5 %. Dégâts : chance de critique +5 %, probabilité de toucher +3 %, dégâts infligés +3 %, réduction du temps de recharge +3. Soutien : réduction du temps de recharge +10, coût en énergie des compétences 10 % plus bas, 5 % de soins prodigués en plus. Neutre ne donne aucun bonus." + Paragraph
+            + "Tant que le bonus s'applique, la barre d'effets du membre montre le symbole de son rôle. L'infobulle indique le bonus.",
+        "Die Rollen bestimmen den Platz einer Figur in der Formation und wie sie im Kampf handelt, mit und ohne Gruppen KI, solange Autoskill an und Position halten aus ist. Der Tank zieht mit seinen Provokationen die Gegner von den anderen weg. Schaden geht auf die Gegner zu, wenn keiner in Reichweite ist, und kehrt danach an seinen Platz zurück. Support heilt zuerst Figuren in Gefahr." + Paragraph
+            + "Die Rolle wählst du im Formationsfenster mit dem Knopf neben der Figur." + Paragraph
+            + "Im Dungeon gibt jede Rolle einen Bonus, solange die Formation für die Figur an ist und mindestens zwei Figuren dabei sind. Tank: 5 % weniger erlittener Schaden, 5 % Blockchance, 5 % Ausweichchance. Schaden: 5 % kritische Trefferchance, 3 % Trefferchance, 3 % Schaden, Abklingzeitreduktion +3. Support: Abklingzeitreduktion +10, 10 % weniger Energiekosten, 5 % mehr ausgeteilte Heilung. Neutral gibt keinen Bonus." + Paragraph
+            + "Solange der Bonus gilt, zeigt die Effektleiste der Figur das Symbol ihrer Rolle. Der Tooltip nennt den Bonus.",
+        "Роли задают место члена отряда в строю и то, как он действует в бою, с ИИ отряда и без него, пока включён Автонавык и выключено Удерживать позицию. Танк провокациями отвлекает врагов от остальных. Урон идёт к врагам, если никого нет в досягаемости, и потом возвращается на своё место. Поддержка сначала лечит тех, кто в опасности." + Paragraph
+            + "Роль выбирается в окне строя кнопкой рядом с членом отряда." + Paragraph
+            + "В подземелье каждая роль даёт бонус, пока строй включён для этого члена отряда и в отряде не меньше двух человек. Танк: полученный урон на 5% меньше, шанс блока +5%, шанс уклонения +5%. Урон: шанс критического удара +5%, шанс попадания +3%, нанесённый урон +3%, снижение времени восстановления +3. Поддержка: снижение времени восстановления +10, затраты энергии на навыки на 10% меньше, исходящее лечение на 5% больше. Нейтрально: бонуса нет." + Paragraph
+            + "Пока бонус действует, на панели эффектов члена отряда виден значок его роли. Подсказка показывает бонус.",
+        "职责决定成员在队形中的位置以及在战斗中的行动，无论是否开启队伍 AI，只要开启自动技能并关闭原地停留即可。坦克用挑衅把敌人从其他成员身边引开。输出在射程内没有敌人时会走向敌人，之后回到自己的位置。辅助优先治疗处于危险中的成员。" + Paragraph
+            + "在队形窗口中，用每名成员旁边的按钮选择职责。" + Paragraph
+            + "在地下城中，只要该成员开启了队形且至少有两名成员在场，每种职责都会提供加成。坦克：受到伤害降低 5%，格挡几率 +5%，闪避几率 +5%。输出：暴击几率 +5%，命中几率 +3%，造成伤害 +3%，冷却时间降低 +3。辅助：冷却时间降低 +10，技能能量消耗降低 10%，造成的治疗提高 5%。中立没有加成。" + Paragraph
+            + "加成生效期间，成员的效果栏会显示其职责图标。提示框会列出加成。",
+        "職責決定成員在隊形中的位置以及在戰鬥中的行動，無論是否開啟隊伍 AI，只要開啟自動技能並關閉保持位置即可。坦克用挑釁把敵人從其他成員身邊引開。輸出在射程內沒有敵人時會走向敵人，之後回到自己的位置。輔助優先治療處於危險中的成員。" + Paragraph
+            + "在隊形視窗中，用每名成員旁邊的按鈕選擇職責。" + Paragraph
+            + "在地下城中，只要該成員開啟了隊形且至少有兩名成員在場，每種職責都會提供加成。坦克：承受的傷害量降低 5%，格擋機率 +5%，閃避機率 +5%。輸出：暴擊機率 +5%，命中機率 +3%，造成的傷害量 +3%，冷卻時間減少 +3。輔助：冷卻時間減少 +10，技能能量消耗降低 10%，造成的治療提高 5%。中立沒有加成。" + Paragraph
+            + "加成生效期間，成員的效果欄會顯示其職責圖示。提示框會列出加成。",
+        "役割は隊形での仲間の位置と戦闘での行動を決めます。オートスキルがオンでその場で待機がオフなら、グループAIがなくても働きます。タンクは挑発で敵をほかの仲間から引き離します。アタッカーは射程内に敵がいないと敵に近づき、その後自分の位置に戻ります。サポートは危険な仲間から先に回復します。" + Paragraph
+            + "役割は隊形ウィンドウで各仲間の横のボタンから選びます。" + Paragraph
+            + "ダンジョンでは、その仲間の隊形がオンで仲間が2人以上いる間、各役割がボーナスを与えます。タンク：被ダメージ5%減少、ガード確率+5%、回避率+5%。アタッカー：クリティカル確率+5%、命中率+3%、与ダメージ+3%、クールタイム短縮+3。サポート：クールタイム短縮+10、スキルのエネルギー消費量10%減少、与える回復量5%増加。ニュートラルはボーナスなしです。" + Paragraph
+            + "ボーナスが有効な間、仲間の効果バーに役割のアイコンが表示されます。ツールチップにボーナスが表示されます。",
+        "Los roles determinan el puesto de un miembro en la formación y cómo actúa en combate, con o sin la IA de grupo, mientras Habilidad automática esté activa y Mantener posición inactiva. El Tanque aleja a los enemigos de los demás con sus provocaciones. Daño avanza hacia los enemigos cuando no hay ninguno a su alcance y después vuelve a su puesto. Apoyo cura primero a los miembros en peligro." + Paragraph
+            + "El rol se elige en la ventana de formación con el botón junto a cada miembro." + Paragraph
+            + "En una mazmorra cada rol da una bonificación mientras la formación esté activa para ese miembro y haya al menos dos miembros. Tanque: 5 % menos de daño recibido, probabilidad de guardia +5 %, probabilidad de esquiva +5 %. Daño: probabilidad de crítico +5 %, probabilidad de golpe +3 %, daño infligido +3 %, reducción de enfriamiento +3. Apoyo: reducción de enfriamiento +10, coste de energía de habilidades un 10 % menor, curación realizada un 5 % mayor. Neutral no da bonificación." + Paragraph
+            + "Mientras la bonificación se aplica, la barra de efectos del miembro muestra el símbolo de su rol. La descripción emergente indica la bonificación.",
+        "As funções definem o lugar de um membro na formação e como ele age em combate, com ou sem a IA de grupo, enquanto Habilidade automática estiver ativa e Manter posição desativada. O Tanque afasta os inimigos dos outros com suas provocações. Dano avança até os inimigos quando nenhum está ao alcance e depois volta ao seu lugar. Suporte cura primeiro os membros em perigo." + Paragraph
+            + "A função é escolhida na janela de formação com o botão ao lado de cada membro." + Paragraph
+            + "Na masmorra, cada função dá um bônus enquanto a formação estiver ativa para esse membro e houver pelo menos dois membros. Tanque: 5% menos dano recebido, chance de guarda +5%, chance de esquiva +5%. Dano: chance crítica +5%, chance de acerto +3%, dano causado +3%, redução de recarga +3. Suporte: redução de recarga +10, custo de energia de habilidade 10% menor, cura realizada 5% maior. Neutro não dá bônus." + Paragraph
+            + "Enquanto o bônus vale, a barra de efeitos do membro mostra o símbolo da sua função. O texto de ajuda mostra o bônus.");
 
     private static readonly UniqueCandidateTranslations AfterFallTitle = new(
         "After a fall", "쓰러진 뒤", "Après une chute", "Nach dem Fallen", "После падения",
@@ -543,5 +589,6 @@ internal static class GuideTopicText
         (First + 6, "DeadlyStatus", AbilitiesTitle, AbilitiesText),
         (First + 7, "DeadUnitTreatment", GearTitle, GearText),
         (First + 8, "UnitBehaviorOptions", FormationTitle, FormationText),
+        (First + 10, "UnitBehaviorOptions", RolesTitle, RolesText),
     };
 }

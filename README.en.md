@@ -4,11 +4,11 @@
 
 Shared core for Dungeon Settlers character mods. Core brings the story characters **Lowell, Liana and Kragas** into recruitment and gives character packs a small, stable API.
 
-**Version 0.5.4 for BepInEx. Core API 1.13.0.**
+**Version 0.5.5 for BepInEx. Core API 1.15.0.**
 
 ## Downloads
 
-The mod package `DelversCore-0.5.4-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
+The mod package `DelversCore-0.5.5-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
 
 The automatically generated source-code archives are not installation packages.
 
@@ -30,7 +30,7 @@ The automatically generated source-code archives are not installation packages.
 - **Equipment stays on the body:** fallen party members keep their equipped gear. Core asks before a dressed fallen member is buried.
 - **Shield band:** a honeycomb band over the bars shows a character's shield relative to their health, up to 200%.
 - **Group AI (experimental):** optional target choice, spacing, dodging and bandages for characters left on auto attack; up to Hard, off by default.
-- **Tactical formation (experimental):** each character gets a place in a lineup that follows a leader through the dungeon, plus five places for skills the character casts first. Can be turned off in the Delvers menu.
+- **Tactical formation:** each character gets a place in a lineup that follows a leader through the dungeon, plus five places for skills the character casts first. Can be turned off in the Delvers menu. Each role gives a small bonus in dungeons.
 - **Guide:** at the bottom of the game's guide, a Delvers section explains the rules and switches of Delvers, with its own pictures.
 - **Own data in the save:** Core stores Apocalypse and revival data in its own "DelversCore" field in the save, which the game skips without Core, and also in one file per campaign under `DungeonSettlersDelvers\Core\campaigns`.
 - **Logs without account names:** Core replaces your user folder with `<user>` in its log lines.
@@ -51,6 +51,8 @@ The automatically generated source-code archives are not installation packages.
 Back up your saves before first use. Core runs on its own; character packs need Core.
 
 ## Tested
+
+For 0.5.5, 1847 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.41 together with Frieren 0.5.3 and Extended Hotbar 1.0.4.
 
 For 0.5.4, 1827 Core checks and 133 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.41 together with Frieren 0.5.2 and Extended Hotbar 1.0.4.
 

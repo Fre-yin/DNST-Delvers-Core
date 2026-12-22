@@ -37,6 +37,8 @@ internal static class DelversCoreMenuPage
         yield return DelversMenuRows.Section(MenuText.Pick(QolText.Section));
         yield return DelversMenuRows.Toggle(() => MenuText.Pick(QolText.ShieldBand), () => CoreSettings.ShieldBandShown, CoreSettings.SetShieldBandShown);
         yield return DelversMenuRows.Toggle(() => MenuText.Pick(QolText.Tactical), () => CoreSettings.TacticalEnabled, CoreSettings.SetTacticalEnabled);
+        yield return DelversMenuRows.Button(MenuText.Pick(QolText.Key), TacticalFormationKeyChoice.Caption, TacticalFormationKeyChoice.Begin,
+            () => CoreSettings.TacticalEnabled);
         yield return DelversMenuRows.Toggle(() => MenuText.Pick(QolText.SummonFollow), () => CoreSettings.SummonsFollowTarget, CoreSettings.SetSummonsFollowTarget);
         yield return DelversMenuRows.Section(MenuText.Pick(FirstHintText.MenuSection));
         yield return DelversMenuRows.Toggle(() => MenuText.Pick(FirstHintText.MenuToggle),

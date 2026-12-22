@@ -79,6 +79,8 @@ internal static class ReviveEffectsSheetPatch
         catch (Exception ex) { DelversHost.Error("CORE_BANDIT_DIFFICULTY_REGISTER_FAILED (bandits keep the game's rows): " + ex); }
         try { TacticalFormationTempo.Register(__instance); }
         catch (Exception ex) { DelversHost.Error("CORE_TACTICAL_TEMPO_REGISTER_FAILED: " + ex); }
+        try { TacticalRoleBonus.Register(__instance); }
+        catch (Exception ex) { DelversHost.Error("CORE_TACTICAL_ROLE_BONUS_REGISTER_FAILED: " + ex); }
     }
 }
 
@@ -92,10 +94,12 @@ internal static class ReviveEffectsIcon
             : key == EnemyAbilityRules.SilenceKey ? EnemyAbilities.SilenceIconKey
             : key == EnemyAbilityRules.SleepKey ? EnemyAbilities.SleepIconKey
             : key == LifebloomRules.EffectKey ? "AFFECTER_HealthBoost"
+            : TacticalRoleBonusRules.RoleOf(key) != TacticalRole.Neutral ? TacticalRoleBonusRules.IconFallback
             : BossItemRules.EffectIcon(key);
 
     internal static Sprite OwnSprite(string key, Func<string, Sprite> gameIcon)
         => key == LifebloomRules.EffectKey ? CoreAssets.LifebloomEffect
+            : TacticalRoleBonusRules.RoleOf(key) is var role && role != TacticalRole.Neutral ? CoreAssets.RoleEffectIcon(role)
             : BossItemRules.IsEffect(key) || BossItemRules.RedIcon(key) ? BossItemLook.EffectIcon(key, gameIcon) : null;
 }
 

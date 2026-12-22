@@ -70,7 +70,7 @@ internal static class TacticalFormationText
         "Absent", "부재 중", "Ailleurs", "Abwesend", "Отсутствует", "不在场", "不在場", "不在", "Ausente", "Fora");
 
     internal static readonly UniqueCandidateTranslations Fallen = new(
-        "Fallen", "쓰러짐", "À terre", "Gefallen", "Пал", "倒地", "倒下", "倒れている", "Caído", "Caída");
+        "Fallen", "쓰러짐", "À terre", "Kurz vor dem Tod", "На грани смерти", "倒地", "倒下", "倒れている", "Caído", "Caída");
 
     internal static readonly UniqueCandidateTranslations InVillage = new(
         "In the village", "마을에 있음", "Au village", "Im Dorf", "В деревне", "在村庄", "在村莊", "村にいる", "En la aldea", "Na aldeia");
@@ -91,7 +91,7 @@ internal static class TacticalFormationText
 
     internal static readonly UniqueCandidateTranslations SummonedBy = new(
         "summoned by {0}", "{0}의 소환수", "invoqué par {0}", "beschworen von {0}", "призван: {0}", "{0}的召唤物", "{0}的召喚物", "{0}の召喚",
-        "invocado por {0}", "convocado por {0}");
+        "invocado por {0}", "invocado por {0}");
 
     internal static readonly UniqueCandidateTranslations RoleTank = new(
         "Tank", "탱커", "Tank", "Tank", "Танк", "坦克", "坦克", "タンク", "Tanque", "Tanque");
@@ -112,6 +112,25 @@ internal static class TacticalFormationText
         TacticalRole.Support => RoleSupport,
         _ => RoleNeutral
     };
+
+    // The role effects' tooltip (TacticalRoleBonusRules): the game lists the effect's values itself; healing done is no value of
+    // the game, so the support's text names it.
+    internal static readonly UniqueCandidateTranslations RoleBonus = new(
+        "Role bonus in the formation.", "대형에서의 역할 보너스입니다.", "Bonus de rôle dans la formation.", "Rollenbonus in der Formation.",
+        "Бонус роли в строю.", "队形中的职责加成。", "隊形中的職責加成。", "隊形での役割ボーナス。", "Bonificación de rol en la formación.",
+        "Bônus de função na formação.");
+
+    internal static readonly UniqueCandidateTranslations RoleBonusSupport = new(
+        "Role bonus in the formation.\nHealing done +5%.",
+        "대형에서의 역할 보너스입니다.\n주는 치유량 +5%.",
+        "Bonus de rôle dans la formation.\nSoins prodigués +5 %.",
+        "Rollenbonus in der Formation.\nAusgeteilte Heilung +5 %.",
+        "Бонус роли в строю.\nИсходящее лечение +5%.",
+        "队形中的职责加成。\n造成的治疗+5%。",
+        "隊形中的職責加成。\n造成的治療+5%。",
+        "隊形での役割ボーナス。\n与える回復量+5%。",
+        "Bonificación de rol en la formación.\nCuración realizada +5 %.",
+        "Bônus de função na formação.\nCura realizada +5%.");
 
     internal static IEnumerable<(string Key, UniqueCandidateTranslations Text)> All => new[]
     {
@@ -134,6 +153,8 @@ internal static class TacticalFormationText
         (nameof(TacticalFormationText) + "." + nameof(RoleTank), RoleTank),
         (nameof(TacticalFormationText) + "." + nameof(RoleDamage), RoleDamage),
         (nameof(TacticalFormationText) + "." + nameof(RoleSupport), RoleSupport),
-        (nameof(TacticalFormationText) + "." + nameof(RoleNeutral), RoleNeutral)
+        (nameof(TacticalFormationText) + "." + nameof(RoleNeutral), RoleNeutral),
+        (nameof(TacticalFormationText) + "." + nameof(RoleBonus), RoleBonus),
+        (nameof(TacticalFormationText) + "." + nameof(RoleBonusSupport), RoleBonusSupport)
     };
 }

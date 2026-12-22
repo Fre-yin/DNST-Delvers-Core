@@ -134,6 +134,8 @@ internal static class CoreSettings
         DelversHost.Info($"CORE_SETTING tactical={on.ToString().ToLowerInvariant()}");
     }
 
+    internal static void SetTacticalKey(int key) => Write(TacticalFormationKeyRules.SettingKey, () => File().Set(TacticalFormationKeyRules.SettingKey, (double)key));
+
     internal static bool SummonsFollowTarget => Get(QolText.SummonFollowKey, true);
 
     internal static void SetSummonsFollowTarget(bool on)
@@ -205,9 +207,11 @@ internal static class CoreSettings
         }
     }
 
-    private static void Set(string key, bool value)
+    private static void Set(string key, bool value) => Write(key, () => File().Set(key, value));
+
+    private static void Write(string key, Action write)
     {
-        try { File().Set(key, value); }
+        try { write(); }
         catch (Exception ex)
         {
             DelversHost.Error("CORE_SETTINGS_WRITE_FAILED key=" + key + ": " + ex);

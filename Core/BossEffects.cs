@@ -302,22 +302,27 @@ internal static class BossEffects
         return DelversSummons.OwnerUnitOf(user)?.Cast<IEntity>();
     }
 
-    internal static void RaiseStaffHeals(HealExecutionData data, Il2CppSystem.Collections.Generic.List<IApplyData> changes)
+    // The healer's heal, or its summon's: each health change raised by the staff (and marked for the wound, TakeStaffHeal) and by
+    // the support's role in the formation (TacticalRoleBonus).
+    internal static void RaiseHeals(HealExecutionData data, Il2CppSystem.Collections.Generic.List<IApplyData> changes)
     {
+        if (changes == null) return;
         var fromSummon = data?.User?.TryCast<BuildingEntity>() != null;
         var user = HealerOf(data?.User);
-        var source = BossEffectRules.StaffHealSource(fromSummon, Wears(user, BossItemRules.StaffKey));
-        if (changes == null || source == null) return;
+        var staff = Wears(user, BossItemRules.StaffKey);
+        var role = TacticalRoleBonus.HealBonusOf(user);
+        if (!staff && !(role > 0.0)) return;
+        var source = BossEffectRules.StaffHealSource(fromSummon, true);
         if (staffMarks.Count > MarkCap) staffMarks.Clear();
         for (var i = 0; i < changes.Count; i++)
         {
             var change = changes[i]?.TryCast<StatusApplyData>();
             if (change == null || !(change.Amount > 0f) || (change.StatType != StatType.HealthBody && change.StatType != StatType.HealthHead)) continue;
             var before = change.Amount;
-            var raised = BossEffectRules.HealWithBonus(before, true);
+            var raised = BossEffectRules.HealWithBonus(before, staff, role);
             change._Amount_k__BackingField = raised;
-            staffMarks.Add(change.Pointer);
-            Line("overgrowth-heal", user, FormattableString.Invariant($"source={source} heal={before:0.#}->{raised:0.#}"));
+            if (staff) staffMarks.Add(change.Pointer);
+            Line(staff ? "overgrowth-heal" : "role-heal", user, FormattableString.Invariant($"source={source} heal={before:0.#}->{raised:0.#} role={role:0.##}"));
         }
     }
 
@@ -330,7 +335,7 @@ internal static class BossEffectHealMarkPatch
 {
     private static void Postfix(HealExecutionData data, ref Il2CppSystem.Collections.Generic.List<IApplyData> applyDatas)
     {
-        try { BossEffects.RaiseStaffHeals(data, applyDatas); }
+        try { BossEffects.RaiseHeals(data, applyDatas); }
         catch (Exception ex) { ApocalypseHooks.Report("boss-effect-heal-mark", ex); }
     }
 }

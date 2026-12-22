@@ -7,8 +7,9 @@ internal static class BossEffectRules
     internal const double StaffHealBonus = 0.20;
     internal const double StaffBleedEase = 0.40;
 
-    internal static float HealWithBonus(float value, bool staff)
-        => staff && value > 0f ? (float)(value * (1.0 + StaffHealBonus)) : value;
+    // The healer's bonuses on healing done add up: the staff's and a role's (TacticalRoleBonusRules.SupportHealBonus).
+    internal static float HealWithBonus(float value, bool staff, double more = 0.0)
+        => value > 0f ? (float)(value * (1.0 + (staff ? StaffHealBonus : 0.0) + more)) : value;
 
     internal static string StaffHealSource(bool fromSummon, bool healerWearsNow)
         => !healerWearsNow ? null : fromSummon ? "summon" : "self";

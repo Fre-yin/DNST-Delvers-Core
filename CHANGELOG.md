@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.5: 22.12.2026
+
+- Formation: Jede Rolle gibt im Dungeon einen kleinen Bonus, solange die Formation für die Figur an ist. Tank: 5 % weniger erlittener Schaden, 5 % Blockchance, 5 % Ausweichchance. Schaden: 5 % kritische Trefferchance, 3 % Trefferchance, 3 % Schaden, Abklingzeitreduktion +3. Support: Abklingzeitreduktion +10, 10 % weniger Energiekosten, 5 % mehr Heilung. Ein Symbol in der Effektleiste zeigt den Bonus.
+- Formation: Die Taste J lässt sich im Delvers Menü unter Komfort ändern.
+- Formation: nicht mehr experimentell.
+- Spielhilfe: Die Rollen haben ein eigenes Thema mit Bild.
+- Tank: Ist sein Feld auf dem Weg zum Gegner besetzt, geht er auf das nächste freie Feld, von dem aus seine Provokation reicht.
+- Übersetzungen: Einige Begriffe nutzen jetzt die Wörter des Spiels, etwa „Kurz vor dem Tod“ statt „Gefallen“.
+- Frieren 0.5.3 läuft ab Core 0.5.4. Core API 1.15.0.
+- Geprüft: 1847 Prüfungen für Core und 134 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.41, zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.4.
+
 ## 0.5.4: 19.12.2026
 
 - Läuft mit Dungeon Settlers 0.4.41 (Update 4, Steam Build 27498443). Ältere Fassungen des Spiels lädt Core nicht. Wer noch auf 0.4.29 spielt, bleibt bei 0.5.3.

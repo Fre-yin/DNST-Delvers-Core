@@ -17,7 +17,7 @@ internal static class TacticalFormationButton
     private static readonly Dictionary<IntPtr, GameObject> buttons = new();
     private static readonly Dictionary<IntPtr, Image> icons = new();
     private static readonly Dictionary<IntPtr, TooltipFeedback> tooltips = new();
-    private static readonly Dictionary<IntPtr, GameObject> keyBoxes = new();
+    private static readonly Dictionary<IntPtr, (GameObject Box, TMP_Text Label)> keyBoxes = new();
     private static readonly Dictionary<IntPtr, EntitySummaryOptionUI> rows = new();
     private static bool? titleState;
     private static readonly List<UnitEntity> selection = new();
@@ -105,21 +105,22 @@ internal static class TacticalFormationButton
         if (row == null) return null;
         if (buttons.TryGetValue(row.Pointer, out var known) && known != null) return known;
         if (!create) return null;
-        var made = Make(row, out var icon, out var keyBox);
+        var made = Make(row, out var icon, out var keyBox, out var keyText);
         if (made == null) return null;
         buttons[row.Pointer] = made;
         rows[row.Pointer] = row;
         if (icon != null) icons[row.Pointer] = icon;
-        if (keyBox != null) keyBoxes[row.Pointer] = keyBox;
+        if (keyBox != null) keyBoxes[row.Pointer] = (keyBox, keyText);
         var tooltip = made.GetComponentInChildren<TooltipFeedback>(true);
         if (tooltip != null) tooltips[row.Pointer] = tooltip;
         return made;
     }
 
-    private static GameObject Make(EntitySummaryOptionUI row, out Image icon, out GameObject keyBoxShown)
+    private static GameObject Make(EntitySummaryOptionUI row, out Image icon, out GameObject keyBoxShown, out TMP_Text keyText)
     {
         icon = null;
         keyBoxShown = null;
+        keyText = null;
         var source = row._btns != null && row._btns.Length > 0 ? row._btns[0] : null;
         if (source == null)
         {
@@ -155,23 +156,27 @@ internal static class TacticalFormationButton
         var keyLabel = labelPath == null ? null : (labelPath.Length == 0 ? copy.transform : copy.transform.Find(labelPath))?.GetComponent<TMP_Text>();
         foreach (var label in copy.GetComponentsInChildren<TMP_Text>(true))
             if (label != keyLabel) label.gameObject.SetActive(false);
-        if (keyLabel != null) keyLabel.text = TacticalFormationKeyRules.Label;
         if (keyBox != null && keyLabel == null) keyBox.gameObject.SetActive(false);
-        else if (keyBox != null) keyBoxShown = keyBox.gameObject;
-        ShowKey(keyBoxShown);
-        DelversHost.Info($"CORE_TACTICAL_BUTTON_MADE icon={(shown != null && CoreAssets.FormationButtonOn != null ? "own" : "missing")} tooltip={(tooltip != null ? 1 : 0)} key={(keyBoxShown != null ? TacticalFormationKeyRules.Label : keyBox != null ? "hidden" : "-")}");
+        else if (keyBox != null)
+        {
+            keyBoxShown = keyBox.gameObject;
+            keyText = keyLabel;
+        }
+        ShowKey(keyBoxShown, keyText);
+        DelversHost.Info($"CORE_TACTICAL_BUTTON_MADE icon={(shown != null && CoreAssets.FormationButtonOn != null ? "own" : "missing")} tooltip={(tooltip != null ? 1 : 0)} key={(keyBoxShown != null ? TacticalFormationKeyRules.Label(TacticalFormationKey.Current) : keyBox != null ? "hidden" : "-")}");
         return copy;
     }
 
-    // The key box shows J while no binding of the game takes it.
-    private static void ShowKey(GameObject keyBox)
+    // The key box shows the formation's key while no binding of the game takes it.
+    private static void ShowKey(GameObject keyBox, TMP_Text label)
     {
+        if (label != null) label.text = TacticalFormationKeyRules.Label(TacticalFormationKey.Current);
         if (keyBox != null && keyBox.activeSelf != TacticalFormationKey.KeyFree) keyBox.SetActive(TacticalFormationKey.KeyFree);
     }
 
     internal static void ShowKeyAll()
     {
-        foreach (var keyBox in keyBoxes.Values) ShowKey(keyBox);
+        foreach (var (box, label) in keyBoxes.Values) ShowKey(box, label);
     }
 
     private static EntitySummaryOptionUI ShownRow()
@@ -184,6 +189,7 @@ internal static class TacticalFormationButton
 
     internal static bool Shown => ShownRow() != null;
 
+    // The key: as a left click on the shown button. The members switched, 0 when none.
     internal static int SwitchByKey()
     {
         var row = ShownRow();

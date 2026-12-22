@@ -149,6 +149,8 @@ internal static class GroupAiFormation
         lastPlaces.Clear();
         Active = false;
         TacticalFormationTempo.BeginLook();
+        try { TacticalRoleBonus.Look(); }
+        catch (Exception ex) { TacticalRoleBonus.Report(ex); }
         if (!CoreSettings.TacticalEnabled || !TacticalFormation.InDungeon)
         {
             GroupAiSummonWalk.Forget();

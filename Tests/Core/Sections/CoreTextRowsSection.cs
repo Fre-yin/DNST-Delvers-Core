@@ -18,15 +18,17 @@ internal static class CoreTextRowsSection
         ComfortOptions();
     }
 
+    // The comfort options of the Delvers menu: player settings with their own keys, every text in ten languages.
     static void ComfortOptions()
     {
         var texts = QolText.All.ToList();
-        Check(texts.Count == 4 && texts.Select(t => t.Key).Distinct().Count() == 4
+        Check(texts.Count == 7 && texts.Select(t => t.Key).Distinct().Count() == 7
                 && texts.All(t => t.Text.AllLanguages.Count == 10 && t.Text.AllLanguages.All(s => !string.IsNullOrWhiteSpace(s)))
-                && CoreTextRows.Sources.Count(source => source.Key.StartsWith("qol.", StringComparison.Ordinal)) == 4
+                && CoreTextRows.Sources.Count(source => source.Key.StartsWith("qol.", StringComparison.Ordinal)) == 7
+                && QolText.KeyTaken.AllLanguages.All(s => s.StartsWith("{0}", StringComparison.Ordinal))
                 && QolText.ShieldBandKey == "qol.shield-band" && QolText.TacticalKey == "qol.tactical" && QolText.SummonFollowKey == "qol.summons-follow-target"
-                && new[] { QolText.ShieldBandKey, QolText.TacticalKey, QolText.SummonFollowKey }.Distinct().Count() == 3,
-            "comfort options: shield band, tactical formation and summons following the mage's target as player settings with their own keys, four texts in ten languages");
+                && new[] { QolText.ShieldBandKey, QolText.TacticalKey, QolText.SummonFollowKey, TacticalFormationKeyRules.SettingKey }.Distinct().Count() == 4,
+            "comfort options: shield band, tactical formation and summons following the mage's target as player settings with their own keys, their texts in ten languages");
     }
 
     static void GuideTopics()
@@ -35,20 +37,21 @@ internal static class CoreTextRowsSection
         var keys = CoreTextRows.Registered.Select(row => row.Key).ToList();
         var lastHint = keys.IndexOf(FirstHintText.All.Last().Name);
         var guide = GuideTopicText.All.ToList();
-        Check(topics.Length == 10 && topics.Select(t => t.Id).Distinct().Count() == 10 && topics.All(t => t.Id >= 9000)
+        Check(topics.Length == 11 && topics.Select(t => t.Id).Distinct().Count() == 11 && topics.All(t => t.Id >= 9000)
                 && topics[0].Id == GuideTopicText.First && GuideTopicText.NameKey(9003) == "TEXTKEY_GAMEGUIDE_9003_NAME"
                 && GuideTopicText.DescKey(9003) == "TEXTKEY_GAMEGUIDE_9003_DESC"
-                && guide.Count == 20 && guide.Select((row, i) => keys.IndexOf(row.Name) == lastHint + 1 + i).All(ok => ok)
+                && guide.Count == 22 && guide.Select((row, i) => keys.IndexOf(row.Name) == lastHint + 1 + i).All(ok => ok)
                 && GuideTopicText.ImageKey("9008") == "UnitBehaviorOptions" && topics[4].Id == 9009 && topics[3].Id == 9003
-                && GuideTopicText.ImageKey("9009") == "DeadUnitTreatment",
-            "guide topics: ten Delvers topics past the game's own, After a fall right after Revival, the formation last, their name and text rows registered right after the hints");
+                && GuideTopicText.ImageKey("9009") == "DeadUnitTreatment" && topics[9].Id == 9008 && topics[10].Id == 9010
+                && GuideTopicText.ImageKey("9010") == "UnitBehaviorOptions",
+            "guide topics: eleven Delvers topics past the game's own, After a fall right after Revival, the formation and then its roles last, their name and text rows registered right after the hints");
         var texts = topics.SelectMany(t => new[] { t.Title, t.Text }).ToList();
         Check(texts.All(t => new[] { t.English, t.Korean, t.French, t.German, t.Russian, t.ChineseSimplified, t.ChineseTraditional,
                     t.Japanese, t.Spanish, t.PortugueseBrazil }.All(s => !string.IsNullOrWhiteSpace(s) && !s.Contains("##")))
                 && GuideTopicText.ImageKey("9004") == "PauseInCombat" && GuideTopicText.ImageKey("9000") == "Health"
                 && GuideTopicText.ImageKey("Health") == null && GuideTopicText.ImageKey("8999") == null
                 && GuideTopicText.IdOf("9004") == 9004 && GuideTopicText.IdOf("PauseInCombat") == null && GuideTopicText.IdOf(null) == null
-                && GuideTopicText.IsTopic(9008) && GuideTopicText.IsTopic(9009) && !GuideTopicText.IsTopic(52) && !GuideTopicText.IsTopic(9010),
+                && GuideTopicText.IsTopic(9008) && GuideTopicText.IsTopic(9010) && !GuideTopicText.IsTopic(52) && !GuideTopicText.IsTopic(9011),
             "guide topics: every title and text in all ten languages, no page marks, a game guide picture per topic and none for other keys, the guide's selection and its memory know Core's topics only");
         Check(GuideTopicText.ImageFile(9000) == "Guide_9000.png" && GuideTopicText.ImageFile(9008) == "Guide_9008.png"
                 && GuideTopicText.ImageWidth == 796 && GuideTopicText.ImageHeight == 284,

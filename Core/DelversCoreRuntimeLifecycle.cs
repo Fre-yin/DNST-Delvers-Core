@@ -157,6 +157,7 @@ public static partial class DelversCoreRuntime
             BossEffects.ResetLifecycle();
             FalconEyes.ResetLifecycle();
             TacticalFormationTempo.ResetLifecycle();
+            TacticalRoleBonus.ResetLifecycle();
             TargetSortGuard.ResetLifecycle();
             SummonLimit.ResetLifecycle();
             ApocalypseSlowDisplay.ResetLifecycle();
