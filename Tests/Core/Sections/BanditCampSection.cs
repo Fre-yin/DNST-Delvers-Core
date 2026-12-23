@@ -167,9 +167,9 @@ internal static class BanditCampSection
             && BanditCampRules.FailedLine(rEmpty, 1) == "CORE_BANDITS_GRAPH_FAILED reason=empty seed=1 rooms=4 corridors=0 links=0 entry=E portal=P mainpath=-1"
             && BanditCampRules.HeaderLine(rEmpty, 0, 4, 4, 1, 0).Contains("mainpath=-1 candidates=0 picked=none rank=0 corridor=-"),
         "camp: a graph without corridor links or without a way to the portal is no result (FAILED, nothing picked)");
-    Check(!BanditCampRules.ScanResultFinal(true, false, 0, 0) && !BanditCampRules.ScanResultFinal(false, true, 3, 0)
-        && BanditCampRules.ScanResultFinal(true, true, 1, 0) && BanditCampRules.ScanResultFinal(true, false, 2, 9)
-        && BanditCampRules.ScanResultFinal(true, false, 0, 7),
+    Check(!BanditCampRules.ScanResultFinal(true, false, 0, false) && !BanditCampRules.ScanResultFinal(false, true, 3, false)
+        && BanditCampRules.ScanResultFinal(true, true, 1, false) && BanditCampRules.ScanResultFinal(true, false, 2, true)
+        && BanditCampRules.ScanResultFinal(true, false, 0, true),
     "camp: the seed scan waits past the game's empty placeholder result for the final one");
     }
 

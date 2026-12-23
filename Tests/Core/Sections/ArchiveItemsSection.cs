@@ -50,6 +50,7 @@ internal static class ArchiveItemsSection
             SecondTimeWithout();
             NamedTwice(host);
             TwoAmounts();
+            OtherFormat(host);
         }
         finally
         {
@@ -84,6 +85,8 @@ internal static class ArchiveItemsSection
             + $"\n  \"Rules\": {{\"{Rule:D}\": {{\"AvailableItems\": {{{rule}}}}}}},"
             + $"\n  \"ClanSaveData\": {{\"CampaignGuid\": \"{Campaign:D}\"}}\n}}";
     }
+
+    static string ArchiveCopy => CoreSaveStore.ArchiveCopyPath(Campaign);
 
     static void Restart()
     {
@@ -341,6 +344,16 @@ internal static class ArchiveItemsSection
         Restart();
         File.WriteAllText(path, good[..good.LastIndexOf('}')] + ", \"campaign\": \"x\", \"campaign\": \"y\" }");
         Check(Load(native) == native, "archive items: a file with a field named twice counts as damaged");
+        File.WriteAllText(ArchiveCopy, good);
+        Check(ItemOf(Load(native), ScrollStack) == Scroll + "*3", "archive copy: it brings the items back when the archive cannot be read");
+        File.Delete(path);
+        Restart();
+        var back = Load(native);
+        Check(ItemOf(back, ScrollStack) == Scroll + "*3" && ItemOf(back, BookItem) == Book + "*1", "archive copy: also when the archive is gone");
+        Write(back);
+        Check(File.Exists(path) && File.ReadAllText(ArchiveCopy) == good, "archive copy: the next save writes the archive anew and leaves the copy");
+        File.Delete(path);
+        Check(CoreSaveStore.ForgetArchive(Campaign) && Directory.GetFiles(Archive).Length == 0, "archive copy: forgetting the campaign removes a copy that stands alone");
         Check(host.AllMessages.Any(m => m.Contains("stage=archive-items")) && host.AllMessages.Any(m => m.Contains("stage=archive-copy-items"))
             && host.AllMessages.Any(m => m.Contains("stage=archive-parse")), "archive items: damaged files are reported");
     }
@@ -352,5 +365,82 @@ internal static class ArchiveItemsSection
         var amounts = CoreSaveItemReturn.Amounts(text, owned);
         Check(amounts[ScrollStack] == 2 && CoreSaveItemReturn.Select(text, owned, amounts, new Dictionary<string, int>()).Count == 0,
             "archive items: two amounts for one item never give more back than the smaller one");
+    }
+
+    static void NetChangesOfExpedition()
+    {
+        string With(string name, string key) => "{\"ExpeditionItemSaveData\": {\"State\": 1, \"" + name + "\": {\"ITEM_WoodArrow\": -22, \"" + key
+            + "\": -1}, \"AmmoConsumed\": {}}," + Save(Usual()).TrimStart()[1..];
+        var folder = GameVersionBackup.Folder;
+        var unknown = CoreSaveBlock.Remove(Write(With("NetChanges", Scroll)));
+        var refused = CoreSaveStore.Refuses(SavePath, With("NetChanges", Scroll));
+        var other = CoreSaveStore.Refuses(SavePath, With("Changes", Scroll));
+        GameVersionBackup.Use(null);
+        var known = CoreSaveBlock.Remove(Write(With("NetChanges", Scroll)));
+        GameVersionBackup.Use(folder);
+        Check(!refused && unknown == known && unknown.Contains("\"NetChanges\": {\"ITEM_WoodArrow\": -22, \"" + NativeScroll + "\": -1}"),
+            "other save format: an own item in an expedition's net changes becomes its stand-in and does not stop the save");
+        Check(other, "other save format: net changes under another name are not written");
+    }
+
+    static void OtherFormat(TestDelversHost host)
+    {
+        SavedThenWithoutCore(Save(Usual()));
+        CoreSaveStore.BeginNewCampaign(Campaign);
+        var save = Write(Save(Usual()));
+        var archive = File.ReadAllText(CoreSaveStore.ArchivePath(Campaign));
+        string Other(string text) => text.Replace("\"Key\": \"ITEM_", "\"ItemKey\": \"ITEM_");
+        GameVersionBackup.Use(Path.Combine(Root, "backups"));
+        try
+        {
+            Restart();
+            var stopped = false;
+            try { CoreSaveStore.Remember(Other(save), SavePath); }
+            catch (SaveFormatException) { stopped = true; }
+            Check(stopped, "other save format: a read that does not find Core's own items is a failed load");
+            Check(File.ReadAllText(CoreSaveStore.ArchivePath(Campaign)) == archive, "other save format: the archive stays as it was");
+            CoreSaveStore.BeginNewCampaign(Campaign);
+            var warnings = host.AllMessages.Count;
+            Check(CoreSaveStore.Refuses(SavePath, Other(Save(Usual()))) && !CoreSaveStore.Refuses(SavePath, Save(Usual())) && !CoreSaveStore.Refuses(SavePath, Load(save))
+                    && !CoreSaveStore.Refuses(Path.Combine(Root, "Other.json"), Other(Save(Usual())))
+                    && host.AllMessages.Skip(warnings).Count(line => line.Contains("CORE_SAVE_REFUSED")) == 1
+                    && File.ReadAllText(CoreSaveStore.ArchivePath(Campaign)) == archive,
+                "other save format: a save whose own items cannot be taken out is not written, the archive stays, and the log says so");
+            Check(CoreSaveStore.Refuses(SavePath, Save(Usual()) + ",") && CoreSaveStore.Refuses(SavePath, "[" + Save(Usual()) + "]"),
+                "other save format: a text that does not end like an object has no place for Core's block and is not written");
+            host.FailInfo = true;
+            var broken = CoreSaveStore.Refuses(SavePath, Save(Usual(), slotA: "\"" + Scroll + "\""));
+            host.FailInfo = false;
+            Check(broken && host.AllMessages[^1].Contains("InvalidOperationException"), "other save format: a save Core cannot look through is not written");
+            var known = Write(Save(Usual()));
+            Check(CoreSaveBlock.Remove(known) == CoreSaveBlock.Remove(save) && !CoreSaveBlock.Remove(known).Contains(CoreSaveItems.Prefix),
+                "other save format: a save in the known form is written as on the checked version, whether Core looked at it before or not");
+            NetChangesOfExpedition();
+            CoreSaveStore.SaveStarted();
+            CoreSaveStore.SaveRefused();
+            Check(CoreSaveStore.SaveEnded(), "other save format: a refused save of the campaign turns saving off");
+            CoreSaveStore.SaveRefused();
+            CoreSaveStore.SaveStarted();
+            Check(!CoreSaveStore.SaveEnded(), "other save format: a refused rewrite of another file does not");
+            Restart();
+            warnings = host.AllMessages.Count;
+            CoreSaveStore.Remember(Other(CoreSaveBlock.Remove(save)), SavePath);
+            CoreSaveStore.BindLoaded(Campaign, SavePath);
+            Write(CoreSaveBlock.Remove(save));
+            Check(host.AllMessages.Skip(warnings).Any(line => line.Contains("CORE_SAVE_ARCHIVE_ITEMS_NOT_FOUND"))
+                    && Usual().Where(item => item.Key.StartsWith(CoreSaveItems.Prefix)).All(item => File.ReadAllText(CoreSaveStore.ArchivePath(Campaign)).Contains(item.Id.ToString("D"))),
+                "other save format: a save without Core's block loads, and the next save keeps the items it did not show in the archive");
+            Restart();
+            Check(ItemOf(CoreSaveStore.Remember(CoreSaveBlock.Remove(save), SavePath), BookItem) == Book + "*1",
+                "other save format: a save without Core's block in the known form gets its items back from the kept archive");
+        }
+        finally { GameVersionBackup.Use(null); }
+        Restart();
+        var back = Load(save);
+        Check(Usual().All(item => ItemOf(back, item.Id) == item.Key + "*" + item.Amount) && Count(CoreSaveBlock.Remove(back), Scroll) == 2,
+            "other save format: once it fits again every own item is there once");
+        var used = Write(Save(Usual().Where(item => item.Id != ScrollStack)));
+        Check(!File.ReadAllText(CoreSaveStore.ArchivePath(Campaign)).Contains(ScrollStack.ToString("D")) && !CoreSaveBlock.Extract(used).Contains(ScrollStack.ToString("D")),
+            "other save format: on the checked version a used item leaves block and archive as before");
     }
 }

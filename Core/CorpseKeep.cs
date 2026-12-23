@@ -224,7 +224,7 @@ internal static class CorpseKeep
         if (list.Count == 0)
         {
             probeLines++;
-            DelversHost.Info(CorpseRules.ProbeOptionLine(where, userGuid, targetGuid, targetDead, carries, -1, "-", 0, 0, false, "", "") + " via=" + (GroupAiOrderSource.Current ?? "-"));
+            DelversHost.Info(CorpseRules.ProbeOptionLine(where, userGuid, targetGuid, targetDead, carries, -1, "-", "-", 0, false, "", "") + " via=" + (GroupAiOrderSource.Current ?? "-"));
             return;
         }
         for (var i = 0; i < list.Count && probeLines < ProbeLogCap; i++)
@@ -233,7 +233,7 @@ internal static class CorpseKeep
             if (option == null) continue;
             probeLines++;
             DelversHost.Info(CorpseRules.ProbeOptionLine(where, userGuid, targetGuid, targetDead, carries, i, option.InteractionType.ToString(),
-                (int)option.InteractionInputType, (int)option.TaskType, option.IsPossible, option.TargetText, option.InvalidMessage) + " via=" + (GroupAiOrderSource.Current ?? "-"));
+                option.InteractionInputType.ToString(), (int)option.TaskType, option.IsPossible, option.TargetText, option.InvalidMessage) + " via=" + (GroupAiOrderSource.Current ?? "-"));
         }
     }
 

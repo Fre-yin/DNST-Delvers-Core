@@ -11,6 +11,7 @@ internal static class DelversCoreMenuPage
         yield return DelversMenuRows.Text(() =>
             $"Version {CoreVersion} | API {DelversCoreRuntime.ApiVersion} | {DelversCoreRuntime.LoaderProfile}");
         yield return DelversMenuRows.Text(() => MenuText.Pick(DelversMenuText.VerifiedGame) + GameVersion, muted: true);
+        if (!GameVersionGate.Verified) yield return DelversMenuRows.Text(() => MenuText.Pick(GameVersionText.MenuLine), warning: true);
         yield return DelversMenuRows.Text(() =>
             MenuText.Pick(DelversCoreRuntime.IsSaveAllowed ? DelversMenuText.SaveAllowed : DelversMenuText.SaveBlocked));
         yield return DelversMenuRows.Section(MenuText.Pick(DelversMenuText.Founders));
@@ -105,7 +106,7 @@ internal static class DelversCoreMenuPage
     {
         get
         {
-            var builds = DelversCoreRuntime.SupportedBuilds;
+            var builds = GameVersionGate.Supported;
             var cut = builds.IndexOf(" /", StringComparison.Ordinal);
             return cut > 0 ? builds.Substring(0, cut) : builds;
         }

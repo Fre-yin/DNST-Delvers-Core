@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.7: 24.12.2026
+
+- Nach einem Spielupdate bleibt Core nicht mehr automatisch aus. Beim Start prüft es selbst, ob alles noch passt, und lädt dann.
+- Auf einer neuen Spielversion erscheint einmal ein Hinweis im Titelbild. Jeder Spielstand wird kopiert, bevor er zum ersten Mal überschrieben wird.
+- Passt etwas nicht, bleibt Core aus wie bisher.
+- Speichert eine neue Spielversion Spielstände anders, schaltet Core das Speichern ab und sagt es dir. Dein Spielstand bleibt unverändert.
+- Gegenstände von Core kommen auch zurück, wenn das Archiv einer Kampagne fehlt oder beschädigt ist, solange dessen Kopie noch da ist.
+- Behoben: Verbände lassen sich wieder auf andere Figuren anwenden, auch wenn der Helfer selbst keine Wunde hat. Hat das Ziel keine Wunde, bleibt der Verband in der Tasche und das Spiel zeigt eine Meldung.
+- Kennt Extended Hotbar 1.0.6.
+- Geprüft: 1982 Prüfungen für Core und 134 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.42, zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.6.
+
 ## 0.5.6: 22.12.2026
 
 - Läuft mit Dungeon Settlers 0.4.42 (Steam Build 27594528). Ältere Fassungen des Spiels lädt Core nicht. Wer noch auf 0.4.41 spielt, bleibt bei 0.5.5.
@@ -66,7 +77,7 @@
 - Der Tooltip des Formationsknopfs zeigt, ob die Formation an ist, und was Linksklick und Rechtsklick tun. In Formation ist die Wegpunktlinie des Anführers kräftiger, die der Begleiter blass gestrichelt.
 - Gruppen KI: Die Gruppe geht gemeinsam in den Kampf, und jede Rolle handelt danach. Heilungen gehen an den am schwersten Verletzten in Reichweite, Beschwörungen halten ihre Plätze.
 - Waldbanditen: Jeder Bandit kämpft auf seine eigene Art, und sie arbeiten besser zusammen. Kleine Gruppen ziehen auf den ersten Ebenen durch den Wald.
-- Im Delvers Menü neu: der Anteil der Banditenpatrouillen und eine Wartezeit für das Zusammenspiel der Banditen (0 schaltet es aus).
+- Neu in der Einstellungsdatei von Core: der Anteil der Banditenpatrouillen und eine Wartezeit für das Zusammenspiel der Banditen (0 schaltet es aus).
 - Mit der Mod Hell steht Apocalypse in der Auswahl zwischen Downfall und Hell.
 - Dungeon Settlers Modded Loader: Core und Frieren laufen in eigenen Ordnern des Loaders und übernehmen einmal die Einstellungen des normalen Spiels. Mit älteren Fassungen des Loaders, die die Besitzprüfung des Spiels abschalten, bleibt Core aus und sagt im Spiel, warum.
 - Mit den Kampfwunden zeigt Blut am Körper einer Figur der Gruppe nur noch das Körperblut von Delvers. Läuft die Blutung des Spiels nach dem Schließen der Wunde weiter, ist sie wieder zu sehen.

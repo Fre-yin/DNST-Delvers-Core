@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Version = '0.5.6',
+    [string]$Version = '0.5.7',
     [string]$MelonGameDir = '',
     [string]$BepInExGameDir = '',
     [switch]$ValidateOnly,
@@ -450,6 +450,7 @@ try {
                 "-p:RestoreConfigFile=$nuget", "-p:LoaderProfile=$loader", "-p:GameDir=$game"
             )
         }
+        if ($hasPrivateChecks -and $hasFrieren -and $loader -eq 'BepInEx') { Assert-GameBaselineCurrent $root $game $tempRoot }
         $outputDirectory = Join-Path $root "bin\$loader\Release\net6.0"
         $pdbFiles = @(Get-ChildItem -LiteralPath $outputDirectory -Filter '*.pdb' -File -Recurse -ErrorAction SilentlyContinue)
         if ($pdbFiles.Count -gt 0) { throw "$loader Release output unexpectedly contains PDB files: $($pdbFiles.Name -join ', ')" }

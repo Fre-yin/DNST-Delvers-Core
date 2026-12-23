@@ -30,6 +30,7 @@ internal static class CorpseDeathPatch
 }
 
 // A dying party member keeps its equipment: the game's drop of all equipment slots is skipped.
+[ReplacesGameData]
 [HarmonyPatch(typeof(ItemControlProcessor), nameof(ItemControlProcessor.DropAllEquipItem))]
 internal static class CorpseKeepPatch
 {

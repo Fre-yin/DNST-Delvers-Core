@@ -76,8 +76,51 @@ internal static class CoreSaveDataWritePatch
 {
     private static void Prefix(string path, ref string contents)
     {
+        CoreSaveStore.BackUp(path);
         try { contents = CoreSaveStore.Decorate(path, contents); }
         catch (Exception ex) { CoreSaveStore.Report("write", ex); }
+    }
+}
+
+// A save Core must not let through (CoreSaveStore.Refuses): the game's writing is skipped, so no temporary file and no exception
+// arises. After every other prefix, so the text is the one that would be written. Its header stays the old one, and the game hears
+// that the save failed. Until the end of SaveFile, which writes one file.
+[HarmonyPatch(typeof(SaveLoadHelper), nameof(SaveLoadHelper.WriteJsonFileSafely))]
+internal static class CoreSaveRefusedWritePatch
+{
+    internal static bool Refused;
+
+    [HarmonyPriority(Priority.Last)]
+    private static bool Prefix(string path, string contents)
+    {
+        if (!CoreSaveStore.Refuses(path, contents)) return true;
+        Refused = true;
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(SaveLoadHelper), nameof(SaveLoadHelper.UpsertSaveHeaderCache))]
+internal static class CoreSaveRefusedHeaderPatch
+{
+    private static bool Prefix(ref bool __result)
+    {
+        if (!CoreSaveRefusedWritePatch.Refused) return true;
+        __result = false;
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(SaveLoadHelper), nameof(SaveLoadHelper.SaveFile))]
+internal static class CoreSaveRefusedResultPatch
+{
+    private static void Prefix() => CoreSaveRefusedWritePatch.Refused = false;
+
+    private static void Postfix(ref bool __result)
+    {
+        if (!CoreSaveRefusedWritePatch.Refused) return;
+        CoreSaveRefusedWritePatch.Refused = false;
+        __result = false;
+        CoreSaveStore.SaveRefused();
     }
 }
 
@@ -92,9 +135,11 @@ internal static class CoreSaveDataScopePatch
         CoreSaveStore.SaveStarted();
     }
 
-    private static Exception Finalizer(Exception __exception)
+    private static Exception Finalizer(Exception __exception, bool isAutoSave)
     {
-        CoreSaveStore.SaveEnded();
+        if (CoreSaveStore.SaveEnded())
+            try { LoadIntegrityGuard.BlockAfterRefusedSave(isAutoSave); }
+            catch (Exception ex) { CoreSaveStore.Report("refused", ex); }
         return __exception;
     }
 }

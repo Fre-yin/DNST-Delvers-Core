@@ -94,6 +94,8 @@ internal static class CoreSaveItems
     private static readonly Regex LeftHotbar = new(
         "\"" + HotbarItemsName + "\"\\s*:\\s*\\{[^}]*\"" + Regex.Escape(Prefix), RegexOptions.CultureInvariant);
 
+    private static readonly Regex NetChanges = new("\"NetChanges\"\\s*:\\s*\\{(?<pairs>[^{}]*)\\}", RegexOptions.CultureInvariant);
+
     private static readonly Regex Pair = new(
         "\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|null|true|false|-?[0-9][0-9.eE+-]*)",
         RegexOptions.CultureInvariant);
@@ -130,7 +132,9 @@ internal static class CoreSaveItems
     // Writing: own item entities become their stand-in; returns the entities that were Core's
     // (guid -> own key). An own key outside an item record is not renamed: a unit's item quick slot and the
     // entries of a storage rule's item list are cut out and noted in places. Any other mention of an own key
-    // is replaced by its stand-in without record, so the game's part never holds one.
+    // is replaced by its stand-in without record, so the game's part never holds one. On a game version Core has not been checked
+    // with it stays: there it may be an item record in a new form, and without a note the item would be lost. Only the net changes
+    // of the expedition are written as stand-ins there too: they count items and hold none.
     // No lambdas in this file: a MatchEvaluator lambda needs NullableAttribute, which the IL2CPP
     // reference set lacks (CS0656), so the replacements are written out as loops.
     internal static string ToNative(string json, Dictionary<Guid, string> owned, Places places)
@@ -138,10 +142,28 @@ internal static class CoreSaveItems
         if (string.IsNullOrEmpty(json) || json.IndexOf(Prefix, StringComparison.Ordinal) < 0) return json;
         var result = CutHotbarSlots(CutQuickSlots(CutStorage(CutRecords(json, owned), places), places), places);
         places.Missed = Missed(result);
+        if (GameVersionBackup.Folder != null) return NativeNetChanges(result);
         foreach (var pair in StandIns)
             if (result.IndexOf(pair.Key, StringComparison.Ordinal) >= 0)
                 result = result.Replace("\"" + pair.Key + "\"", "\"" + pair.Value + "\"", StringComparison.Ordinal);
         return result;
+    }
+
+    private static string NativeNetChanges(string json)
+    {
+        var text = new StringBuilder(json.Length);
+        var copied = 0;
+        for (var match = NetChanges.Match(json); match.Success; match = match.NextMatch())
+        {
+            var pairs = match.Groups["pairs"];
+            var native = pairs.Value;
+            foreach (var pair in StandIns) native = native.Replace("\"" + pair.Key + "\"", "\"" + pair.Value + "\"", StringComparison.Ordinal);
+            text.Append(json, copied, pairs.Index - copied).Append(native);
+            copied = pairs.Index + pairs.Length;
+        }
+        if (copied == 0) return json;
+        text.Append(json, copied, json.Length - copied);
+        return text.ToString();
     }
 
     internal static int Missed(string json)

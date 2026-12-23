@@ -86,7 +86,7 @@ internal static class CorpseRules
             : "unit=" + unit + " found=0";
 
     internal static string ProbeOptionLine(string where, string user, string target, bool dead, bool userCarries, int index,
-        string type, int input, int task, bool possible, string text, string invalid)
+        string type, string input, int task, bool possible, string text, string invalid)
         => string.Format(CultureInfo.InvariantCulture,
             "CORE_CORPSE_PROBE_OPTION where={0} user={1} target={2} dead={3} carries={4} index={5} type={6} input={7} task={8} possible={9} text=\"{10}\" invalid=\"{11}\"",
             where, user, target, Flag(dead), Flag(userCarries), index, type, input, task, Flag(possible), Clean(text), Clean(invalid));

@@ -257,8 +257,8 @@ internal static class BanditCampRules
             phase, LogId(name), weight, rooms, connections, parts.Count == 0 ? "-" : string.Join("+", parts));
     }
 
-    internal static bool ScanResultFinal(bool changed, bool succeeded, int attempts, int failReason)
-        => changed && (succeeded || attempts > 0 || failReason != 0);
+    internal static bool ScanResultFinal(bool changed, bool succeeded, int attempts, bool failed)
+        => changed && (succeeded || attempts > 0 || failed);
 
     internal static string SeedScanLine(int seed, bool ok, string reason, int used, int attempts, Result graph, double seconds)
         => string.Format(CultureInfo.InvariantCulture,

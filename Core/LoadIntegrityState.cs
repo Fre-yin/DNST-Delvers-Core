@@ -64,6 +64,12 @@ internal sealed class LoadIntegrityState
         return first;
     }
 
+    internal void Block(string source)
+    {
+        IsSaveBlocked = true;
+        FailureSource ??= source;
+    }
+
     internal bool ObserveCompletionSignal(LoadCompletionSignal signal)
     {
         if (!IsLoadInProgress) return false;

@@ -7,6 +7,7 @@ using UseSkillModeContext = global::Refactor.Main.Processor.UseSkillModeContext;
 using ItemUseSpendRoutine = global::Refactor.Combat.ItemUseCondition._OnSuccessCondition_d__2;
 using SkillExecutionContext = global::Refactor.Combat.ExecutionContext;
 using ActCombatBehaviourTask = global::Refactor.Task.ActCombatBehaviourTask;
+using ExecutionCheckResult = global::Refactor.Combat.ExecutionCheckResult;
 #else
 using ActiveSkill_Base = Il2CppRefactor.Combat.ActiveSkill_Base;
 using UseSkillMode = Il2CppRefactor.Control.UseSkillMode;
@@ -14,6 +15,7 @@ using UseSkillModeContext = Il2CppRefactor.Main.Processor.UseSkillModeContext;
 using ItemUseSpendRoutine = Il2CppRefactor.Combat.ItemUseCondition._OnSuccessCondition_d__2;
 using SkillExecutionContext = Il2CppRefactor.Combat.ExecutionContext;
 using ActCombatBehaviourTask = Il2CppRefactor.Task.ActCombatBehaviourTask;
+using ExecutionCheckResult = Il2CppRefactor.Combat.ExecutionCheckResult;
 #endif
 
 namespace DungeonSettlersDelvers.Core;
@@ -61,8 +63,7 @@ internal static class BandageOnOther
         var bestDistance = int.MaxValue;
         foreach (var unit in CoreGame.PlayerUnits(false))
         {
-            if (unit == null || unit.IsDead || (helper != null && unit.Guid == helper.Guid) || !Wounds.IsPlayer(unit)) continue;
-            if (!BandageRules.TakesOnOther(kind, Wounds.IsOpen(CoreGame.GuidOf(unit)), BleedingStacks(unit), Bandages.IsFallen(unit))) continue;
+            if (!Takes(helper, unit, kind)) continue;
             var at = CoreGame.Position(unit);
             var distance = Math.Max(Math.Abs(at.x - cell.x), Math.Abs(at.y - cell.y));
             if (distance > 1 || distance >= bestDistance) continue;
@@ -71,6 +72,15 @@ internal static class BandageOnOther
         }
         return best;
     }
+
+    internal static bool Takes(UnitEntity helper, UnitEntity unit, BandageRules.Kind? kind)
+        => unit != null && !unit.IsDead && (helper == null || unit.Guid != helper.Guid) && Wounds.IsPlayer(unit)
+            && BandageRules.TakesOnOther(kind, Wounds.IsOpen(CoreGame.GuidOf(unit)), BleedingStacks(unit), Bandages.IsFallen(unit));
+
+    // The game's own refusal, as when the item may not be used: the item stays in the bag. The game ends the target mode after every click.
+    internal static void ShowRefusal(UseSkillMode mode)
+        => mode?._viewDispatcher?.AddViewUpdateCall(new ViewStringData(UpdateType.ShowExecutionResultNotice,
+            nameof(ExecutionCheckResult.Failed_UnvalidTarget)).Cast<IViewUpdateData>());
 
     private static int BleedingStacks(UnitEntity unit)
     {
@@ -100,7 +110,7 @@ internal static class BandageOtherTargetPatch
 {
     private static int failures;
 
-    private static bool Prefix(UnitEntity user, ActiveSkill_Base skill, Vector2Int position, ref ICombatTargetSelector __result)
+    private static bool Prefix(UseSkillMode __instance, UnitEntity user, ActiveSkill_Base skill, Vector2Int position, ref ICombatTargetSelector __result)
     {
         if (skill == null || !Bandages.IsOtherSkill(skill.Key)) return true;
         try
@@ -110,6 +120,7 @@ internal static class BandageOtherTargetPatch
             if (target == null)
             {
                 __result = null;
+                BandageOnOther.ShowRefusal(__instance);
                 return false;
             }
             BandageOtherWatch.OnAim(user, skill.Key);
@@ -123,6 +134,47 @@ internal static class BandageOtherTargetPatch
             __result = null;
         }
         return false;
+    }
+}
+
+// With more than one thing under the pointer the game opens a list of targets before GetPossibleTarget and leaves the click at that.
+// For the bandages on another unit Core picks the target itself, so the list stays closed.
+[HarmonyPatch(typeof(UseSkillMode), "TryShowEntityTargetSelection")]
+internal static class BandageOtherSelectionPatch
+{
+    private static bool Prefix(ActiveSkill_Base skill, ref bool __result)
+    {
+        if (skill == null || !Bandages.IsOtherSkill(skill.Key)) return true;
+        __result = false;
+        return false;
+    }
+}
+
+// A target named by the game's interface instead of a click on the map reaches UseSkill without GetPossibleTarget: the same check
+// here, so a bandage is never used up on a unit without a wound. After a click on the map the target is empty and already checked.
+[HarmonyPatch(typeof(UseSkillMode), nameof(UseSkillMode.UseSkill))]
+internal static class BandageOtherNamedTargetPatch
+{
+    private static int failures;
+
+    private static bool Prefix(UseSkillMode __instance, IEntity user, IEntity target, ActiveSkill_Base skill)
+    {
+        if (target == null || skill == null || !Bandages.IsOtherSkill(skill.Key)) return true;
+        try
+        {
+            var helper = user?.TryCast<UnitEntity>();
+            var unit = target.TryCast<UnitEntity>();
+            var takes = BandageOnOther.Takes(helper, unit, BandageRules.KindOnOther(Bandages.ItemOfOtherSkill(skill.Key)));
+            DelversHost.Info($"CORE_BANDAGE_OTHER_TARGET helper={CoreGame.GuidOf(helper):D} target={(unit == null ? "-" : CoreGame.GuidOf(unit).ToString("D"))} named=1 result={(takes ? "ok" : "refused")}");
+            if (takes) BandageOtherWatch.OnAim(helper, skill.Key);
+            else BandageOnOther.ShowRefusal(__instance);
+            return takes;
+        }
+        catch (Exception ex)
+        {
+            if (++failures <= 3) DelversHost.Warning("CORE_BANDAGE_OTHER_TARGET_FAILED: " + ex.Message);
+            return false;
+        }
     }
 }
 

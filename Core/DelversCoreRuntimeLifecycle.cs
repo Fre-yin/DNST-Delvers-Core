@@ -4,8 +4,8 @@ using UnityEngine;
 namespace DungeonSettlersDelvers.Core;
 
 // DelversCoreRuntime, its life cycle: Initialize patches the game and wires Core up (PatchAllClasses names every broken
-// patch class), LateFrame is the loaders' frame hook, Shutdown takes everything down again, and VerifyGameBuild checks the
-// game's build signature. Versions, registries and state are in DelversCoreRuntime.cs.
+// patch class), LateFrame is the loaders' frame hook, Shutdown takes everything down again, and GameVersionGate checks
+// the game version. Versions, registries and state are in DelversCoreRuntime.cs.
 public static partial class DelversCoreRuntime
 {
     public static void Initialize(Harmony harmony, string loader)
@@ -27,7 +27,7 @@ public static partial class DelversCoreRuntime
                 CoreStartup.Log("init");
                 ModLoader.LogStart();
                 if (SteamGuard.Engage(harmony)) return;
-                VerifyGameBuild();
+                GameVersionGate.Require();
                 LoadIntegrityGuard.ResetLifecycle();
                 PatchAllClasses(harmony);
                 harmonyOwner = harmony.Id;
@@ -48,8 +48,10 @@ public static partial class DelversCoreRuntime
                 GroupAiBanditMoves.Order = GroupAiZones.OrderMove;
                 CoreProbes.Refresh();
                 initialized = true;
-                DelversHost.Info($"DELVERS_CORE_READY api={ApiVersion} loader={loader} founders=Lowell,Liana,Kragas; {SupportedBuilds} verified.");
+                DelversHost.Info($"DELVERS_CORE_READY api={ApiVersion} loader={loader} founders=Lowell,Liana,Kragas; {GameVersionGate.StartNote}");
                 CoreStartup.Log("ready");
+                try { GameVersionGate.Announce(); }
+                catch (Exception ex) { DelversHost.Warning("CORE_VERSION_NOTICE_FAILED: " + ex.Message); }
             }
             catch
             {
@@ -191,21 +193,5 @@ public static partial class DelversCoreRuntime
         SummonFollowTarget.Reset();
         try { TacticalFormationPathLook.Reset(); }
         catch (Exception ex) { DelversHost.Warning("CORE_TACTICAL_PATH_LOOK_RESET_FAILED: " + ex.Message); }
-    }
-
-    private static void VerifyGameBuild()
-    {
-        var root = Path.GetDirectoryName(Application.dataPath);
-        var assemblyPath = Path.Combine(root, "GameAssembly.dll");
-        var metadataPath = Path.Combine(Application.dataPath, "il2cpp_data", "Metadata", "global-metadata.dat");
-        if (FileHash(assemblyPath) != GameAssemblySha256 || FileHash(metadataPath) != MetadataSha256)
-            throw new InvalidOperationException("Diese Ausgabe benötigt die geprüfte Spielsignatur: " + SupportedBuilds + ".");
-    }
-
-    private static string FileHash(string path)
-    {
-        using var stream = File.OpenRead(path);
-        using var hash = System.Security.Cryptography.SHA256.Create();
-        return Convert.ToHexString(hash.ComputeHash(stream));
     }
 }

@@ -40,6 +40,11 @@ internal static class BandageRules
     internal static bool AllowsUse(bool woundOpen, Kind kind, int bleedingStacks)
         => woundOpen || (CutsBleeding(kind) && bleedingStacks > 0);
 
+    // The game asks before the target is known: put on another unit the helper's own wounds do not count, the target is checked
+    // when it is chosen (TakesOnOther).
+    internal static bool PassesGate(bool onOther, bool userWoundOpen, Kind kind, int userBleedingStacks)
+        => onOther || AllowsUse(userWoundOpen, kind, userBleedingStacks);
+
     internal static bool TakesOnOther(Kind? kind, bool woundOpen, int bleedingStacks, bool fallen = false)
         => kind == Kind.Kit && fallen ? false
             : kind is Kind known ? AllowsUse(woundOpen, known, bleedingStacks) : woundOpen || bleedingStacks > 0;

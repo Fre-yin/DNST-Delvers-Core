@@ -1,22 +1,14 @@
-using System.Collections;
 using HarmonyLib;
-using Il2CppInterop.Runtime;
-using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace DungeonSettlersDelvers.Core;
 
 internal static class SteamGuard
 {
-    private const float NoticeDelaySeconds = 1f;
-    private const float NoticeWaitSeconds = 180f;
-    private const string TitleScene = "1_Title";
     private static readonly Type[] MenuPatchClasses =
     {
         typeof(DelversMenuOptionsTabInitPatch), typeof(DelversMenuOptionsTabRefreshPatch), typeof(DelversMenuEscapePatch)
     };
     private static IDisposable page;
-    private static Il2CppSystem.Action close;
 
     internal static bool Active { get; private set; }
 
@@ -27,7 +19,8 @@ internal static class SteamGuard
         DelversHost.Warning(SteamGuardRules.Line(ModLoader.Release()));
         foreach (var type in MenuPatchClasses) harmony.CreateClassProcessor(type).Patch();
         page ??= DelversCoreRuntime.MenuPages.Register(DelversCoreMenuPage.PackId, DelversCoreMenuPage.Title, Rows);
-        DelversHost.StartCoroutine(ShowOnce());
+        DelversHost.StartCoroutine(TitleNotice.Show(SteamGuardText.NoticeKey, () => UniqueCandidateLocalization.EnsureRow(SteamGuardText.NoticeKey),
+            (shown, reason) => DelversHost.Info(SteamGuardRules.NoticeLine(shown, reason))));
         return true;
     }
 
@@ -35,42 +28,5 @@ internal static class SteamGuard
     {
         yield return DelversMenuRows.Section(DelversCoreMenuPage.Title);
         yield return DelversMenuRows.Text(() => MenuText.Pick(SteamGuardText.MenuLine));
-    }
-
-    // Once in the title: wait for the title scene and the game's view dispatcher, then the game's confirm dialog with the notice.
-    private static IEnumerator ShowOnce()
-    {
-        var waited = 0f;
-        MainFlow flow = null;
-        while (waited < NoticeWaitSeconds)
-        {
-            if (SceneManager.GetActiveScene().name == TitleScene && DataSheetManager.Instance?._text?._textTable != null)
-            {
-                flow = UnityEngine.Object.FindObjectOfType<MainFlow>();
-                if (flow?._viewDispatcher != null) break;
-            }
-            waited += Time.unscaledDeltaTime;
-            yield return null;
-        }
-        if (flow?._viewDispatcher == null)
-        {
-            DelversHost.Info(SteamGuardRules.NoticeLine(false, "no-title"));
-            yield break;
-        }
-        var delay = 0f;
-        while (delay < NoticeDelaySeconds)
-        {
-            delay += Time.unscaledDeltaTime;
-            yield return null;
-        }
-        try
-        {
-            UniqueCandidateLocalization.EnsureRow(SteamGuardText.NoticeKey);
-            close ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { }));
-            flow._viewDispatcher.DispatchViewUpdateImmediate(new ViewCallbackData(UpdateType.CommonNotice_ShowConfirm,
-                SteamGuardText.NoticeKey, close, close).Cast<IViewUpdateData>());
-            DelversHost.Info(SteamGuardRules.NoticeLine(true, "title"));
-        }
-        catch (Exception ex) { DelversHost.Warning("CORE_STEAM_GUARD_NOTICE_FAILED: " + ex.Message); }
     }
 }

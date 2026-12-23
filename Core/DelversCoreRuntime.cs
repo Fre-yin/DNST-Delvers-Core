@@ -21,9 +21,7 @@ public static partial class DelversCoreRuntime
     public const string MinimumApiVersionForSettingsCopy = CoreSettingsCopyRules.ApiVersion;
     public const string MelonAssemblyName = "DungeonSettlersDelvers.Core.MelonLoader";
     public const string BepInExPluginId = "fre-yin.dungeonsettlers.delvers.core";
-    public static readonly string SupportedBuilds = "DS_B.0.4.42 / Steam build 27594528 (verified binary signature)";
-    private const string GameAssemblySha256 = "294B2D2335C152037E4FE78A3E22B56B8412D765C7CE70B9249E8CA1DF047C49";
-    private const string MetadataSha256 = "E6C1ED3E6ED471C20E215D23D45BFBC7397098BD0C8B4746AB3ABF565E887F9A";
+    public static readonly string SupportedBuilds = GameVersionGate.Builds;
     private static readonly object Gate = new();
     private static string loaderProfile;
     private static string harmonyOwner;

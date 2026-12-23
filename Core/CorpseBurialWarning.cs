@@ -4,10 +4,12 @@ using UnityEngine;
 #if BEPINEX
 using ActionOrder = global::Refactor.Control.ActionOrder;
 using Interaction = global::Refactor.Control.Interaction;
+using InteractionType = global::Refactor.Control.InteractionType;
 using RunCheck = global::Refactor.Control.RunCheck;
 #else
 using ActionOrder = Il2CppRefactor.Control.ActionOrder;
 using Interaction = Il2CppRefactor.Control.Interaction;
+using InteractionType = Il2CppRefactor.Control.InteractionType;
 using RunCheck = Il2CppRefactor.Control.RunCheck;
 #endif
 
@@ -43,7 +45,7 @@ internal static class CorpseBurialWarning
     internal static bool Allow(ActionOrder order, Interaction data, UnitEntity user, RunCheck check)
     {
         if (replaying || order == null || user == null) return true;
-        if (!CoreSettings.BurialWarning || (int)data.InteractionType != CorpseRules.ClearDeadUnitType) return true;
+        if (!CoreSettings.BurialWarning || data.InteractionType != InteractionType.ClearDeadUnit) return true;
         var target = data.TargetEntity;
         return Ask(user, () => OnMap(target), () => order.Execute(data, user, check), "execute");
     }
@@ -138,7 +140,7 @@ internal static class CorpseBurialWarningPatch
         {
             ApocalypseHooks.Report("burial-warning", ex);
             var clear = false;
-            try { clear = !CorpseBurialWarning.Replaying && CoreSettings.BurialWarning && (int)data.InteractionType == CorpseRules.ClearDeadUnitType; } catch { }
+            try { clear = !CorpseBurialWarning.Replaying && CoreSettings.BurialWarning && data.InteractionType == InteractionType.ClearDeadUnit; } catch { }
             if (!clear) return true;
             DelversHost.Warning(CorpseRules.BurialLine("error", "-", 0, "execute") + ": " + ex.Message);
             __result = true;

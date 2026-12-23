@@ -24,6 +24,8 @@ internal static class CoreTextRows
             UniqueCandidateLocalizationText.LockConflictFallback),
         (LoadIntegrityNoticeText.SaveBlockedKey, LoadIntegrityNoticeText.SaveBlocked),
         (LoadIntegrityNoticeText.SaveBlockedShortKey, LoadIntegrityNoticeText.SaveBlockedShort),
+        (LoadIntegrityNoticeText.OtherFormatKey, LoadIntegrityNoticeText.OtherFormat),
+        (LoadIntegrityNoticeText.OtherFormatShortKey, LoadIntegrityNoticeText.OtherFormatShort),
         (ApocalypseText.TitleKey, ApocalypseText.TitleColoured),
         (ApocalypseText.CombatDescriptionKey, ApocalypseText.CombatDescription),
         (ApocalypseText.ManagementDescriptionKey, ApocalypseText.ManagementDescription),
@@ -80,7 +82,9 @@ internal static class CoreTextRows
         (BanditSerratedRules.DescKey, BanditSerratedRules.Description),
         (GroupAiText.NoticeKey, GroupAiText.Notice),
         (ReviveText.BurialNoticeKey, ReviveText.BurialNotice),
-        (SteamGuardText.NoticeKey, SteamGuardText.Notice)
+        (SteamGuardText.NoticeKey, SteamGuardText.Notice),
+        // The notice on a game version Core has not been checked with (GameVersionGate).
+        (GameVersionText.NoticeKey, GameVersionText.Notice)
     };
 
     private static (string Key, UniqueCandidateTranslations Text)[] RowsAfterFirstHints() => new[]
@@ -119,7 +123,7 @@ internal static class CoreTextRows
         .Concat(QolText.All).Concat(ApocalypseText.All).Concat(ReviveText.All).Concat(WoundText.All).Concat(BandageText.All)
         .Concat(LifebloomBookRules.All).Concat(BanditSerratedRules.All).Concat(GroupAiText.All)
         .Concat(LoadIntegrityNoticeText.All).Concat(EnemyAbilityText.All).Concat(FirstHintText.All)
-        .Concat(FirstHintMenuTexts).Concat(TacticalFormationText.All).Concat(BossItemWords).Concat(SteamGuardText.All);
+        .Concat(FirstHintMenuTexts).Concat(TacticalFormationText.All).Concat(BossItemWords).Concat(SteamGuardText.All).Concat(GameVersionText.All);
 
     private static IEnumerable<(string Key, UniqueCandidateTranslations Text)> BossItemWords => new[]
     {

@@ -26,9 +26,9 @@ Delvers Core adds Lowell, Liana and Kragas as recruits in Custom Expedition and 
 
 [size=4][b]Requirements and compatibility[/b][/size]
 
-Windows x64, Dungeon Settlers DS_B.0.4.42 (Steam build 27594528) and BepInEx 6 for Unity IL2CPP x64, tested with 6.0.0-be.788. Delvers runs on BepInEx only.
+Windows x64, Dungeon Settlers DS_B.0.4.42 (Steam build 27594528), or a newer version that passes the check at the start, and BepInEx 6 for Unity IL2CPP x64, tested with 6.0.0-be.788. Delvers runs on BepInEx only.
 
-[url=https://www.nexusmods.com/dungeonsettlers/mods/13]Delvers Frieren[/url] 0.5.3 works with Core 0.5.4 or later. [url=https://www.nexusmods.com/dungeonsettlers/mods/5]Extended Hotbar[/url] is optional; this game version needs 1.0.5.
+[url=https://www.nexusmods.com/dungeonsettlers/mods/13]Delvers Frieren[/url] 0.5.3 works with Core 0.5.4 or later. [url=https://www.nexusmods.com/dungeonsettlers/mods/5]Extended Hotbar[/url] is optional; this game version needs 1.0.5 or later.
 
 [size=4][b]Installation[/b][/size]
 
@@ -36,15 +36,23 @@ Back up your saves first. Then extract the ZIP into the Dungeon Settlers game fo
 
 Moving from MelonLoader: remove the old Core DLLs from Mods/ and UserLibs/ first.
 
-[size=4][b]New in 0.5.6[/b][/size]
+[size=4][b]New in 0.5.7[/b][/size]
 
-Runs on Dungeon Settlers 0.4.42 (Steam build 27594528). For 0.4.41, use 0.5.5. Works with Frieren 0.5.3 and Extended Hotbar 1.0.5.
+After a game update, Core no longer stays off automatically. At the start it checks itself whether everything still fits, and then loads.
 
-If you kept playing without Core, Core brings your items back on the next load: revive scrolls, the Lifebloom book, bandages and boss items, plus storage rules and quick slots that are still empty.
+On a new game version a note appears once in the title screen. Each save is copied before it is overwritten for the first time.
 
-Items you moved to another slot or split off without Core stay as they are.
+If something does not fit, Core stays off as before.
 
-Core API 1.15.0. Tested: 1917 Core checks, in game on DS_B.0.4.42.
+If a new game version stores saves differently, Core turns saving off and tells you. Your save stays unchanged.
+
+Core's items also come back when a campaign's archive is missing or damaged, as long as its copy is still there.
+
+Fixed: bandages can be put on other characters again when the helper has no wound. On a target without a wound, the bandage stays in the bag and the game says so.
+
+Knows Extended Hotbar 1.0.6.
+
+Core API 1.15.0. Tested: 1982 Core checks, in game on DS_B.0.4.42.
 
 [size=4][b]Reporting problems[/b][/size]
 

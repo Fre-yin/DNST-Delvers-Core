@@ -212,7 +212,7 @@ internal static class BanditCampTemplates
                     yield return null;
                     var now = generator.LastGenerationResult;
                     var changed = now != null && (before == null || now.Pointer != before.Pointer);
-                    if (changed && BanditCampRules.ScanResultFinal(true, now.Succeeded, now.AttemptCount, (int)now.FailReason)) break;
+                    if (changed && BanditCampRules.ScanResultFinal(true, now.Succeeded, now.AttemptCount, now.FailReason != default)) break;
                     if (Time.realtimeSinceStartup - started > ScanTimeoutSeconds) error = "timeout";
                 }
                 Record(seed, error, error == null ? generator.LastGenerationResult : null, Time.realtimeSinceStartup - started);

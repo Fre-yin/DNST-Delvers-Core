@@ -45,6 +45,7 @@ var sections = new (string Name, Action Run)[]
     ("GroupAiAreas", GroupAiAreasSection.Run),
     ("GroupAiZoneRules", GroupAiZoneRulesSection.Run),
     ("CoreStartup", CoreStartupSection.Run),
+    ("GameVersion", GameVersionSection.Run),
     ("SettingsCopy", SettingsCopySection.Run),
     ("ApocalypseMerchants", ApocalypseMerchantsSection.Run),
     ("Wound", WoundSection.Run),

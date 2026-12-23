@@ -50,6 +50,7 @@ internal static class LoadIntegrityGuard
             campaignContext = campaign;
         }
         DelversHost.Info("CORE_LOAD_INTEGRITY_BEGIN campaign=" + Safe(campaignId));
+        if (carried && readFailure is SaveFormatException) LoadIntegrityNotice.OtherFormat = true;
         if (carried) LogFailure(LoadFailureSources.CoreRead, campaignId, readFailure);
         StartWatchdog(sequence);
     }
@@ -115,6 +116,14 @@ internal static class LoadIntegrityGuard
             else LoadIntegrityNotice.RequestDialog(0f);
         }
         return true;
+    }
+
+    // Core did not let a save through because of the save's form: from now on saving is off, with the notice that says why.
+    internal static void BlockAfterRefusedSave(bool isAutoSave)
+    {
+        lock (Gate) State.Block(LoadFailureSources.CoreWrite);
+        LoadIntegrityNotice.OtherFormat = true;
+        TryBlockSave(isAutoSave, out _);
     }
 
     internal static Exception ObserveFinalizer(Exception exception, string source)

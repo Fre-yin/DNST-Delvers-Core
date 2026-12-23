@@ -90,13 +90,13 @@ internal static class Bandages
         _ => "light"
     };
 
-    internal static bool AllowUse(SkillExecutionContext context)
+    internal static bool AllowUse(string skillKey, SkillExecutionContext context)
     {
         var item = context?.UseItem;
         if (item == null || !IsOurs(item.Key)) return true;
         var user = context.User?.TryCast<UnitEntity>();
         var guid = CoreGame.GuidOf(user);
-        if (user != null && BandageRules.AllowsUse(Wounds.IsOpen(guid), BandageRules.KindOf(item.Key).Value, BleedingStacks(user))) return true;
+        if (user != null && BandageRules.PassesGate(IsOtherSkill(skillKey), Wounds.IsOpen(guid), BandageRules.KindOf(item.Key).Value, BleedingStacks(user))) return true;
         DelversHost.Info($"CORE_BANDAGE_REFUSED unit={guid:D} item={Describe(item.Key)}");
         return false;
     }
@@ -164,16 +164,18 @@ internal static class Bandages
     }
 }
 
-// Once per use from the bag or the quick slot. A failed result keeps the item in the bag and shows the game's own refusal.
+// Asked when an item is used from the bag or the quick slot (PlayerControlEventHandler.TryUseItem), and in the target mode at the
+// click, before the target is known (UseSkillMode.LeftClickInteraction, CanUseOnClick). A failed result keeps the item in the bag
+// and shows the game's own refusal.
 [HarmonyPatch(typeof(ActiveSkill_Base), nameof(ActiveSkill_Base.CheckForUseItem))]
 internal static class BandageUseGatePatch
 {
-    private static void Postfix(SkillExecutionContext context, ref ExecutionCheckResult __result)
+    private static void Postfix(ActiveSkill_Base __instance, SkillExecutionContext context, ref ExecutionCheckResult __result)
     {
         if ((int)__result < 0) return;
         try
         {
-            if (!Bandages.AllowUse(context)) __result = ExecutionCheckResult.Failed_UnvalidTarget;
+            if (!Bandages.AllowUse(__instance?.Key, context)) __result = ExecutionCheckResult.Failed_UnvalidTarget;
         }
         catch (Exception ex) { ApocalypseHooks.Report("wound-bandage-gate", ex); }
     }

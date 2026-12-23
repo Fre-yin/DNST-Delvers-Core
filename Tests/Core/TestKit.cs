@@ -59,7 +59,8 @@ sealed class TestDelversHost : IDelversHostServices
     public string PackageDirectory { get; }
     internal List<string> InfoMessages { get; } = new();
     internal List<string> AllMessages { get; } = new();
-    public void Info(string message) { InfoMessages.Add(message); AllMessages.Add(message); }
+    internal bool FailInfo;
+    public void Info(string message) { if (FailInfo) throw new InvalidOperationException("test"); InfoMessages.Add(message); AllMessages.Add(message); }
     public void Warning(string message) => AllMessages.Add(message);
     public void Error(string message) => AllMessages.Add(message);
     public object StartCoroutine(IEnumerator routine) => throw new NotSupportedException();

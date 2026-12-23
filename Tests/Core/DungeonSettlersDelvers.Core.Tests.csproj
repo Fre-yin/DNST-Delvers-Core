@@ -29,6 +29,11 @@
     <Compile Include="../../Core/ModLoaderRules.cs" Link="ModLoaderRules.cs" />
     <Compile Include="../../Core/CoreRandomRules.cs" Link="CoreRandomRules.cs" />
     <Compile Include="../../Core/SteamGuardText.cs" Link="SteamGuardText.cs" />
+    <Compile Include="../../Core/GameBaselineFile.cs" Link="GameBaselineFile.cs" />
+    <Compile Include="../../Core/GameVersionBackup.cs" Link="GameVersionBackup.cs" />
+    <Compile Include="../../Core/VersionNoticeTurn.cs" Link="VersionNoticeTurn.cs" />
+    <Compile Include="../../Core/GameVersionRules.cs" Link="GameVersionRules.cs" />
+    <Compile Include="../../Core/GameVersionText.cs" Link="GameVersionText.cs" />
     <Compile Include="../../Core/EnemySkillTestRules.cs" Link="EnemySkillTestRules.cs" />
     <Compile Include="../../Core/GroupAiAreaRules.cs" Link="GroupAiAreaRules.cs" />
     <Compile Include="../../Core/GameVfxIds.cs" Link="GameVfxIds.cs" />
@@ -96,6 +101,7 @@
     <Compile Include="../../Core/CoreSaveResearch.cs" Link="CoreSaveResearch.cs" />
     <Compile Include="../../Core/CoreSaveTasks.cs" Link="CoreSaveTasks.cs" />
     <Compile Include="../../Core/CoreSaveUnits.cs" Link="CoreSaveUnits.cs" />
+    <Compile Include="../../Core/CoreSaveVersionCheck.cs" Link="CoreSaveVersionCheck.cs" />
     <Compile Include="../../Core/CoreSaveSkills.cs" Link="CoreSaveSkills.cs" />
     <Compile Include="../../Core/CoreSavePackKeys.cs" Link="CoreSavePackKeys.cs" />
     <Compile Include="../../Core/CoreSaveCandidates.cs" Link="CoreSaveCandidates.cs" />

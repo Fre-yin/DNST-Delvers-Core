@@ -7,7 +7,8 @@ namespace DungeonSettlersDelvers.Core;
 // Core's own items in a save the game wrote without Core. Such a save has no block, so its own items are plain stand-ins, and only the
 // campaign's archive still names them. An item gets its own key back when the save still holds its GUID with its stand-in:
 // - The game keeps a stack's GUID when native pieces are put on it, and only the amount grows. Where the archive knows the
-//   amount (CoreSaveData.ItemAmounts), a larger stack holds native pieces and stays as it is.
+//   amount (CoreSaveData.ItemAmounts), a larger stack holds native pieces and stays as it is,
+//   unless the copy of the archive allows it (CoreSaveStore.RestoreItemsFromArchive).
 // - Archives up to Core 0.5.5 know no amounts. There the whole stack comes back (UnknownAmountComesBack), native pieces put on it
 //   included.
 // - A piece split off or moved to an empty slot gets a new GUID and stays native. No item is ever created here.

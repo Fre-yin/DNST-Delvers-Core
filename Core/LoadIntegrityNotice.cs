@@ -20,6 +20,9 @@ internal static class LoadIntegrityNotice
     private static object routine;
     private static Il2CppSystem.Action closeDialog;
 
+    // Whether saving is off because of the save's form; then the notices say so instead of asking for a restart.
+    internal static bool OtherFormat { get; set; }
+
     internal static void RequestDialog(float delaySeconds) => Request(true, delaySeconds);
 
     internal static void RequestBanner(float delaySeconds) => Request(false, delaySeconds);
@@ -31,6 +34,7 @@ internal static class LoadIntegrityNotice
         {
             running = routine;
             routine = null;
+            OtherFormat = false;
             scheduled = false;
             dialogRequested = false;
             lastBanner = float.NegativeInfinity;
@@ -131,6 +135,9 @@ internal static class LoadIntegrityNotice
     {
         UniqueCandidateLocalization.EnsureCurrent();
         closeDialog ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { }));
+        if (OtherFormat)
+            return new ViewCallbackData(UpdateType.CommonNotice_ShowConfirm,
+                LoadIntegrityNoticeText.OtherFormatKey, closeDialog, closeDialog);
         return new ViewCallbackData(UpdateType.CommonNotice_ShowConfirm,
             LoadIntegrityNoticeText.SaveBlockedKey, closeDialog, closeDialog);
     }
@@ -138,7 +145,7 @@ internal static class LoadIntegrityNotice
     internal static DataApplyRequested CreateBanner()
     {
         UniqueCandidateLocalization.EnsureCurrent();
-        var notice = new HelpNoticeApplyData(LoadIntegrityNoticeText.SaveBlockedShortKey,
+        var notice = new HelpNoticeApplyData(OtherFormat ? LoadIntegrityNoticeText.OtherFormatShortKey : LoadIntegrityNoticeText.SaveBlockedShortKey,
             new Il2CppSystem.Collections.Generic.List<Il2CppSystem.Object>());
         return new DataApplyRequested(notice.Cast<IApplyData>());
     }

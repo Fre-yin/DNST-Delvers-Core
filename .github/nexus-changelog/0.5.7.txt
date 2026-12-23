@@ -1,0 +1,7 @@
+After a game update, Core no longer stays off automatically. At the start it checks itself whether everything still fits, and then loads.
+On a new game version a note appears once in the title screen. Each save is copied before it is overwritten for the first time.
+If something does not fit, Core stays off as before.
+If a new game version stores saves differently, Core turns saving off and tells you. Your save stays unchanged.
+Core's items also come back when a campaign's archive is missing or damaged, as long as its copy is still there.
+Fixed: bandages can be put on other characters again when the helper has no wound. On a target without a wound, the bandage stays in the bag and the game says so.
+Knows Extended Hotbar 1.0.6.

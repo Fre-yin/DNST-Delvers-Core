@@ -75,7 +75,7 @@ internal static class CorpsesSection
                 && CorpseRules.LeaveWarns(1, true) && !CorpseRules.LeaveWarns(1, false) && !CorpseRules.LeaveWarns(0, true)
                 && CorpseRules.LeaveWarningLine("dungeon-portal", "Dungeon", 1, 2, 77) == "CORE_CORPSE_LEAVE_WARNING hook=dungeon-portal map=Dungeon dressed=3 party=1 bandits=2 tick=77"
                 && CorpseText.LeaveWarningKey.StartsWith("TEXTKEY_HelpNotice_", StringComparison.Ordinal),
-            "corpse step 2: a lying corpse is undressed once; Core's block keeps the undressed bandits; texts in 10 languages");
+            "corpses: a lying corpse is undressed once; Core's block keeps the undressed bandits; texts in 10 languages");
     }
 
     static void LeaveWarningCount()
@@ -149,7 +149,7 @@ internal static class CorpsesSection
                 && CorpseRules.StatusLine("u", true, true, true, 3, "A+B+C", false, false, false)
                     == "unit=u found=1 dead=1 player=1 items=3 keys=A+B+C carried=0 undressed=0 listed=0"
                 && CorpseRules.StatusLine("x", false, false, false, 0, "-", false, false, false) == "unit=x found=0"
-                && CorpseRules.ProbeOptionLine("unit", "a", "b", true, false, 0, "Carry", 211, 7, true, "Carry \"X\"\n", null)
+                && CorpseRules.ProbeOptionLine("unit", "a", "b", true, false, 0, "Carry", "211", 7, true, "Carry \"X\"\n", null)
                     == "CORE_CORPSE_PROBE_OPTION where=unit user=a target=b dead=1 carries=0 index=0 type=Carry input=211 task=7 possible=1 text=\"Carry 'X' \" invalid=\"\""
                 && CorpseRules.ProbeLeaveLine("portal", "Dungeon", 2, 1, 500) == "CORE_CORPSE_PROBE_LEAVE hook=portal map=Dungeon dead=2 dressed=1 tick=500",
             "corpse: a dying party member keeps its equipment (not on retirement), bandits drop no loot; lines for the log and the probe");

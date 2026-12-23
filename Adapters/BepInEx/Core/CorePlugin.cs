@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DungeonSettlersDelvers.Core.BepInEx;
 
-[BepInPlugin(DelversCoreRuntime.BepInExPluginId, "Dungeon Settlers Delvers: Core", "0.5.6")]
+[BepInPlugin(DelversCoreRuntime.BepInExPluginId, "Dungeon Settlers Delvers: Core", "0.5.7")]
 [BepInProcess("DungeonSettlers.exe")]
 public sealed class CorePlugin : BasePlugin
 {
@@ -22,6 +22,7 @@ public sealed class CorePlugin : BasePlugin
             runner = AddComponent<DelversCoroutineRunner>();
             host = new BepInExDelversHostServices(this, runner);
             DelversHost.Bind(host);
+            GameVersionGate.Examine("BepInEx");
             harmony = new Harmony(DelversCoreRuntime.BepInExPluginId);
             DelversCoreRuntime.Initialize(harmony, "BepInEx");
             ownsRuntime = true;

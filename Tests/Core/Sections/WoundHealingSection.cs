@@ -127,6 +127,12 @@ internal static class WoundHealingSection
                 && !BandageRules.AllowsUse(false, heavy, 5) && BandageRules.AllowsUse(false, herbal, 1) && BandageRules.AllowsUse(false, salve, 3)
                 && !BandageRules.AllowsUse(false, herbal, 0) && !BandageRules.AllowsUse(false, salve, 0),
             "bandages: refused without a wound; herbal and salve are also allowed with the game's bleeding alone, light and heavy are not");
+        Check(BandageRules.PassesGate(true, false, light, 0) && BandageRules.PassesGate(true, false, heavy, 0)
+                && BandageRules.PassesGate(true, false, herbal, 0) && BandageRules.PassesGate(true, false, salve, 0)
+                && !BandageRules.PassesGate(false, false, light, 0) && !BandageRules.PassesGate(false, false, salve, 0)
+                && BandageRules.PassesGate(false, true, light, 0) && BandageRules.PassesGate(false, false, herbal, 1)
+                && !BandageRules.TakesOnOther(light, false, 0) && !BandageRules.TakesOnOther(heavy, false, 0) && !BandageRules.TakesOnOther(salve, false, 0),
+            "use on another: a helper without a wound may put a bandage on, a target without one still takes none; on oneself the own wound counts");
         const double maxLife = 700;
         Check(Math.Abs(BandageRules.BufferAfter(WoundRules.Stage.Light, light, 60, maxLife, false)) < 1e-9
                 && Math.Abs(BandageRules.BufferAfter(WoundRules.Stage.Deep, light, 250, maxLife, false) - 180) < 1e-9

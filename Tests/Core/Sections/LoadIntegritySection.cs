@@ -41,9 +41,9 @@ internal static class LoadIntegritySection
             "the in-game save-block dialog and banner have a Delvers Core text for every game language");
         Check(LoadIntegrityNoticeText.All.All(entry =>
                     entry.Key.StartsWith("TEXTKEY_DelversCore_", StringComparison.Ordinal))
-                && LoadIntegrityNoticeText.All.Select(entry => entry.Key).Distinct().Count() == 2,
+                && LoadIntegrityNoticeText.All.Select(entry => entry.Key).Distinct().Count() == 4,
             "the save-block notices use distinct Core-owned text keys");
-        Check(LoadIntegrityNoticeText.SaveBlockedShort.AllLanguages.All(text => text.Length <= 90),
+        Check(LoadIntegrityNoticeText.SaveBlockedShort.AllLanguages.Concat(LoadIntegrityNoticeText.OtherFormatShort.AllLanguages).All(text => text.Length <= 115),
             "the save-block banner stays short enough for the one-line help notice");
         Check(LoadIntegrityNoticeText.All.SelectMany(entry => entry.Text.AllLanguages)
                 .All(text => !text.Contains('\u2013') && !text.Contains('\u2014')),
@@ -95,6 +95,10 @@ internal static class LoadIntegritySection
         Check(failedLoad.Complete(contextReady: true) == LoadCompletionResult.Untrusted
                 && failedLoad.DecideSave().Blocked && failedLoad.FailureSource == "native-deserialization-log",
             "a clean later load in the same session stays blocked until restart");
+        var refused = new LoadIntegrityState();
+        refused.Block(LoadFailureSources.CoreWrite);
+        Check(refused.DecideSave() is { Blocked: true, ShouldNotify: true, ShouldLog: true } && refused.FailureSource == LoadFailureSources.CoreWrite,
+            "a refused save turns saving off without a failed load");
         var missingContext = new LoadIntegrityState();
         missingContext.Begin("campaign-d");
         missingContext.ObserveCompletionSignal(LoadCompletionSignal.NativeFinalizeCompleted);

@@ -51,18 +51,20 @@ internal static class CoreSaveStore
     internal static string ArchivePath(Guid campaign)
         => archiveRoot == null || campaign == Guid.Empty ? null : Path.Combine(archiveRoot, campaign.ToString("D") + ".json");
 
-    // The archive as it was before the first save that followed a save without block; one per campaign, never replaced or read.
+    // The archive as it was before the first save that followed a save without block; one per campaign, never replaced. Read only
+    // for the items of a save without block.
     internal static string ArchiveCopyPath(Guid campaign)
         => ArchivePath(campaign) is { } path ? path + ".before" : null;
 
     internal static bool ForgetArchive(Guid campaign)
     {
         var path = ArchivePath(campaign);
-        if (path == null || !File.Exists(path)) return false;
+        var copy = ArchiveCopyPath(campaign);
+        if (path == null || !File.Exists(path) && !File.Exists(copy)) return false;
         try
         {
             File.Delete(path);
-            File.Delete(ArchiveCopyPath(campaign));
+            File.Delete(copy);
             return true;
         }
         catch (Exception ex)
@@ -132,6 +134,8 @@ internal static class CoreSaveStore
             text = CoreSaveUnits.FromNative(text, units, out var count);
             DelversHost.Info($"CORE_SAVE_UNITS_RESTORED kept={units.Count} restored={count}");
         }
+        if (GameVersionBackup.Folder != null && CoreSaveVersionCheck.Missing(text, owned, units) is var missing and > 0)
+            throw new SaveFormatException("This game version writes saves in another way: " + missing + " of Core's own items and units were not found.");
         var research = data.Research();
         if (research.Count > 0)
         {
@@ -196,8 +200,8 @@ internal static class CoreSaveStore
         var campaign = CoreSaveBlock.CampaignOf(json);
         if (campaign == Guid.Empty) return json;
         var archived = ParseArchive(ArchivePath(campaign), campaign);
-        if (archived == null) return json;
         var text = RestoreItemsFromArchive(json, campaign, archived);
+        if (archived == null) return text;
         var skills = PackSkillsOf(archived.OwnedSkills());
         if (skills.Count > 0)
         {
@@ -231,6 +235,8 @@ internal static class CoreSaveStore
         var added = copy == null ? 0 : AddFromCopy(json, items, copy);
         var left = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var back = CoreSaveItemReturn.Select(json, items.Owned, items.Amounts, left);
+        if (GameVersionBackup.Folder != null && items.Owned.Count > 0 && back.Count == 0)
+            DelversHost.Warning("CORE_SAVE_ARCHIVE_ITEMS_NOT_FOUND count=" + items.Owned.Count + ": none of Core's items in the campaign's file is in this save; the file keeps them.");
         var text = CoreSaveItems.FromNative(json, back, null, out _);
         text = CoreSaveItems.FromNative(text, null, items.Places, out var places);
         text = CoreSaveItems.FromNative(text, null, copy?.Places, out var copyPlaces);
@@ -364,9 +370,18 @@ internal static class CoreSaveStore
 
     internal static void SaveStarted() => savesInProgress++;
 
-    internal static void SaveEnded()
+    private static bool ownSaveRefused;
+
+    // A refused rewrite of another file on disk leaves the running campaign alone.
+    internal static void SaveRefused() => ownSaveRefused = savesInProgress > 0;
+
+    // True when Core refused this save (Refuses).
+    internal static bool SaveEnded()
     {
         if (savesInProgress > 0) savesInProgress--;
+        var refused = ownSaveRefused;
+        ownSaveRefused = false;
+        return refused;
     }
 
     internal static bool IsCampaignSaveTemp(string path)
@@ -376,11 +391,29 @@ internal static class CoreSaveStore
         catch (ArgumentException) { return false; }
     }
 
-    // The text the game is about to write; unchanged unless it is a campaign save.
-    internal static string Decorate(string path, string contents)
+    // The save the game is about to replace, on a game version Core has not been checked with.
+    internal static void BackUp(string path)
     {
-        if (string.IsNullOrEmpty(contents) || !IsCampaignSaveTemp(path)) return contents;
-        var target = Normalize(path.Substring(0, path.Length - TempSuffix.Length));
+        if (IsCampaignSaveTemp(path)) GameVersionBackup.Before(Normalize(path.Substring(0, path.Length - TempSuffix.Length)), GameVersionBackup.Saves);
+    }
+
+    // What Decorate takes out of the game's part of a save.
+    private sealed class Cuts
+    {
+        internal string Text;
+        internal Dictionary<Guid, string> Owned, Units;
+        internal Dictionary<Guid, int> Amounts;
+        internal CoreSaveItems.Places Places;
+        internal List<CoreSaveResearch.Entry> Research;
+        internal List<CoreSaveTasks.Entry> Tasks;
+        internal List<CoreSaveSkills.Entry> Skills;
+        internal List<CoreSavePackEffects.Entry> PackEffects;
+        internal List<CoreSaveCandidates.Entry> Candidates;
+        internal List<CoreSaveRecords.Entry> Records;
+    }
+
+    private static Cuts CutOut(string contents)
+    {
         // Core's own effects stay out of the game's part (CoreSaveEffects), and its own items are
         // written as their native stand-in (CoreSaveItems); an own key in a unit's item quick slot or in a
         // storage rule's item list is cut out and noted in Core's block instead (CoreSaveItems.Places).
@@ -396,7 +429,8 @@ internal static class CoreSaveStore
         var amounts = CoreSaveItemReturn.Amounts(stripped, owned);
         if (places.Any) DelversHost.Info($"CORE_SAVE_ITEMS_KEPT_OUT slots={places.QuickSlots.Count} storage={places.Storage.Count} hotbar={places.HotbarSlots.Count}");
         if (places.Missed > 0)
-            DelversHost.Warning($"CORE_SAVE_ITEMS_SHAPE_UNKNOWN missed={places.Missed} (written as stand-ins, not restored on load)");
+            DelversHost.Warning($"CORE_SAVE_ITEMS_SHAPE_UNKNOWN missed={places.Missed} "
+                + (GameVersionBackup.Folder == null ? "(written as stand-ins, not restored on load)" : "(this save is not written)"));
         var units = new Dictionary<Guid, string>();
         stripped = CoreSaveUnits.ToNative(stripped, units);
         if (units.Count > 0) DelversHost.Info("CORE_SAVE_UNITS_KEPT_OUT units=" + units.Count);
@@ -418,6 +452,49 @@ internal static class CoreSaveStore
         stripped = CoreSaveRecords.ToNative(stripped, records);
         if (candidates.Count + records.Count > 0)
             DelversHost.Info($"CORE_SAVE_RECORDS_KEPT_OUT candidateTraits={candidates.Count} records={records.Count}");
+        return new Cuts
+        {
+            Text = stripped, Owned = owned, Units = units, Amounts = amounts, Places = places, Research = research, Tasks = tasks,
+            Skills = skills, PackEffects = packEffects, Candidates = candidates, Records = records
+        };
+    }
+
+    private static (string Contents, Cuts Cuts) lookedAt;
+
+    // On a game version Core has not been checked with: keys of the mods that Core cannot take out of the game's part would stand in
+    // the save as keys the game does not know without them. Such a save is not written, nor one Core cannot look through or put its
+    // block into; the file from before and Core's own stay as they are. path is the save itself, not the temporary file.
+    internal static bool Refuses(string path, string contents)
+    {
+        if (GameVersionBackup.Folder == null || string.IsNullOrEmpty(contents) || !IsCampaignSaveTemp(path + TempSuffix)) return false;
+        string reason;
+        try
+        {
+            var cuts = CutOut(contents);
+            var left = CoreSaveVersionCheck.Left(CoreSaveBlock.Remove(cuts.Text));
+            if (left == 0 && contents.TrimEnd().EndsWith("}", StringComparison.Ordinal))
+            {
+                lookedAt = (contents, cuts);
+                return false;
+            }
+            reason = left > 0 ? "count=" + left : "not an object";
+        }
+        catch (Exception ex) { reason = ex.GetType().Name + " " + ex.Message; }
+        DelversHost.Error("CORE_SAVE_REFUSED " + reason + " file=" + Path.GetFileName(path)
+            + ": this game version stores saves in another way and Core cannot keep the data of the mods apart; the file stays as it was.");
+        return true;
+    }
+
+    // The text the game is about to write; unchanged unless it is a campaign save.
+    internal static string Decorate(string path, string contents)
+    {
+        if (string.IsNullOrEmpty(contents) || !IsCampaignSaveTemp(path)) return contents;
+        var target = Normalize(path.Substring(0, path.Length - TempSuffix.Length));
+        var cuts = string.Equals(lookedAt.Contents, contents, StringComparison.Ordinal) ? lookedAt.Cuts : CutOut(contents);
+        lookedAt = default;
+        var (stripped, owned, places, amounts, units) = (cuts.Text, cuts.Owned, cuts.Places, cuts.Amounts, cuts.Units);
+        var (research, tasks, skills) = (cuts.Research, cuts.Tasks, cuts.Skills);
+        var (packEffects, candidates, records) = (cuts.PackEffects, cuts.Candidates, cuts.Records);
         string block;
         var ownSave = savesInProgress > 0 && Current != null;
         if (ownSave)
@@ -504,6 +581,9 @@ internal static class CoreSaveStore
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             CopyArchiveOnce(campaign, path);
+            GameVersionBackup.Before(path, GameVersionBackup.Campaigns);
+            GameVersionBackup.Before(ArchiveCopyPath(campaign), GameVersionBackup.Campaigns);
+            if (GameVersionBackup.Folder != null) block = CoreSaveVersionCheck.WithOlder(block, ParseArchive(path, campaign));
             File.WriteAllText(temp, block);
             File.Move(temp, path, true);
         }

@@ -12,6 +12,8 @@
     <Content Include="Assets/*.png" Link="Core/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets/Sounds/*.wav" Link="Core/Sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Rooms/*.json" LogicalName="DungeonSettlersDelvers.Core.Rooms.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="GameBaseline.txt" LogicalName="DungeonSettlersDelvers.Core.GameBaseline.txt" />
+    <Reference Include="Mono.Cecil"><HintPath>$(GameLoaderDir)/Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameInteropDir)/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Update="UnityEngine.CoreModule" Aliases="global,UnityCore" />
   </ItemGroup>

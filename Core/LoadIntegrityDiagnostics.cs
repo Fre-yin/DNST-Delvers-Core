@@ -23,6 +23,7 @@ internal static class LoadIntegrityDiagnostics
 internal static class LoadFailureSources
 {
     internal const string CoreRead = "CoreSaveStore.Remember";
+    internal const string CoreWrite = "CoreSaveStore.Refuses";
     internal const string CoreBind = "CoreSaveStore.BindLoaded";
     internal const string ApocalypseBind = "ApocalypseDifficulty.BindLoaded";
 }
