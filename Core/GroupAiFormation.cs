@@ -2,6 +2,7 @@ using HarmonyLib;
 using UnityEngine;
 #if BEPINEX
 using MoveTask = global::Refactor.Task.MoveTask;
+using FeedingTask = global::Refactor.Task.FeedingTask;
 using VectorExtensions = global::Refactor.VectorExtensions;
 using TaskBase = global::Refactor.Task.Task_Base;
 using ActiveSkill_Base = global::Refactor.Combat.ActiveSkill_Base;
@@ -11,6 +12,7 @@ using SetRandomTarget = global::Refactor.Task.SetRandomTarget;
 using IdleTask = global::Refactor.Task.IdleTask;
 #else
 using MoveTask = Il2CppRefactor.Task.MoveTask;
+using FeedingTask = Il2CppRefactor.Task.FeedingTask;
 using VectorExtensions = Il2CppRefactor.VectorExtensions;
 using TaskBase = Il2CppRefactor.Task.Task_Base;
 using ActiveSkill_Base = Il2CppRefactor.Combat.ActiveSkill_Base;
@@ -22,7 +24,7 @@ using IdleTask = Il2CppRefactor.Task.IdleTask;
 
 namespace DungeonSettlersDelvers.Core;
 
-internal static class GroupAiFormation
+internal static partial class GroupAiFormation
 {
     private static float nextLook;
     private static TacticalFormationRules.Turn turn = new(TacticalFormationRules.Facing.North);
@@ -31,6 +33,9 @@ internal static class GroupAiFormation
     // The leader's cells since it last stood (StillLooks), for the direction where it stops (TacticalFormationRules.StopFacing).
     private static readonly List<(int X, int Y)> trail = new();
     private static (int X, int Y)? leaderGoal;
+
+    // Whether the formation carries out an order of the player for the group now.
+    internal static bool CarriesOrder => leaderGoal != null;
     private static TacticalFormationRules.Facing? goalFacing;
     private static (int X, int Y) goalFrom;
     private static float goalSetAt;
@@ -50,6 +55,10 @@ internal static class GroupAiFormation
     private static readonly Dictionary<Guid, string> lastOrdered = new();
     private static bool fight;
     private static ((int X, int Y) Cell, TacticalFormationRules.Facing Facing)? fightAnchor;
+    // The cell the player's walk of the leader leads to, from the last look on which it ran; null once the middle stands on its end.
+    private static (int X, int Y)? walkGoal;
+    // The middle of the fight as last logged (CORE_AI_FORMATION_CENTER).
+    private static (int X, int Y)? loggedCenter;
     private static (int X, int Y)? leaderOrder;
     private static readonly Dictionary<Guid, ((int X, int Y) Cell, float At)> memberOrders = new();
     private static float leaderOrderAt;
@@ -69,6 +78,31 @@ internal static class GroupAiFormation
     private const int SkipLogCap = 200;
 
     internal static bool Active { get; private set; }
+    // Whether this member is under the formation: one applies and the member's own switch is on.
+    internal static bool Leads(Guid unit) => Active && members.Contains(unit) && TacticalFormation.IsOn(unit);
+    // Whether any member is under it.
+    internal static bool LeadsAny
+    {
+        get
+        {
+            if (!Active) return false;
+            foreach (var unit in members)
+                if (TacticalFormation.IsOn(unit)) return true;
+            return false;
+        }
+    }
+    // The leader stands, or works while the places stay: the group is not on its way, as of the last look.
+    internal static bool Rests => !leaderLed && leaderGoal == null && (workAnchor != null || walk.Still >= GroupAiFormationRules.StillLooks);
+
+    // What holds the member back from its place, null for a free one.
+    internal static string HeldBack(UnitEntity unit) => NotFree(unit);
+
+    // A member of the party is in combat, as of the last look.
+    internal static bool Fights => Active && fight;
+    // The same read now: another member that came into combat since the last look counts at once. The unit itself does not, its own
+    // first strike opens the fight.
+    internal static bool FightsBeside(UnitEntity unit)
+        => Active && (fight || TacticalFormation.MapMembers().Exists(member => member.Guid.ToString() != unit.Guid.ToString() && InCombat(member)));
     private static Dictionary<Guid, TacticalRole> roles = new();
     private static readonly Dictionary<Guid, (int X, int Y)> lastPlaces = new();
     internal static Guid Leader => lastLeaderGuid;
@@ -77,6 +111,17 @@ internal static class GroupAiFormation
     internal static TacticalRole RoleOf(Guid unit) => Active && roles.TryGetValue(unit, out var role) ? role : TacticalRole.Neutral;
 
     internal static (int X, int Y)? PlaceOf(Guid unit) => Active && lastPlaces.TryGetValue(unit, out var place) ? place : null;
+
+    // A member the player sent somewhere by itself in the fight: the formation leaves it alone until the fight is over.
+    internal static bool PlacedByHand(Guid unit) => Active && placedByHand.Contains(unit);
+
+    // The members held on a place in a fight, for GroupAiLeave.
+    internal static IEnumerable<Guid> Watchable() => Active && fight ? held : Array.Empty<Guid>();
+
+    // The place such a member should keep now, null while the player orders it. Only read, nothing changes here.
+    internal static (int X, int Y)? WatchedPlace(Guid unit)
+        => fight && held.Contains(unit) && !memberOrders.ContainsKey(unit) && !busy.ContainsKey(unit) && !placedByHand.Contains(unit) && !GroupAiChase.HasOrder(unit)
+           && !GroupAiStance.PlayerQuiet(unit.ToString("D")) ? PlaceOf(unit) : null;
 
     internal static void Reset()
     {
@@ -91,6 +136,7 @@ internal static class GroupAiFormation
         lastLeaderGuid = Guid.Empty;
         planned.Clear();
         groupOrdered.Clear();
+        onOrder.Clear();
         anchors.Clear();
         placedByHand.Clear();
         handQuiet.Clear();
@@ -101,6 +147,8 @@ internal static class GroupAiFormation
         lastOrdered.Clear();
         fight = false;
         fightAnchor = null;
+        walkGoal = null;
+        loggedCenter = null;
         leaderOrder = null;
         memberOrders.Clear();
         Active = false;
@@ -117,8 +165,11 @@ internal static class GroupAiFormation
         idleLogged.Clear();
         freeLogged.Clear();
         skipped.Clear();
+        beside.Clear();
         busy.Clear();
         skipLines = 0;
+        ForgetWork();
+        workLines = 0;
     }
 
     private static void NewMap(IntPtr map)
@@ -129,6 +180,7 @@ internal static class GroupAiFormation
         if (!known) return;
         anchors.Clear();
         leaderGoal = null;
+        walkGoal = null;
         goalFacing = null;
         pathPending = false;
         lastLeader = null;
@@ -136,6 +188,8 @@ internal static class GroupAiFormation
         trail.Clear();
         waypointCells.Clear();
         waypointRun.Clear();
+        ForgetWork();
+        GroupAiNearestWork.NewMap();
     }
 
     internal static void OnGameTick()
@@ -173,9 +227,12 @@ internal static class GroupAiFormation
         NewMap(inMap.Pointer);
         var gatherFrom = GroupAiRoleMoves.LeaderAnchor(leaderGuid);
         var playerLeads = PlayerLeads(leader, leaderGuid);
-        var frozen = gatherFrom != null || (fightAnchor != null && !GroupAiFormationRules.PlacesFollow(fight, playerLeads));
+        var frozen = fightAnchor != null ? !GroupAiFormationRules.PlacesFollow(fight, playerLeads) : gatherFrom != null;
         var at = CoreGame.Position(leader);
-        if (!frozen)
+        LookAtWork(party, leaderGuid, (at.x, at.y), playerLeads, now);
+        if (workAnchor != null)
+            walk = GroupAiFormationRules.Track(walk, (at.x, at.y), lastLeader.HasValue ? (lastLeader.Value.x, lastLeader.Value.y) : null).Next;
+        else if (!frozen)
         {
             var (track, moved) = GroupAiFormationRules.Track(walk, (at.x, at.y), lastLeader.HasValue ? (lastLeader.Value.x, lastLeader.Value.y) : null);
             walk = track;
@@ -195,6 +252,11 @@ internal static class GroupAiFormation
         var ended = TacticalFormationMoveRules.HandEnds(fight, nowFight);
         fight = nowFight;
         TacticalFormationTempo.Look(party, members, fight, Lying);
+        GroupAiSeedStay.Look(party, fight);
+        GroupAiStance.LookAtSeedSteps(party, fight, now);
+        GroupAiMainTank.Look(party, leaderGuid, fight, starts, now);
+        GroupAiSecondTank.Look(party, fight);
+        GroupAiOpening.Look(party, fight, starts, now);
         GroupAiRoleMoves.Look(party, fight, now, LastHit);
         gatherFrom = GroupAiRoleMoves.LeaderAnchor(leaderGuid);
         if (Keeps(leader) && gatherFrom == null && !GroupAiSeedStay.Staying(leader) && !RoamsNow(leader, leaderGuid, now))
@@ -207,7 +269,7 @@ internal static class GroupAiFormation
         NoteClicks(party, now);
         if (!fight) ReleaseIdleClicks(now);
         else handNoFight.Clear();
-        DropAnchors(at);
+        if (workAnchor == null) DropAnchors(at);
         if (leaderGoal is { } reached && GroupAiFormationRules.GoalDone((at.x, at.y), reached, goalFrom, walk.Still, now - goalSetAt))
         {
             if ((at.x, at.y) == reached && goalFacing is { } kept)
@@ -215,18 +277,31 @@ internal static class GroupAiFormation
                 turn = new TacticalFormationRules.Turn(kept);
                 trail.Clear();
             }
+            // It stands elsewhere: the middle comes to the leader, not to the goal it did not reach.
+            if ((at.x, at.y) != reached) walkGoal = (at.x, at.y);
             leaderGoal = null;
             goalFacing = null;
             pathPending = false;
         }
         if (pathPending && leaderGoal != null) ReadLeaderPath(leader, party, inMap);
+        LookAtOrders(party, now);
         var follow = leaderGoal ?? (at.x, at.y);
         var followFacing = leaderGoal != null && goalFacing is { } way ? way : turn.Facing;
+        var leads = PlayerLeads(leader, leaderGuid);
+        var stop = WalkEnd(leaderGuid, leads, (at.x, at.y));
         if (!fight) fightAnchor = null;
-        else if (fightAnchor == null || GroupAiFormationRules.PlacesFollow(fight, PlayerLeads(leader, leaderGuid))) fightAnchor = (follow, followFacing);
-        var anchor = gatherFrom ?? fightAnchor?.Cell ?? follow;
+        else if (GroupAiFormationRules.PlacesFollow(fight, leads)) fightAnchor = (follow, followFacing);
+        else if (stop is { } end) fightAnchor = (end, fightAnchor?.Facing ?? followFacing);
+        else fightAnchor ??= (gatherFrom ?? follow, followFacing);
+        var anchor = fightAnchor?.Cell ?? gatherFrom ?? workAnchor?.Cell ?? follow;
         Center = anchor;
-        var anchorFacing = fightAnchor?.Facing ?? followFacing;
+        LogCenter(anchor, (at.x, at.y), leads ? "walk" : stop != null ? "walk-end" : "stand");
+        // The middle of a fight stays where it began, whatever cell a leading tank steps in from.
+        if (fight) GroupAiRoleMoves.BackTo(leaderGuid, anchor);
+        if (fight) GroupAiRoleMoves.LookAtLedTank(leader, leaderGuid, leads, now);
+        var anchorFacing = fightAnchor?.Facing ?? workAnchor?.Facing ?? followFacing;
+        LogWork(party, leaderGuid);
+        GroupAiNearestWork.Look();
         if (starts) ordered.Clear();
         if (fight) NoteTargeted(party, now);
         var standing = new HashSet<(int, int)>();
@@ -248,7 +323,13 @@ internal static class GroupAiFormation
         GroupAiSummonRefill.Look(party, fight,
             unit => GroupAiFormationRules.CoreActs(Keeps(unit), GroupAiGate.OpenFor(unit)) && CurrentMoveTarget(unit) == null && !GroupAiMoveWatch.Holds(unit) && walk.Still >= GroupAiFormationRules.StillLooks);
         SendToPlaces(party, slots, places, leader, anchor, anchorFacing, starts, now, inMap);
+        GroupAiKite.Look(party, fight, now);
     }
+
+    // After an order of the player a member with an enemy in reach chooses once for itself before it is sent back; held meanwhile.
+    private static bool DecidesFirst(UnitEntity unit, Guid guid)
+        => GroupAiFormationRules.DecidesFirst(fight && InCombat(unit), GroupAiStance.Undecided(guid.ToString("D")), GroupAiGate.OpenFor(unit))
+            && FoeInReach(unit, GroupAiRoleMoves.ReachOf(guid));
 
     private static void SendToPlaces(List<UnitEntity> party, IReadOnlyList<TacticalFormationRules.Slot> slots, (int X, int Y)?[] places,
         UnitEntity leader, (int X, int Y) anchor, TacticalFormationRules.Facing anchorFacing, bool starts, float now, IInMapDataSupplier inMap)
@@ -258,22 +339,31 @@ internal static class GroupAiFormation
             var unit = party.Find(member => CoreGame.GuidOf(member) == slots[i].Unit);
             if (unit == null) continue;
             var guid = slots[i].Unit;
-            var skip = NotKept(unit) ?? (GroupAiSeedStay.Staying(unit) ? "seed" : null)
-                ?? (GroupAiRoleMoves.Out(guid) || RoamsNow(unit, guid, now) ? "role" : null);
+            var skip = NotKept(unit) ?? (GroupAiSeedStay.Staying(unit) || GroupAiSeedStay.Waiting(unit) ? "seed" : null)
+                ?? (GroupAiRoleMoves.Out(guid) || RoamsNow(unit, guid, now) ? "role" : null) ?? (GroupAiFillUp.Out(unit) ? GroupAiFillUpRules.Why : null);
             if (skip != null)
             {
                 NoteSkip(guid, skip);
                 continue;
             }
             held.Add(guid);
-            NoteSkip(guid, places[i] == null ? "noplace" : null);
-            if (places[i] == null) continue;
-            var why = GroupAiFormationRules.Why(fight, starts, now, lastHit.TryGetValue(guid, out var hit) ? hit : float.NegativeInfinity);
+            var waits = DecidesFirst(unit, guid);
+            // Still held while it is out for its seed or at the tank, so it follows no enemy meanwhile.
+            var steps = GroupAiStance.StepsForSeed(guid);
+            var kites = GroupAiKite.Out(guid);
+            var heals = fight && !CarriesOrder && GroupAiStance.OutForEmergency(unit, now);
+            NoteSkip(guid, places[i] == null ? "noplace" : waits ? "decides" : steps ? "seed-step" : kites ? "kite" : heals ? "emergency" : null);
+            if (places[i] == null || waits || steps || kites || heals) continue;
+            var why = GroupAiFormationRules.Why(fight, starts, now, lastHit.TryGetValue(guid, out var hit) ? hit : float.NegativeInfinity,
+                GroupAiRoleMoves.NobodyLeft(unit, guid) || GroupAiKite.GoesHome(guid));
             var place = places[i].Value;
             var stands = CoreGame.Position(unit);
             var since = orderedAt.TryGetValue(guid, out var sentAt) ? now - sentAt : float.PositiveInfinity;
             if (why == null || !GroupAiFormationRules.NeedsOrder((stands.x, stands.y), place, SentCell(guid),
                     GroupAiMoveWatch.Holds(unit) || PlayerMoveRuns(unit, guid), since)) continue;
+            if (!CarriesOrder && StaysBeside(party, slots, places, unit, place, now)) continue;
+            if (!CarriesOrder && GroupAiZones.MustWait(unit, new Vector2Int(place.X, place.Y))) continue;
+            if (GroupAiAreaWait.Holds(unit, new Vector2Int(place.X, place.Y), GroupAiPlayerHandRules.FormationWalk)) continue;
             var from = (stands.x, stands.y);
             var stuck = GroupAiFormationRules.Unmoved(unmoved.TryGetValue(guid, out var count) ? count : 0, GroupAiMoveWatch.LastUnmoved(unit.Guid.ToString()),
                 from, orderedFrom.TryGetValue(guid, out var before) ? before : null);
@@ -281,10 +371,11 @@ internal static class GroupAiFormation
             if (stuck >= GroupAiFormationRules.AsideAfter && StepAside(unit, guid, from, place, stuck, inMap, now)) continue;
             unmoved[guid] = stuck;
             if (ordered.TryGetValue(guid, out var sentTo) && sentTo == place) LogPulled(unit, guid, place, from);
-            if (!GroupAiZones.OrderMove(unit, new Vector2Int(place.X, place.Y), "formation")) continue;
+            if (!GroupAiZones.OrderMove(unit, new Vector2Int(place.X, place.Y), GroupAiPlayerHandRules.FormationWalk)) continue;
             if (!anchors.ContainsKey(guid)) LogAside(guid, slots[i], anchor, anchorFacing, place, places, leader, party);
             ordered[guid] = place;
             orderedAt[guid] = now;
+            beside.Remove(guid);
             NoteAside(guid, slots[i], anchor, anchorFacing, place);
             GroupAiPolicy.Log(GroupAiFormationRules.Line(guid.ToString("D"), why.Value, place.X, place.Y, anchorFacing.ToString().ToLowerInvariant()) + " tick=" + Tick());
         }
@@ -328,14 +419,9 @@ internal static class GroupAiFormation
         };
     }
 
-    // A cell a unit can take: the game's movable check, or a cell a unit that will move away stands on (its own cell reads as taken
-    // to that check). The formation's places, the direction where the leader stops and the group's move order use it.
+    // A cell a unit can take (GroupAiGround), or a cell a unit that will move away stands on (its own cell reads as taken there). The formation's places, the direction where the leader stops and the group's move order use it.
     internal static Func<int, int, bool> Walkable(HashSet<(int, int)> standing, IInMapDataSupplier inMap)
-        => (x, y) =>
-        {
-            var cell = new Vector2Int(x, y);
-            return standing.Contains((x, y)) || inMap.GetNearMovablePosition(cell) == cell;
-        };
+        => (x, y) => standing.Contains((x, y)) || GroupAiGround.Takes(inMap, x, y);
 
     private static long Tick() => CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
 
@@ -346,6 +432,7 @@ internal static class GroupAiFormation
         foreach (var pair in cells) planned[pair.Key] = (pair.Value, now);
         if (plan.WithLeader)
         {
+            KeepOnOrder(cells.ContainsKey);
             trail.Clear();
             leaderGoal = plan.Click;
             goalFrom = leaderAt;
@@ -416,6 +503,8 @@ internal static class GroupAiFormation
         if (task != null && GroupAiFormationRules.BusyOrder(task.TryCast<MoveTask>() != null, AttacksFoe(task)))
             busy[guid] = (task.Pointer, task.GetIl2CppType().Name, now);
         else busy.Remove(guid);
+        workedAt.Remove(guid);
+        needAt.Remove(guid);
         if (planned.Remove(guid, out var plan) && now - plan.At <= GroupAiFormationRules.PlanSeconds)
         {
             var cell = plan.Cell;
@@ -427,6 +516,8 @@ internal static class GroupAiFormation
             ordered[guid] = cell;
             orderedAt[guid] = GameClock.Now;
             groupOrdered.Add(guid);
+            onOrder.Add(guid);
+            if (guid == lastLeaderGuid) leaderOrder = null;
             memberOrders.Remove(guid);
             waypointCells.Remove(guid);
             waypointRun.Remove(guid);
@@ -435,8 +526,11 @@ internal static class GroupAiFormation
             return;
         }
         groupOrdered.Remove(guid);
+        onOrder.Remove(guid);
         if (guid == lastLeaderGuid)
         {
+            // The others only follow the leader from here on.
+            if (task?.TryCast<MoveTask>() != null) onOrder.Clear();
             waypointCells.Remove(guid);
             leaderOrder = task?.TryCast<MoveTask>() is { } leaderMove ? (leaderMove.TargetPosition.x, leaderMove.TargetPosition.y) : null;
             leaderOrderAt = now;
@@ -447,6 +541,7 @@ internal static class GroupAiFormation
         {
             waypointRun.Add(guid);
             groupOrdered.Add(guid);
+            onOrder.Add(guid);
             memberOrders.Remove(guid);
             if (TacticalFormationMove.WaypointsLeft(guid) == 0) waypointCells.Remove(guid);
             ReleaseHand(guid, "group");
@@ -517,7 +612,7 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_PULLED unit={guid:D} place={place.X},{place.Y} at={at.X},{at.Y} task={task} tick={Tick()}");
     }
 
-    private static (int X, int Y)? CurrentMoveTarget(UnitEntity unit)
+    internal static (int X, int Y)? CurrentMoveTarget(UnitEntity unit)
     {
         var brain = CoreGame.TickHandler(CoreGame.CurrentMap)?._taskSystem?._performers?.GetEntityBrain(unit.Cast<IEntity>());
         var move = brain?.GetTask()?.TryCast<MoveTask>();
@@ -547,9 +642,34 @@ internal static class GroupAiFormation
         if (leaderGoal != null || PlayerMoveRuns(leader, guid)) return true;
         if (leaderOrder is not { } cell) return false;
         // The order counts from the moment it is given, before the game's brain has taken the task (GroupAiFormationRules.PlanSeconds).
-        if (GameClock.Now - leaderOrderAt <= GroupAiFormationRules.PlanSeconds || CurrentMoveTarget(leader) == cell) return true;
-        leaderOrder = null;
-        return false;
+        var target = CurrentMoveTarget(leader);
+        if (GameClock.Now - leaderOrderAt <= GroupAiFormationRules.PlanSeconds || target == cell) return true;
+        // The game may pick another cell on the way than the clicked one; a walk of Core's own is no walk of the player.
+        leaderOrder = GroupAiMoveWatch.Holds(leader) ? null : target;
+        return leaderOrder != null;
+    }
+
+    // Where the player's walk of the leader ends, on the one look that finds it over; null on every other look.
+    private static (int X, int Y)? WalkEnd(Guid leader, bool leads, (int X, int Y) at)
+    {
+        if (leads)
+        {
+            walkGoal = leaderGoal ?? leaderOrder ?? (ordered.TryGetValue(leader, out var sent) ? sent : null);
+            return null;
+        }
+        if (walkGoal is not { } goal) return null;
+        walkGoal = null;
+        return GroupAiFormationRules.WalkEnd(at, goal);
+    }
+
+    // One line per change of the fight's middle.
+    private static void LogCenter((int X, int Y) center, (int X, int Y) leaderAt, string why)
+    {
+        if (!fight) loggedCenter = null;
+        if (!fight || loggedCenter == center) return;
+        var from = loggedCenter is { } before ? $"{before.X},{before.Y}" : "-";
+        loggedCenter = center;
+        GroupAiPolicy.Log($"CORE_AI_FORMATION_CENTER cell={center.X},{center.Y} from={from} leader={leaderAt.X},{leaderAt.Y} why={why} tick={Tick()}");
     }
 
     internal static void ForgetHand(Guid unit)
@@ -558,6 +678,10 @@ internal static class GroupAiFormation
         handQuiet.Remove(unit);
         DropAnchor(unit, "switch");
     }
+
+    // The leading main tank's attack order is over for long enough (GroupAiLedTankRules.OrderOver): it is held by hand no longer, though
+    // the fight goes on.
+    internal static void OrderOver(Guid unit) => ReleaseHand(unit, "order-over");
 
     private static void ReleaseHand(Guid unit, string reason)
     {
@@ -608,11 +732,11 @@ internal static class GroupAiFormation
     private static bool PlaceByHand(UnitEntity unit, Guid guid, IEntity foe, string reason)
     {
         var basic = CoreGame.Component<SkillComponent>(unit.Cast<IEntity>())?.GetBasicAttackSkill();
-        var range = GroupAiChase.SkillRange(basic);
+        var range = GroupAiChase.SkillRange(unit, basic);
         var inMap = CoreGame.InMap;
         if (inMap == null) return false;
         var from = inMap.GetLogicalPosition(unit.Guid);
-        var to = inMap.GetLogicalPosition(foe.Guid);
+        var to = NearestCell(inMap, from, foe);
         if (GroupAiFormationRules.InReach(from.x, from.y, to.x, to.y, range)) return false;
         placedByHand.Add(guid);
         handQuiet.Remove(guid);
@@ -651,8 +775,12 @@ internal static class GroupAiFormation
 
     private static bool StepAside(UnitEntity unit, Guid guid, (int X, int Y) from, (int X, int Y) place, int stuck, IInMapDataSupplier inMap, float now)
     {
-        var aside = GroupAiFormationRules.Aside(from, place, (x, y) => { var cell = new Vector2Int(x, y); return inMap.GetNearMovablePosition(cell) == cell; });
-        if (aside == null || !GroupAiZones.OrderMove(unit, new Vector2Int(aside.Value.X, aside.Value.Y), "formation-aside")) return false;
+        var aside = GroupAiFormationRules.Aside(from, place, (x, y) =>
+        {
+            var cell = new Vector2Int(x, y);
+            return GroupAiGround.Takes(inMap, x, y) && (CarriesOrder || !GroupAiZones.WayCrosses(unit, cell));
+        });
+        if (aside == null || !GroupAiZones.OrderMove(unit, new Vector2Int(aside.Value.X, aside.Value.Y), GroupAiPlayerHandRules.FormationAside)) return false;
         unmoved[guid] = 0;
         ordered[guid] = place;
         orderedAt[guid] = now;
@@ -685,22 +813,42 @@ internal static class GroupAiFormation
         GroupAiPolicy.Log($"CORE_AI_FORMATION_IDLE_FREE unit={guid:D} cell={cell.x},{cell.y}");
     }
 
+    // A tank waiting at the edge of the grid is held there the same way (GroupAiRoleMoves), and a member on the cell the player sent it to in
+    // the fight (GroupAiHandPlace).
     internal static bool Holds(UnitEntity unit)
-        => unit != null && ((held.Contains(CoreGame.GuidOf(unit)) && Keeps(unit)) || GroupAiSeedStay.Holds(unit));
+        => unit != null && (((held.Contains(CoreGame.GuidOf(unit)) || GroupAiRoleMoves.StandsInGrid(CoreGame.GuidOf(unit))) && Keeps(unit)) || GroupAiSeedStay.Holds(unit) || GroupAiRoleMoves.WaitsAtEdge(unit) || GroupAiHandPlace.Holds(unit));
+
+    // The cell of a unit that the reach of any member is measured to, in its place or not (GroupAiFormationRules.StrikeCell).
+    internal static Vector2Int NearestCell(IInMapDataSupplier inMap, Vector2Int from, IEntity foe)
+    {
+        var at = inMap.GetLogicalPosition(foe.Guid);
+        var held = inMap.GetOccupyPositions(foe.Guid);
+        if (held == null || held.Count <= 1) return at;
+        var cells = new List<(int X, int Y)>();
+        for (var i = 0; i < held.Count; i++) cells.Add((held[i].x, held[i].y));
+        var nearest = GroupAiFormationRules.StrikeCell((from.x, from.y), (at.x, at.y), cells);
+        return new Vector2Int(nearest.X, nearest.Y);
+    }
 
     internal static IEntity Retarget(UnitEntity owner, ActiveSkill_Base skill, IEntity target, IInMapDataSupplier inMap)
     {
-        if (!Holds(owner) || skill == null || target == null || inMap == null || target.Guid == owner.Guid) return null;
-        var range = GroupAiChase.SkillRange(skill.Key);
+        if (!Holds(owner) || skill == null || target == null || inMap == null || target.Guid == owner.Guid || GroupAiPolicy.KeepsSeed(owner, skill)) return null;
+        var range = GroupAiChase.SkillRange(owner, skill.Key);
         var from = inMap.GetLogicalPosition(owner.Guid);
-        var to = inMap.GetLogicalPosition(target.Guid);
+        var to = NearestCell(inMap, from, target);
         if (target.Faction == owner.Faction || GroupAiFormationRules.InReach(from.x, from.y, to.x, to.y, range)) return null;
+        return NearestFoeInReach(owner, from, range, inMap);
+    }
+
+    // The nearest enemy in reach of the cell that is not left asleep, null for none.
+    internal static IEntity NearestFoeInReach(UnitEntity owner, Vector2Int from, int range, IInMapDataSupplier inMap)
+    {
         var foes = new List<UnitEntity>();
         var spots = new List<(int X, int Y)>();
         foreach (var unit in CoreGame.MapUnits())
         {
-            if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy) continue;
-            var spot = inMap.GetLogicalPosition(unit.Guid);
+            if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy || GroupAiAsleep.LeavesAlone(owner, unit) || !GroupAiHandPlace.Counts(owner, unit)) continue;
+            var spot = NearestCell(inMap, from, unit.Cast<IEntity>());
             foes.Add(unit);
             spots.Add((spot.x, spot.y));
         }
@@ -708,19 +856,26 @@ internal static class GroupAiFormation
         return nearest < 0 ? null : foes[nearest].Cast<IEntity>();
     }
 
+    internal static IEntity StepTarget(UnitEntity owner, ActCombatBehaviourTask task)
+        => GroupAiFormationRules.StepTarget(task?.TargetEntity,
+            task == null ? null : CoreGame.Component<CombatInfoComponent>(owner.Cast<IEntity>())?.GetCombatBehaviour()?.TargetEntity);
+
     internal static bool CancelsMove(UnitEntity owner, ActCombatBehaviourTask task)
     {
-        if (task == null || !Holds(owner) || GroupAiChase.Ordered(owner, task.TargetEntity)) return false;
-        var target = task.TargetEntity;
+        if (task == null) return false;
+        if (!Holds(owner)) return GroupAiRoleMoves.LeavesGrid(owner, task) || GroupAiRoleMoves.LedTankStays(owner, task);
+        var target = StepTarget(owner, task);
+        if (GroupAiChase.Ordered(owner, target)) return false;
         var skill = task.Skill;
         var inMap = CoreGame.InMap;
         if (target == null || skill == null || inMap == null) return false;
-        var range = GroupAiChase.SkillRange(skill.Key);
+        var range = GroupAiChase.SkillRange(owner, skill.Key);
         var from = inMap.GetLogicalPosition(owner.Guid);
-        var to = inMap.GetLogicalPosition(target.Guid);
+        var to = NearestCell(inMap, from, target);
         return !GroupAiFormationRules.InReach(from.x, from.y, to.x, to.y, range);
     }
 
+    // For a damage dealer none that is asleep (GroupAiAsleep).
     internal static bool FoeInReach(UnitEntity owner, int range)
     {
         var inMap = CoreGame.InMap;
@@ -728,14 +883,14 @@ internal static class GroupAiFormation
         var from = inMap.GetLogicalPosition(owner.Guid);
         foreach (var unit in CoreGame.MapUnits())
         {
-            if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy) continue;
-            var at = inMap.GetLogicalPosition(unit.Guid);
+            if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy || GroupAiAsleep.LeavesAlone(owner, unit)) continue;
+            var at = NearestCell(inMap, from, unit.Cast<IEntity>());
             if (GroupAiFormationRules.InReach(from.x, from.y, at.x, at.y, range)) return true;
         }
         return false;
     }
 
-    private static bool InCombat(UnitEntity unit)
+    internal static bool InCombat(UnitEntity unit)
         => CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatState() == CombatState.InCombat;
 
     private static string NotFree(UnitEntity unit)
@@ -750,6 +905,10 @@ internal static class GroupAiFormation
                 return "busy";
             busy.Remove(guid);
         }
+        if (GroupAiFormationRules.FinishesFeeding(fight, !fight && TaskOf(unit)?.TryCast<FeedingTask>() != null)) return "feeding";
+        if (GroupAiFormationRules.FinishesBandage(fight, !fight && GroupAiBandageUse.Puts(unit, TaskOf(unit)))) return "bandage";
+        if (StaysAtWork(guid)) return GroupAiFormationWorkRules.Why;
+        if ((GroupAiFormationRules.FinishesNeed(fight, leaderLed, (int?)TaskOf(unit)?.Type) ?? AfterNeed(guid)) is { } need) return need;
         if (handQuiet.TryGetValue(guid, out var until))
         {
             if (GameClock.Now < until) return "quiet";
@@ -776,17 +935,20 @@ internal static class GroupAiFormation
         var on = TacticalFormation.IsOn(CoreGame.GuidOf(unit));
         var lying = Lying(unit);
         if (GroupAiFormationRules.Keeps(notFree == null, on, lying)) return null;
-        return notFree ?? (!on ? "off" : "lying");
+        // With its formation off nothing keeps it here, its work neither.
+        return !on && notFree == GroupAiFormationWorkRules.Why ? "off" : notFree ?? (!on ? "off" : "lying");
     }
 
-    private static bool Keeps(UnitEntity unit) => NotKept(unit) == null;
+    internal static bool Keeps(UnitEntity unit) => NotKept(unit) == null;
 
     private static bool RunsTask(UnitEntity unit, IntPtr ordered, string type)
     {
-        if (!CoreGame.TryMapOfUnit(unit, out var map)) return false;
-        var task = CoreGame.TickHandler(map)?._taskSystem?._performers?.GetEntityBrain(unit.Cast<IEntity>())?.GetTask();
+        var task = TaskOf(unit);
         return task != null && GroupAiFormationRules.SameTask(task.Pointer == ordered, task.GetIl2CppType().Name == type);
     }
+
+    internal static TaskBase TaskOf(UnitEntity unit)
+        => CoreGame.TryMapOfUnit(unit, out var map) ? CoreGame.TickHandler(map)?._taskSystem?._performers?.GetEntityBrain(unit.Cast<IEntity>())?.GetTask() : null;
 
     private static bool AttacksFoe(TaskBase task)
     {
@@ -889,27 +1051,45 @@ internal static class GroupAiFormationIdlePatch
 internal static class GroupAiFormationHoldPatch
 {
     private static int failures;
+    private static int noteFailures;
 
     private static void Postfix(SetSkillMoveTarget __instance, ref bool __result)
     {
-        if (__result) return;
+        UnitEntity owner = null;
+        ActCombatBehaviourTask task = null;
+        string reason = null;
         try
         {
-            var owner = __instance._owner?.TryCast<UnitEntity>();
+            owner = __instance._owner?.TryCast<UnitEntity>();
             if (owner == null) return;
-            var task = __instance._task?.TryCast<ActCombatBehaviourTask>();
-            if (owner.Faction == FactionType.Player && GroupAiSettings.Enabled && !GroupAiChase.Ordered(owner, task?.TargetEntity)
-                && GroupAiMoveWatch.Stops(owner))
-            {
-                __result = true;
-                return;
-            }
-            if (GroupAiFormation.CancelsMove(owner, task)) __result = true;
-            else if (GroupAiChase.Holds(owner, task)) __result = true;
+            task = __instance._task?.TryCast<ActCombatBehaviourTask>();
+            reason = __result ? "game" : Why(owner, task);
+            if (reason != null) __result = true;
         }
         catch (Exception ex)
         {
             if (++failures <= 3) DelversHost.Warning("CORE_AI_FORMATION_HOLD_FAILED: " + ex.Message);
+            return;
         }
+        try { GroupAiLeave.Asked(owner, task, reason); }
+        catch (Exception ex)
+        {
+            if (++noteFailures <= 3) DelversHost.Warning("CORE_AI_FORMATION_LEFT_FAILED: " + ex.Message);
+        }
+    }
+
+    // Why the walk ends here, null when it goes on.
+    private static string Why(UnitEntity owner, ActCombatBehaviourTask task)
+    {
+        // A bandage on the unit itself takes no step: cancelled here, it would be lost with the walk it interrupts.
+        if (GroupAiBandageUse.DressesItself(owner, task)) return null;
+        if (GroupAiFillUp.CancelsMove(owner, task)) return "reach";
+        if (GroupAiChase.TurnsFrom(owner, task)) return "turns";
+        if (owner.Faction == FactionType.Player && GroupAiSettings.Enabled && !GroupAiChase.Ordered(owner, task?.TargetEntity)
+            && GroupAiMoveWatch.Stops(owner)) return "order";
+        if (GroupAiRoleMoves.EndsStrayWalk(owner)) return "own-foe";
+        if (GroupAiHealFirst.EndsWalk(owner, task)) return "heal";
+        if (GroupAiFormation.CancelsMove(owner, task)) return "reach";
+        return GroupAiChase.Holds(owner, task) ? "role" : null;
     }
 }

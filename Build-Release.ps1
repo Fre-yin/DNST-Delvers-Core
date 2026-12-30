@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Version = '0.5.7',
+    [string]$Version = '0.5.8',
     [string]$MelonGameDir = '',
     [string]$BepInExGameDir = '',
     [switch]$ValidateOnly,
@@ -182,6 +182,21 @@ function Assert-CoreAssetsListed {
     }
 }
 
+function Assert-CoreImageCredits([int]$Images, [int]$Screenshots, [int]$Sounds) {
+    $folder = Join-Path $root 'Public\Core'
+    if (-not (Test-Path -LiteralPath $folder)) { $folder = $root }
+    $licensing = (Get-Content -LiteralPath (Join-Path $folder 'LICENSING.txt') -Raw -Encoding UTF8) -replace '\s+', ' '
+    $notices = (Get-Content -LiteralPath (Join-Path $folder 'THIRD_PARTY_NOTICES.md') -Raw -Encoding UTF8) -replace '\s+', ' '
+    if ($licensing -notmatch '(\d+) der (\d+) Bilder im Ordner Core .*? (\d+) Bilder sind Bearbeitungen .*? und (\d+) sind Aufnahmen') { throw 'LICENSING.txt: the picture counts were not found.' }
+    $own, $all, $edited, $shots = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4]
+    if ($notices -notmatch 'Von den (\d+) \w+ Bildern im Ordner `Core` des Pakets sind (\d+) eigene Werke .*? Die \w+ (\d+) sind eigene Bearbeitungen') { throw 'THIRD_PARTY_NOTICES.md: the picture counts were not found.' }
+    $sameShares = [int]$Matches[1] -eq ($Images - $Screenshots) -and [int]$Matches[2] -eq $own -and [int]$Matches[3] -eq $edited
+    if ($all -ne $Images -or $shots -ne $Screenshots -or ($own + $edited + $shots) -ne $Images -or -not $sameShares -or
+        $Sounds -ne 2 -or $licensing -notmatch "two mod DLLs, $Images images and two sounds") {
+        throw "The picture credits differ from the package: $Images pictures, $Screenshots of them screenshots, $Sounds sounds."
+    }
+}
+
 function Assert-PngDimensions([string]$Path, [int]$Width, [int]$Height) {
     $bytes = [IO.File]::ReadAllBytes($Path)
     $signature = [byte[]](137,80,78,71,13,10,26,10)
@@ -249,7 +264,7 @@ function New-LoaderZip([object[]]$Plan, [string]$Package, [string]$Stage, [strin
         id = $id; name = "Delvers $Package"; version = $modVersion; author = 'Fre-yin'; kind = 'bepinex'
         scope = 'gameplay'; save_dependent = $true
     }
-    if ($Package -eq 'Frieren') { $manifest.requires = @('delvers-core>=0.5.4') }
+    if ($Package -eq 'Frieren') { $manifest.requires = @('delvers-core>=0.5.8') }
     $manifest.platforms = [ordered]@{ any = [ordered]@{ files = $files } }
     $json = ($manifest | ConvertTo-Json -Depth 6) + "`n"
     $jsonBytes = [Text.UTF8Encoding]::new($false).GetBytes($json)
@@ -429,6 +444,8 @@ try {
 
     Test-PackageValidator
     Assert-CoreAssetsListed
+    $screenshots = @($CoreAssets.Keys | Where-Object { $_ -like 'Guide_*' }).Count
+    Assert-CoreImageCredits $CoreAssets.Count $screenshots $CoreSounds.Count
     Test-PngDimensionCheck
     "PASS: Core image plan matches Core\Assets ($($CoreAssets.Count) images)"
     foreach ($loader in $loaders) {

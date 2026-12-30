@@ -1,0 +1,17 @@
+All bandages now heal, over 12 seconds and as a percentage of the whole health: Light Bandage 15%, Heavy Bandage 25%, Herbal Bandage 40%, Salve Bandage 60% and at least 400.
+Herbal Bandage: it now halves a heavy bleeding instead of stopping it.
+Bandages can be used at any time, even without bleeding.
+Merchants also carry light and heavy bandages when wounds are turned off.
+Group AI: without bleeding, it uses bandages only below 75% health and only if no healer can restore it.
+Gathering: when you send characters to resources, the formation no longer calls them back. They take the nearest one first and stop when their bag is full.
+Eating and sleeping: the formation no longer calls your characters back while they do this, as long as there is no fight.
+With group AI or Tac, stunned or rooted characters remember your order and carry it out afterwards.
+With group AI or Tac, an enemy you clicked stays the target until it is defeated, you give another order or the fight ends.
+Hold Position now stops characters at once when the formation or the group AI has sent them.
+When you place a character yourself during a fight, it stays there as long as it can reach an enemy from that spot. This does not apply to the main tank.
+Roles: the bonus stays even when you turn Tac off.
+AI: Group AI and Tac are refined. Tank, damage and healing work together better.
+Bleeding: The deeper the floor, the more often hits open wounds.
+Summoned creatures now attack together with their master.
+Better visual clarity for bandits with the Glacier spell.
+Many small bugs fixed.

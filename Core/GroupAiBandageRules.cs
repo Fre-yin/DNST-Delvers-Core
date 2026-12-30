@@ -26,6 +26,11 @@ internal static class GroupAiBandageRules
         return pool < (healer ? HealerPoolLimit : PoolLimit) ? "cd" : null;
     }
 
+    // Whether a second tank with heals spares a member the bandage: never one that bleeds, else one it may heal and reaches from where it
+    // stands, with a charge of Lifebloom left or the member well covered by it.
+    internal static bool SecondTankHeals(bool bleeding, bool allowed, bool reaches, int charges, int stacks)
+        => !bleeding && allowed && reaches && (charges > 0 || stacks >= 2);
+
     internal static string Want(bool severe, float pool) => severe || pool < PoolLimit ? Salve : Herbal;
 
     internal static string Want(bool severe, float pool, bool fatal) => fatal ? AidKit : Want(severe, pool);
@@ -70,6 +75,15 @@ internal static class GroupAiBandageRules
             _ => null
         };
     }
+
+    // A light wound without running bleeding loses a whole point every three seconds and closes with the last one, about when a bandage would
+    // be on: the care after a fight leaves it. Every other wound is dressed as before, a lethal one always. Not asked in a fight, where the
+    // bandage's own heal counts too, and not for the player's bandages.
+    internal const double LastPoint = 1.0;
+    internal const string Closing = "none:closing";
+
+    internal static bool ClosesByItself(WoundRules.Stage stage, double buffer, bool bleeding)
+        => stage == WoundRules.Stage.Light && !bleeding && buffer > 0 && buffer <= LastPoint;
 
     internal readonly record struct BagCounts(int Salves, int Herbals, int Heavies, int Lights, int Kits)
     {

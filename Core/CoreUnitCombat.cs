@@ -63,6 +63,7 @@ internal static class CoreUnitCombat
                 return;
             }
             if (excluded == "replace") target = replacement;
+            if (target != null) SummonFollowTarget.Choose(unit, target);
         }
         var selector = (self ? EntityTargetSelector.Self() : target == null ? EntityTargetSelector.ClosestHostile() : EntityTargetSelector.SpecificTarget(target)).Cast<ICombatTargetSelector>();
         if (CoreUnitRules.AimsAtCell(targetType))

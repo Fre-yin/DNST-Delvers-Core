@@ -4,11 +4,11 @@
 
 Shared core for Dungeon Settlers character mods. Core brings the story characters **Lowell, Liana and Kragas** into recruitment and gives character packs a small, stable API.
 
-**Version 0.5.7 for BepInEx. Core API 1.15.0.**
+**Version 0.5.8 for BepInEx. Core API 1.41.0.**
 
 ## Downloads
 
-The mod package `DelversCore-0.5.7-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
+The mod package `DelversCore-0.5.8-BepInEx.zip` is on the [Releases](../../releases) page. From 0.5.0 on, Delvers is available for BepInEx only; MelonLoader is no longer supported. The MelonLoader versions up to 0.4.1 are being archived.
 
 The automatically generated source-code archives are not installation packages.
 
@@ -23,7 +23,7 @@ The automatically generated source-code archives are not installation packages.
 - **Delvers menu:** In the game's options, the last tab "Delvers" opens the settings of Core and the installed Delvers packs. During a running campaign it is locked and only available from the title menu. There you can turn Lowell, Liana and Kragas off as founders one by one, and switch Apocalypse, the pause rule, the revive scroll, the Apocalypse options for other difficulties (the forest bandits and the smaller bandit groups among them), the hints, the question before a burial, the group AI, the shield band and the tactical formation on or off.
 - **Apocalypse difficulty:** one step above Downfall, separately for combat and management, available when you create a campaign once Downfall is unlocked. For now the game's enemies use Downfall's values. In combat Apocalypse, enemies attack at once, unaware enemies take no extra damage, and the pause key only slows time to half speed, for up to 5 seconds, and recharges. Without Core, such a campaign loads as Downfall.
 - **Revival:** With the revive scroll, a living character brings back a dead party member, standing up next to the body after 20 seconds. How often this works depends on the combat difficulty: 2 times on Apocalypse and Downfall, 4 times on Very Hard, unlimited below. Afterwards health and energy are capped for a while. The guild merchant always sells the scroll, dungeon merchants sometimes. Without Core it stays a return scroll.
-- **Bleeding and first aid:** in combat Apocalypse, bleeding no longer stops on its own. It keeps draining in four stages until a bandage, the aid kit, the portal or a revive stops it. Bandages are sold by merchants and made at the workbench and the alchemy table.
+- **Bleeding and first aid:** in combat Apocalypse, bleeding no longer stops on its own. It keeps draining in four stages until a bandage, the aid kit, the portal or a revive stops it. Bandages also heal without bleeding. You get them from merchants and at the workstations.
 - **Enemy abilities:** in combat Apocalypse, some enemies cause bleeding with their hits, some casters silence their target, and spore enemies put it to sleep. Damage wakes a sleeping character.
 - **Forest bandits:** in combat Apocalypse, an enemy group of its own with its own group control and its own values. In the Vile Forest you may come across their camp and smaller bandit groups, and their boss party drops special items. In the Delvers menu you can also switch them on for other difficulties, where they are weaker.
 - **Strip equipment:** Alt and right click on the body of a party member or a bandit offers "Strip Equipment"; the body then drops everything it wears.
@@ -52,7 +52,7 @@ Back up your saves before first use. Core runs on its own; character packs need 
 
 ## Tested
 
-For 0.5.7, 1982 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.42 together with Frieren 0.5.3 and Extended Hotbar 1.0.6.
+For 0.5.8, 3170 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.42 together with Frieren 0.5.3 and Extended Hotbar 1.0.6.
 
 For 0.5.5, 1847 Core checks and 134 Frieren checks passed offline with no build warnings. In game, Core ran under BepInEx `6.0.0-be.788` on DS_B.0.4.41 together with Frieren 0.5.3 and Extended Hotbar 1.0.4.
 

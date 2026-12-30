@@ -12,6 +12,9 @@ internal static class GroupAiAftercareRules
         { GroupAiBandageRules.AidKit, GroupAiBandageRules.Salve, GroupAiBandageRules.Herbal, GroupAiBandageRules.Heavy, GroupAiBandageRules.Light };
     private static readonly string[] StacksOrder =
         { GroupAiBandageRules.Herbal, GroupAiBandageRules.Salve, GroupAiBandageRules.Heavy, GroupAiBandageRules.Light };
+    // A heavy wound: only the salve closes it. The herbal one halves it, and the next look finds what is left.
+    private static readonly string[] HeavyOrder =
+        { GroupAiBandageRules.Salve, GroupAiBandageRules.Herbal, GroupAiBandageRules.Heavy, GroupAiBandageRules.Light };
     private static readonly string[] SmallOrder =
         { GroupAiBandageRules.Light, GroupAiBandageRules.Heavy, GroupAiBandageRules.Herbal, GroupAiBandageRules.Salve };
     private static readonly string[] MiddleOrder =
@@ -22,6 +25,7 @@ internal static class GroupAiAftercareRules
     internal static string[] Order(WoundRules.Stage stage, double buffer, double maxLife, bool stacksRunning)
     {
         if (stage == WoundRules.Stage.Fatal) return LethalOrder;
+        if (stage == WoundRules.Stage.Heavy) return HeavyOrder;
         if (stacksRunning) return StacksOrder;
         if (!(maxLife > 0)) return LargeOrder;
         if (buffer <= BandageRules.ShareOf(BandageRules.Kind.Light) * maxLife) return SmallOrder;
@@ -37,6 +41,20 @@ internal static class GroupAiAftercareRules
 
     internal static int Urgency((WoundRules.Stage Stage, double Buffer) a, (WoundRules.Stage Stage, double Buffer) b)
         => a.Stage != b.Stage ? b.Stage.CompareTo(a.Stage) : b.Buffer.CompareTo(a.Buffer);
+
+    // Whether the running heal of the bandage put on last closes the wound, so another bandage would be wasted. The heal arrives weakened by the
+    // wound's stage (WoundRules.HealFactor), fills the missing health first, and only the rest takes the blood loss, point for point. What the
+    // wound drains meanwhile changes nothing: the blood loss falls by what the missing health grows. Running bleeding adds blood loss and a
+    // lethal wound does not wait, so both are dressed at once.
+    internal static bool HealCloses(WoundRules.Stage stage, double buffer, double maxLife, double missing, double healLeft, bool bleeding)
+        => stage != WoundRules.Stage.None && stage != WoundRules.Stage.Fatal && !bleeding && healLeft > 0
+            && healLeft * WoundRules.HealFactor(stage, buffer, maxLife) >= buffer + Math.Max(0, missing);
+
+    internal const string Healing = "none:healing";
+
+    internal static string HealingLine(string unit, string stage, double buffer, float pool, double healLeft, double missing, long tick)
+        => Line(unit, null, stage, buffer, pool, Healing, null, tick)
+            + string.Format(CultureInfo.InvariantCulture, " heal-left={0:0.0} missing={1:0.0}", healLeft, Math.Max(0, missing));
 
     internal static bool Quiet(float now, float lastCombat) => now - lastCombat >= QuietSeconds;
 

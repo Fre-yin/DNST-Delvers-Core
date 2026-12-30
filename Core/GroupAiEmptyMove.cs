@@ -10,6 +10,7 @@ using TaskStatus = Il2CppBehaviorDesigner.Runtime.Tasks.TaskStatus;
 
 namespace DungeonSettlersDelvers.Core;
 
+// A damage dealer with nobody but sleepers in reach is marked at its choice of the target, with and without the group AI (GroupAiAsleep).
 internal static class GroupAiEmptyMove
 {
     private const float ReportSeconds = 10f;

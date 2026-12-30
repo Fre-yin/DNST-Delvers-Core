@@ -23,12 +23,11 @@ internal static class TacticalRoleBonusSection
             Check(CoreSaveEffects.Strip(save, out var removed) == "[{\"Key\": \"AFFECTER_Human\", \"Stack\": 1, \"Duration\": 0.0}]" && removed == 1,
                 "role bonus: " + key + " never reaches the game's part of a save");
         }
-        Check(TacticalRoleBonusRules.Wanted(true, true, true, false, TacticalRole.Tank) == TacticalRole.Tank
-                && TacticalRoleBonusRules.Wanted(false, true, true, false, TacticalRole.Tank) == TacticalRole.Neutral
-                && TacticalRoleBonusRules.Wanted(true, false, true, false, TacticalRole.Tank) == TacticalRole.Neutral
-                && TacticalRoleBonusRules.Wanted(true, true, false, false, TacticalRole.Tank) == TacticalRole.Neutral
-                && TacticalRoleBonusRules.Wanted(true, true, true, true, TacticalRole.Tank) == TacticalRole.Neutral,
-            "role bonus: only a living member of the formation that applies, with its formation on");
+        Check(TacticalRoleBonusRules.Wanted(true, true, false, TacticalRole.Tank) == TacticalRole.Tank
+                && TacticalRoleBonusRules.Wanted(false, true, false, TacticalRole.Tank) == TacticalRole.Neutral
+                && TacticalRoleBonusRules.Wanted(true, false, false, TacticalRole.Tank) == TacticalRole.Neutral
+                && TacticalRoleBonusRules.Wanted(true, true, true, TacticalRole.Tank) == TacticalRole.Neutral,
+            "role bonus: every living member of the formation that applies, whatever its own switch says");
         Check(Changes(TacticalRole.Tank) == "RoleTank+1" && Changes(TacticalRole.Tank, ("RoleTank", 1)) == ""
                 && Changes(TacticalRole.Neutral) == "",
             "role bonus: the effect is given once and then left alone");

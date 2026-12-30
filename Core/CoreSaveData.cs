@@ -243,6 +243,7 @@ internal sealed class CoreSaveData
                 Unit = unit,
                 Key = key,
                 Active = Flag(skill, "active"),
+                Passive = Flag(skill, "passive"),
                 Extra = Flag(skill, "extra"),
                 QuickSlot = skill["slot"] is JsonValue slot && slot.TryGetValue<int>(out var index) ? index : -1,
                 AutoUse = Text(skill, "autoUse"),
@@ -271,6 +272,7 @@ internal sealed class CoreSaveData
                 ["extra"] = entry.Extra,
                 ["slot"] = entry.QuickSlot
             };
+            if (entry.Passive) skill["passive"] = true;
             if (entry.AutoUse != null) skill["autoUse"] = entry.AutoUse;
             if (entry.Cooldown != null) skill["cooldown"] = entry.Cooldown;
             if (entry.Duration != null) skill["duration"] = entry.Duration;
@@ -278,6 +280,46 @@ internal sealed class CoreSaveData
         }
         root["ownSkills"] = skills;
     }
+
+    // ---- the mods' skills learned in the trees (CoreSaveTreeSkills): price paid and order per unit ----
+
+    internal List<CoreSaveTreeSkills.Entry> TreeSkills()
+    {
+        var result = new List<CoreSaveTreeSkills.Entry>();
+        if (root["treeSkills"] is not JsonArray skills) return result;
+        foreach (var node in skills)
+        {
+            if (node is not JsonObject skill) continue;
+            var key = Text(skill, "key");
+            var tree = Text(skill, "tree");
+            if (!CoreSavePackKeys.IsPackSkill(key) || string.IsNullOrEmpty(tree) || !Guid.TryParse(Text(skill, "unit"), out var unit)) continue;
+            result.Add(new CoreSaveTreeSkills.Entry
+            {
+                Unit = unit, Key = key, Tree = tree, Price = Math.Max(0, Whole(skill, "price", 0)), Order = Whole(skill, "order", 0), Index = Whole(skill, "index", -1)
+            });
+        }
+        return result;
+    }
+
+    internal void SetTreeSkills(IReadOnlyList<CoreSaveTreeSkills.Entry> entries)
+    {
+        if (entries == null || entries.Count == 0)
+        {
+            root.Remove("treeSkills");
+            return;
+        }
+        var skills = new JsonArray();
+        foreach (var entry in entries)
+            skills.Add(new JsonObject
+            {
+                ["unit"] = entry.Unit.ToString("D"), ["key"] = entry.Key, ["tree"] = entry.Tree, ["price"] = entry.Price,
+                ["order"] = entry.Order, ["index"] = entry.Index
+            });
+        root["treeSkills"] = skills;
+    }
+
+    private static int Whole(JsonObject node, string name, int missing)
+        => node[name] is JsonValue value && value.TryGetValue<int>(out var number) ? number : missing;
 
     internal List<CoreSavePackEffects.Entry> PackEffects()
     {
@@ -404,6 +446,42 @@ internal sealed class CoreSaveData
                 ["cooldown"] = pair.Value.Cooldown
             };
         root["lifebloom"] = units;
+    }
+
+    // ---- the bandages' running heals per unit (BandageHeal): the kind, the health per second and the seconds left ----
+
+    private const string BandageHealsName = "bandageHeals";
+
+    internal Dictionary<Guid, BandageHealRules.Saved> BandageHeals()
+    {
+        var result = new Dictionary<Guid, BandageHealRules.Saved>();
+        if (root[BandageHealsName] is not JsonObject units) return result;
+        foreach (var pair in units)
+        {
+            if (!Guid.TryParse(pair.Key, out var guid) || pair.Value is not JsonObject entry
+                || entry["kind"] is not JsonValue kind || !kind.TryGetValue<string>(out var name)
+                || !Enum.TryParse<BandageRules.Kind>(name, out var bandage) || !Enum.IsDefined(bandage)
+                || entry["rate"] is not JsonValue rate || !rate.TryGetValue<double>(out var perSecond)
+                || entry["left"] is not JsonValue left || !left.TryGetValue<double>(out var seconds)) continue;
+            var saved = new BandageHealRules.Saved(bandage, perSecond, seconds);
+            if (saved.Usable) result[guid] = saved;
+        }
+        return result;
+    }
+
+    internal void SetBandageHeals(IReadOnlyDictionary<Guid, BandageHealRules.Saved> heals)
+    {
+        var units = new JsonObject();
+        foreach (var pair in heals)
+            if (pair.Value.Usable)
+                units[pair.Key.ToString("D")] = new JsonObject
+                {
+                    ["kind"] = pair.Value.Kind.ToString(),
+                    ["rate"] = pair.Value.PerSecond,
+                    ["left"] = pair.Value.Left
+                };
+        if (units.Count == 0) root.Remove(BandageHealsName);
+        else root[BandageHealsName] = units;
     }
 
     internal IReadOnlyList<CoreSaveResearch.Entry> Research()

@@ -21,6 +21,7 @@ internal static partial class GroupAiBandits
     }
 
     private static readonly Dictionary<string, Stay> stays = new(StringComparer.Ordinal);
+    private const string SeedWalk = "seed-stay";
     private static double stayBelow = SeedStayRules.BelowDefault, stayUntil = SeedStayRules.UntilDefault;
     private static int stayLines;
 
@@ -87,9 +88,11 @@ internal static partial class GroupAiBandits
         switch (step)
         {
             case "walk":
-                stay.Ordered = true;
                 var tile = new Vector2Int(cell.Value.X, cell.Value.Y);
-                if (!GroupAiBanditMoves.TryOrder(s.Unit, tile, "seed-stay"))
+                // The walk waits for an area of the own side and is not lost.
+                if (GroupAiZones.MustWait(s.Unit, tile)) return null;
+                stay.Ordered = true;
+                if (!GroupAiBanditMoves.TryOrder(s.Unit, tile, SeedWalk, s.InMap))
                 {
                     End(s, stay, "order");
                     return null;
@@ -165,7 +168,7 @@ internal static partial class GroupAiBandits
         return null;
     }
 
-    // The free cell of the area closest to the bandit: no other unit on it and the game's own nearest walkable cell.
+    // The free cell of the area closest to the bandit: no other unit on it and nothing but the dead (GroupAiGround).
     private static (int X, int Y)? FreeCell(Situation s, List<(int X, int Y)> area)
     {
         var taken = new HashSet<(int X, int Y)>();
@@ -175,10 +178,9 @@ internal static partial class GroupAiBandits
         {
             var cell = SeedStayRules.PickCell(area, taken, s.Self.Position.x, s.Self.Position.y);
             if (cell == null) return null;
-            var tile = new Vector2Int(cell.Value.X, cell.Value.Y);
             try
             {
-                if (s.InMap.GetNearMovablePosition(tile) == tile) return cell;
+                if (GroupAiGround.Takes(s.InMap, cell.Value.X, cell.Value.Y)) return cell;
             }
             catch (Exception)
             {

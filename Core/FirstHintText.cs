@@ -17,9 +17,9 @@ internal static class FirstHintText
         "출혈이 저절로 멈추지 않습니다. 계속 생명력을 잃으며, 몸은 스스로 회복되지 않습니다.\n##\n붕대로 출혈을 멈출 수 있습니다. 상인이 판매하며 직접 제작할 수도 있습니다. 포털도 출혈을 멈춥니다.",
         "Les saignements ne s'arrêtent plus seuls. Ils continuent de vider la santé et le corps ne guérit pas seul.\n##\nLes bandages arrêtent les saignements. Les marchands en vendent et on peut les fabriquer. Le portail arrête aussi les saignements.",
         "Blutungen hören nicht mehr von selbst auf. Sie bluten nach, und der Körper heilt nicht von selbst.\n##\nVerbände stillen Blutungen. Händler führen sie, und man kann sie herstellen. Auch das Portal stillt Blutungen.",
-        "Кровотечения больше не останавливаются сами. Они продолжают отнимать здоровье, а тело не восстанавливается само.\n##\nБинты останавливают кровотечения. Их продают торговцы, их можно изготовить. Портал тоже останавливает кровотечения.",
-        "流血不会再自行停止。它会持续消耗生命，身体也不会自行恢复。\n##\n绷带可以止血。商人有售，也可以自行制作。传送门同样能止血。",
-        "流血不會再自行停止。它會持續消耗生命，身體也不會自行恢復。\n##\n繃帶可以止血。商人有售，也可以自行製作。傳送門同樣能止血。",
+        "Кровотечения больше не останавливаются сами. Они продолжают отнимать здоровье, а тело не восстанавливается само.\n##\nПовязки останавливают кровотечения. Их продают торговцы, их можно изготовить. Портал тоже останавливает кровотечения.",
+        "流血不会再自行停止。它会持续消耗生命值，身体也不会自行恢复。\n##\n绷带可以止血。商人有售，也可以自行制作。传送门同样能止血。",
+        "流血不會再自行停止。它會持續消耗生命值，身體也不會自行恢復。\n##\n繃帶可以止血。商人有售，也可以自行製作。傳送門同樣能止血。",
         "出血はもう自然には止まりません。体力を失い続け、体は自然に回復しません。\n##\n包帯で出血を止められます。商人が扱っており、製作もできます。ポータルでも出血は止まります。",
         "Las hemorragias ya no se detienen solas. Siguen quitando salud y el cuerpo no se cura solo.\n##\nLas vendas detienen las hemorragias. Los comerciantes las venden y también puedes fabricarlas. El portal también las detiene.",
         "Sangramentos não param mais sozinhos. Eles continuam tirando vida e o corpo não se cura sozinho.\n##\nBandagens estancam sangramentos. Os mercadores as vendem, e elas também podem ser fabricadas. O portal também estanca sangramentos.");
@@ -46,8 +46,8 @@ internal static class FirstHintText
         "Les personnages tombés peuvent être ramenés avec le parchemin de résurrection. Le nombre de fois dépend de la difficulté de combat. Ensuite, la vie et l'énergie sont limitées pendant un moment.",
         "Gefallene lassen sich mit der Wiederbelebungsrolle zurückholen. Wie oft, hängt von der Kampfstufe ab. Danach sind Leben und Energie eine Zeit lang begrenzt.",
         "Павших можно вернуть свитком воскрешения. Сколько раз, зависит от сложности боя. После этого здоровье и энергия на время ограничены.",
-        "倒下的角色可以用复活卷轴救回。次数取决于战斗难度。之后生命和精力会在一段时间内受限。",
-        "倒下的角色可以用復活卷軸救回。次數取決於戰鬥難度。之後生命和精力會在一段時間內受限。",
+        "倒下的角色可以用复活卷轴救回。次数取决于战斗难度。之后生命值和精力会在一段时间内受限。",
+        "倒下的角色可以用復活卷軸救回。次數取決於戰鬥難度。之後生命值和精力會在一段時間內受限。",
         "倒れたキャラクターは蘇生の巻物で呼び戻せます。回数は戦闘難易度によります。その後しばらく体力と気力が制限されます。",
         "Los personajes caídos pueden volver con el pergamino de resurrección. Cuántas veces depende de la dificultad de combate. Después, la vida y la energía quedan limitadas un tiempo.",
         "Personagens caídos podem voltar com o pergaminho da ressurreição. Quantas vezes depende da dificuldade de combate. Depois, vida e energia ficam limitadas por um tempo.");

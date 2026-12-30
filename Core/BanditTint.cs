@@ -1,20 +1,23 @@
 using HarmonyLib;
 using UnityEngine;
 #if BEPINEX
-using SummonedBuildingResolver = global::Refactor.Combat.AffecterRelated.SummonedBuildingResolver;
 using UnitEntityHUD = global::Refactor.View.UnitEntityHUD;
 using VFXView = global::Refactor.FX.VFXView;
 #else
-using SummonedBuildingResolver = Il2CppRefactor.Combat.AffecterRelated.SummonedBuildingResolver;
 using UnitEntityHUD = Il2CppRefactor.View.UnitEntityHUD;
 using VFXView = Il2CppRefactor.FX.VFXView;
 #endif
 
 namespace DungeonSettlersDelvers.Core;
 
+// - Buildings: every ScanSeconds the map's summoned buildings whose summoner is a bandit, dead or alive (IsBanditBuilding): the
+//   plants, the glacier's five parts and whatever else one summons. Their sprites are tracked until their object is gone, so a
+//   building that falls apart stays orange to the end. A glacier shows its colours soon after it lands, so from its warning on
+//   the buildings are looked at every frame (Expect).
 internal static partial class BanditTint
 {
-    private static readonly Dictionary<string, Vector2> buildings = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Il2CppSystem.Guid> buildings = new(StringComparer.Ordinal);
+    private static float expectedFrom = float.NegativeInfinity;
     private static readonly Dictionary<string, Il2CppSystem.Guid> summons = new(StringComparer.Ordinal);
     private static readonly HashSet<string> noted = new(StringComparer.Ordinal);
     private const int NotedCap = 256;
@@ -43,6 +46,7 @@ internal static partial class BanditTint
     {
         RestoreAll("reset");
         buildings.Clear();
+        expectedFrom = float.NegativeInfinity;
         summons.Clear();
         noted.Clear();
         skipped.Clear();
@@ -51,6 +55,7 @@ internal static partial class BanditTint
         sourceLines = 0;
         BanditTintSource.Reset();
         BanditTintSkill.Reset();
+        BanditTintSign.Reset();
         skillLines = 0;
         hits.Clear();
         pending.Clear();
@@ -84,12 +89,15 @@ internal static partial class BanditTint
         SeeView(seen);
         if (hue == null) return;
         var key = fx.ToString();
-        var caster = BanditTintSkill.Take(key);
+        var skill = BanditTintSkill.Take(key);
+        var caster = BanditTintSign.OnDrawn(key, id, (seen?._vfxContainer?.GetStack(fx) ?? 0) > 1, out var sign);
+        if (!sign) caster = skill;
+        else if (caster == null) return;
         if (caster != null)
         {
             var skillTop = seen?._vfxContainer?.GetVFX(fx)?.transform;
             var skillCount = skillTop == null ? 0 : Track(skillTop, caster, key, TintKind.Skill);
-            if (skillLines++ < BanditTintRules.SkillLogCap) DelversHost.Info(BanditTintRules.Line("skill", caster, skillCount, tracked.Count, key));
+            if (skillLines++ < BanditTintRules.SkillLogCap) DelversHost.Info(BanditTintRules.Line(sign ? "sign" : "skill", caster, skillCount, tracked.Count, key));
             return;
         }
         if (!BanditTintRules.Watches(id)) return;
@@ -166,20 +174,26 @@ internal static partial class BanditTint
         return false;
     }
 
+    // A building a bandit summoned, whatever its key; a dead bandit's too.
     private static bool IsBanditBuilding(IEntity entity)
+        => buildings.ContainsKey(entity.Guid.ToString()) || (entity.TryCast<BuildingEntity>() != null && DelversSummons.IsCoreOwned(entity));
+
+    // A bandit's glacier is about to land: its buildings are looked for every frame for a while.
+    internal static void Expect(int vfx)
     {
-        if (!BanditTintRules.IsBuilding(entity.Key)) return false;
-        var id = entity.Guid.ToString();
-        if (buildings.ContainsKey(id)) return true;
-        var inMap = CoreGame.InMap;
-        if (inMap == null) return false;
-        var summoner = SummonedBuildingResolver.GetSummonerUnit(inMap, entity);
-        return summoner != null && CoreUnitRules.IsCoreUnit(summoner.Key);
+        if (vfx == GameVfxIds.GlacierDropArea) expectedFrom = GameClock.Now;
     }
-    internal static void OnStop(Il2CppSystem.Guid fx)
+
+    internal static void OnStop(VFXView seen, Il2CppSystem.Guid fx)
     {
         var key = fx.ToString();
         pending.Remove(key);
+        if (BanditTintSign.Stays(key, () => (seen ?? view)?._vfxContainer?.GetStack(fx) ?? 0)) return;
+        GiveBack(key);
+    }
+
+    internal static void GiveBack(string key)
+    {
         if (tracked.Count == 0) return;
         var gone = 0;
         foreach (var pair in new List<KeyValuePair<IntPtr, Tracked>>(tracked))
@@ -194,42 +208,48 @@ internal static partial class BanditTint
 
     private static void Scan()
     {
-        var inMap = CoreGame.InMap;
-        if (CoreProbes.Tint) ProbeHuds(inMap);
+        if (CoreProbes.Tint) ProbeHuds(CoreGame.InMap);
         BanditBossBarProbe.Run();
+        ScanBuildings();
+        ScanSummons();
+    }
+
+    // The map's bandit buildings: new ones are tracked, gone ones let go.
+    private static void ScanBuildings()
+    {
+        var inMap = CoreGame.InMap;
         var list = inMap?.GetCombatableBuildingsOnMap();
         var alive = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; list != null && i < list.Count; i++)
         {
             var building = list[i];
-            if (building == null || building.IsDead || !BanditTintRules.IsBuilding(building.Key)) continue;
+            if (building == null || building.IsDead) continue;
             var entity = building.Cast<IEntity>();
             var id = entity.Guid.ToString();
             if (buildings.ContainsKey(id))
             {
                 alive.Add(id);
-                buildings[id] = inMap.GetWorldPosition(entity.Guid);
                 continue;
             }
-            if (CoreProbes.Tint)
+            if (CoreProbes.Tint && BanditTintRules.IsPlant(building.Key))
             {
                 var probeTop = ObjectOf(entity.Guid);
                 if (probeTop != null) BanditTintProbe.Building(id, probeTop, probeTop.Find("Sprite")?.GetComponent<SpriteRenderer>());
             }
-            var summoner = SummonedBuildingResolver.GetSummonerUnit(inMap, entity);
-            if (summoner == null || !CoreUnitRules.IsCoreUnit(summoner.Key)) continue;
+            if (!DelversSummons.IsCoreOwned(entity)) continue;
             var top = ObjectOf(entity.Guid);
             if (top == null) continue;
             alive.Add(id);
-            buildings[id] = inMap.GetWorldPosition(entity.Guid);
+            buildings[id] = entity.Guid;
             buildingTops[id] = top;
-            var count = hue == null ? 0 : Track(top, id, null);
+            var isPlant = BanditTintRules.IsPlant(building.Key);
+            var count = hue == null ? 0 : Track(top, id, null, isPlant ? TintKind.Building : BanditTintRules.IsGlacier(building.Key) ? TintKind.Glacier : TintKind.Skill);
             if (lines++ < BanditTintRules.LogCap) DelversHost.Info(BanditTintRules.Line("building:" + building.Key, id, count, tracked.Count));
-            BanditBar.OnTracked(id, entity, top);
+            if (isPlant) BanditBar.OnTracked(id, entity, top);
         }
         foreach (var id in new List<string>(buildings.Keys))
         {
-            if (alive.Contains(id)) continue;
+            if (alive.Contains(id) || ObjectOf(buildings[id]) != null) continue;
             buildings.Remove(id);
             buildingTops.Remove(id);
             BanditBar.OnGone(id);
@@ -243,7 +263,6 @@ internal static partial class BanditTint
             }
             if (lines++ < BanditTintRules.LogCap) DelversHost.Info(BanditTintRules.Line("restore", id, gone, tracked.Count));
         }
-        ScanSummons();
     }
 
     // The bandits' summoned units: new living ones tracked under their pivot (the body), and kept while their object is there, so
@@ -346,9 +365,9 @@ internal static class BanditTintOwnerPatch
 [HarmonyPatch(typeof(VFXView), nameof(VFXView.StopVFX))]
 internal static class BanditTintStopPatch
 {
-    private static void Prefix(Il2CppSystem.Guid guid)
+    private static void Prefix(VFXView __instance, Il2CppSystem.Guid guid)
     {
-        try { BanditTint.OnStop(guid); }
+        try { BanditTint.OnStop(__instance, guid); }
         catch (Exception ex) { DelversHost.Warning("CORE_SEED_TINT_FAILED stop: " + ex.Message); }
     }
 }

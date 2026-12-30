@@ -76,7 +76,7 @@ internal static class GuideTopicText
         "Delvers erweitert Dungeon Settlers um neue Regeln. Die meisten gelten auf der Kampfstufe Apocalypse, eine Stufe über Downfall. Einige lassen sich im Menü Delvers auch für andere Kampagnen einschalten." + Paragraph
             + "Im Menü Delvers bietet der Schalter Apocalypse unter Schwierigkeit beim Anlegen einer Kampagne Apocalypse über der höchsten Stufe an. Bestehende Kampagnen behalten ihre Stufe." + Paragraph
             + "Die Optionen für andere Schwierigkeitsgrade schalten einzelne Regeln für Kampagnen ohne Apocalypse ein: Blutung, keine Pause, sofort angreifende Gegner, Gegnerfähigkeiten und die Waldbanditen. Sie wirken ab dem nächsten Laden." + Paragraph
-            + "Ohne Pause verlangsamt die Pausentaste die Zeit stattdessen auf halbe Geschwindigkeit, bis zu 5 Sekunden. Sie lädt sich auf, während das Spiel läuft. Greifen Gegner sofort an, entfällt der Überraschungsbonus. Gegnerfähigkeiten sind blutende Treffer, Schweigen und Schlaf. Die Waldbanditen bringen ihr Lager und ihre Bossgruppe mit ihrer Beute. Kleinere Banditengruppen kommen nur zusammen mit den Waldbanditen." + Paragraph
+            + "Ohne Pause verlangsamt die Pausentaste die Zeit stattdessen auf halbe Geschwindigkeit, bis zu 5 Sekunden. Sie lädt sich auf, während das Spiel läuft. Greifen Gegner sofort an, entfällt der Überraschungsbonus. Gegnerfähigkeiten sind blutende Treffer, Stille und Schlaf. Die Waldbanditen bringen ihr Lager und ihre Bossgruppe mit ihrer Beute. Kleinere Banditengruppen kommen nur zusammen mit den Waldbanditen." + Paragraph
             + "Unter Komfort zeigt das Schildband den Schild einer Figur als Wabenband über den Lebensleisten. Ist die taktische Formation aus, ist der Formationsknopf ausgeblendet, Formationen und Prioritäten ruhen. Sie bleiben gespeichert." + Paragraph
             + "Die Themen darunter erklären die Regeln einzeln.",
         "Delvers добавляет в Dungeon Settlers новые правила. Большинство действует в боевом Apocalypse, на сложности выше Downfall. Некоторые можно включить и для других кампаний в меню Delvers." + Paragraph
@@ -133,128 +133,148 @@ internal static class GuideTopicText
             + "The stages follow the blood loss compared to the whole health, body and head together. Light Bleeding up to 10%, it bleeds 1 health every 3 seconds. Deep Bleeding from 10%, 1 health per second. Heavy Bleeding from 25%, 2 health per second." + Paragraph
             + "Lethal Bleeding: from the heavy stage on, a bleeding turns lethal as soon as the blood loss covers all the health left. It bleeds 2 health per second and stays lethal until a bandage brings the blood loss below the health left or the bleeding is stopped." + Paragraph
             + "In a bed every stage bleeds half as fast. Healing with a source, from skills and items, is weaker: 90% on Light Bleeding, 80% on Deep, 70% on Heavy, 50% on Lethal. When the blood loss is larger than the whole health, healing on Lethal Bleeding drops further, but never below 25%. Healing beyond full health takes blood loss away instead." + Paragraph
-            + "A bleeding ends when its blood loss has bled out. It is stopped by the herbal bandage, the salve bandage, the aid kit, the black serum, the portal, a rescue from near death and a revival. See Bandages and first aid.",
+            + "A bleeding ends when its blood loss has bled out. It is stopped by the herbal bandage, the salve bandage, the aid kit, the Dark Serum, the portal, a rescue from near death and a revival. See Bandages and first aid.",
         "공격의 출혈 중첩마다 출혈량이 10 늘어납니다. 출혈량은 계속 흘러나가며 먼저 몸을, 그다음 머리를 깎습니다. 머리가 비면 캐릭터는 빈사 상태가 됩니다. 출혈이 이어지는 동안 몸은 스스로 회복되지 않습니다." + Paragraph
             + "단계는 전체 체력(몸과 머리 합계)에 대한 출혈량의 비율로 정해집니다. 가벼운 출혈은 10%까지이며 3초마다 체력 1을 잃습니다. 깊은 출혈은 10%부터이며 초당 1, 심한 출혈은 25%부터이며 초당 2를 잃습니다." + Paragraph
             + "치명적인 출혈: 심한 출혈 단계부터, 출혈량이 남은 체력 전부를 덮는 순간 출혈이 치명적으로 바뀝니다. 초당 체력 2를 잃으며, 붕대로 출혈량을 남은 체력 아래로 낮추거나 출혈이 멈출 때까지 치명적인 상태로 남습니다." + Paragraph
             + "침대에서는 모든 단계가 절반 속도로 흐릅니다. 스킬이나 아이템처럼 출처가 있는 회복은 약해집니다: 가벼운 출혈 90%, 깊은 출혈 80%, 심한 출혈 70%, 치명적인 출혈 50%. 출혈량이 전체 체력보다 크면 치명적인 출혈의 회복은 더 떨어지지만 25% 아래로는 내려가지 않습니다. 체력이 가득 찬 뒤의 초과 회복은 대신 출혈량을 줄입니다." + Paragraph
-            + "출혈은 출혈량이 다 흘러나가면 끝납니다. 약초 붕대, 연고 붕대, 구급상자, 검은 혈청, 포털, 빈사 상태에서의 구조, 부활로 멈출 수 있습니다. 자세한 내용은 붕대와 응급처치를 보세요.",
+            + "출혈은 출혈량이 다 흘러나가면 끝납니다. 약초 붕대, 연고 붕대, 응급 처치 도구, 검은 혈청, 포털, 빈사 상태에서의 구조, 부활로 멈출 수 있습니다. 자세한 내용은 붕대와 응급처치를 보세요.",
         "Chaque cumul de saignement d'un coup ajoute 10 de perte de sang. La perte de sang continue de couler et prend d'abord le corps, puis la tête. Quand la tête est vide, le personnage tombe au seuil de la mort. Tant qu'un saignement est ouvert, le corps ne guérit pas seul." + Paragraph
-            + "Les stades dépendent de la perte de sang rapportée à la vie entière, corps et tête ensemble. Saignement léger jusqu'à 10 %, il fait perdre 1 point de vie toutes les 3 secondes. Saignement profond dès 10 %, 1 point par seconde. Saignement grave dès 25 %, 2 points par seconde." + Paragraph
+            + "Les stades dépendent de la perte de sang rapportée à la vie totale, corps et tête ensemble. Saignement léger jusqu'à 10 %, il fait perdre 1 point de vie toutes les 3 secondes. Saignement profond dès 10 %, 1 point par seconde. Saignement grave dès 25 %, 2 points par seconde." + Paragraph
             + "Saignement mortel : dès le stade grave, un saignement devient mortel dès que la perte de sang couvre toute la vie restante. Il fait perdre 2 points de vie par seconde et reste mortel jusqu'à ce qu'un bandage ramène la perte de sang sous la vie restante ou que le saignement soit arrêté." + Paragraph
-            + "Dans un lit, chaque stade saigne deux fois moins vite. Les soins avec une source, compétences et objets, sont plus faibles : 90 % en saignement léger, 80 % en profond, 70 % en grave, 50 % en mortel. Si la perte de sang dépasse la vie entière, les soins en saignement mortel baissent encore, mais jamais sous 25 %. Les soins qui dépassent la vie pleine retirent de la perte de sang à la place." + Paragraph
-            + "Un saignement prend fin quand sa perte de sang s'est écoulée. Il est arrêté par le bandage aux herbes, le bandage à l'onguent, la trousse de soins, le sérum noir, le portail, un sauvetage au seuil de la mort et une résurrection. Voir Bandages et premiers secours.",
+            + "Dans un lit, chaque stade saigne deux fois moins vite. Les soins avec une source, compétences et objets, sont plus faibles : 90 % en saignement léger, 80 % en profond, 70 % en grave, 50 % en mortel. Si la perte de sang dépasse la vie totale, les soins en saignement mortel baissent encore, mais jamais sous 25 %. Les soins qui dépassent la vie pleine retirent de la perte de sang à la place." + Paragraph
+            + "Un saignement prend fin quand sa perte de sang s'est écoulée. Il est arrêté par le bandage aux herbes, le bandage à l'onguent, la trousse de secours, le sérum noir, le portail, un sauvetage au seuil de la mort et une résurrection. Voir Bandages et premiers soins.",
         "Jeder Blutungsstapel eines Treffers bringt 10 Blutverlust. Der Blutverlust blutet nach und nimmt erst den Körper, dann den Kopf. Ist der Kopf leer, fällt die Figur in die Todesnähe. Solange eine Blutung offen ist, heilt der Körper nicht von selbst." + Paragraph
             + "Die Stufen richten sich nach dem Blutverlust im Verhältnis zum ganzen Leben, Körper und Kopf zusammen. Leichte Blutung bis 10 %, sie blutet 1 Leben alle 3 Sekunden nach. Tiefe Blutung ab 10 %, 1 Leben pro Sekunde. Schwere Blutung ab 25 %, 2 Leben pro Sekunde." + Paragraph
             + "Tödliche Blutung: Ab der schweren Stufe wird eine Blutung tödlich, sobald der Blutverlust das ganze restliche Leben deckt. Sie blutet 2 Leben pro Sekunde nach und bleibt tödlich, bis ein Verband den Blutverlust unter das restliche Leben drückt oder die Blutung gestillt ist." + Paragraph
             + "Im Bett blutet jede Stufe halb so schnell. Heilung mit Quelle, also durch Fähigkeiten und Gegenstände, wirkt schwächer: bei leichter Blutung zu 90 %, bei tiefer zu 80 %, bei schwerer zu 70 %, bei tödlicher zu 50 %. Ist der Blutverlust größer als das ganze Leben, sinkt die Heilung bei tödlicher Blutung weiter, aber nie unter 25 %. Heilung über das volle Leben hinaus nimmt stattdessen Blutverlust weg." + Paragraph
-            + "Eine Blutung endet, wenn ihr Blutverlust ausgeblutet ist. Gestillt wird sie durch Kräuterverband, Salbenverband, den Verbandskasten, das schwarze Serum, das Portal, eine Rettung aus der Todesnähe und eine Wiederbelebung. Mehr dazu unter Verbände und Erste Hilfe.",
+            + "Eine Blutung endet, wenn ihr Blutverlust ausgeblutet ist. Gestillt wird sie durch Kräuterverband, Salbenverband, den Verbandkasten, das Dunkle Serum, das Portal, eine Rettung aus der Todesnähe und eine Wiederbelebung. Mehr dazu unter Verbände und Erste Hilfe.",
         "Каждый стак кровотечения от удара добавляет 10 потери крови. Потеря крови продолжает вытекать и забирает сначала тело, затем голову. Когда голова пуста, персонаж оказывается на пороге смерти. Пока кровотечение открыто, тело само не восстанавливается." + Paragraph
             + "Стадии зависят от потери крови по отношению ко всему здоровью, телу и голове вместе. Лёгкое кровотечение до 10%, отнимает 1 здоровье каждые 3 секунды. Глубокое кровотечение от 10%, 1 здоровье в секунду. Тяжёлое кровотечение от 25%, 2 здоровья в секунду." + Paragraph
-            + "Смертельное кровотечение: начиная с тяжёлой стадии, кровотечение становится смертельным, как только потеря крови покрывает всё оставшееся здоровье. Оно отнимает 2 здоровья в секунду и остаётся смертельным, пока бинт не опустит потерю крови ниже оставшегося здоровья или кровотечение не будет остановлено." + Paragraph
+            + "Смертельное кровотечение: начиная с тяжёлой стадии, кровотечение становится смертельным, как только потеря крови покрывает всё оставшееся здоровье. Оно отнимает 2 здоровья в секунду и остаётся смертельным, пока повязка не опустит потерю крови ниже оставшегося здоровья или кровотечение не будет остановлено." + Paragraph
             + "В кровати каждая стадия кровоточит вдвое медленнее. Лечение с источником, от навыков и предметов, слабее: 90% при лёгком кровотечении, 80% при глубоком, 70% при тяжёлом, 50% при смертельном. Если потеря крови больше всего здоровья, лечение при смертельном кровотечении падает ещё сильнее, но не ниже 25%. Лечение сверх полного здоровья вместо этого убирает потерю крови." + Paragraph
-            + "Кровотечение заканчивается, когда его потеря крови вытекла. Его останавливают травяной бинт, мазевый бинт, аптечка, чёрная сыворотка, портал, спасение с порога смерти и воскрешение. Подробнее в разделе «Бинты и первая помощь».",
+            + "Кровотечение заканчивается, когда его потеря крови вытекла. Его останавливают травяная повязка, повязка с мазью, аптечка, тёмная сыворотка, портал, спасение с порога смерти и воскрешение. Подробнее в разделе «Повязки и первая помощь».",
         "攻击的每层流血会带来 10 点失血量。失血量会持续流失，先扣身体，再扣头部。头部清空时，角色陷入濒死。流血未止住期间，身体不会自行恢复。" + Paragraph
-            + "流血阶段取决于失血量占全部生命（身体和头部合计）的比例。轻度流血不超过 10%，每 3 秒流失 1 点生命。深度流血从 10% 起，每秒 1 点。重度流血从 25% 起，每秒 2 点。" + Paragraph
-            + "致命流血：从重度阶段起，一旦失血量覆盖了剩余的全部生命，流血就会变为致命。它每秒流失 2 点生命，并保持致命，直到绷带让失血量低于剩余生命，或流血被止住。" + Paragraph
-            + "在床上，每个阶段的流血速度减半。有来源的治疗，即技能和物品带来的治疗，效果会减弱：轻度流血 90%，深度 80%，重度 70%，致命 50%。失血量大于全部生命时，致命流血下的治疗还会继续降低，但不会低于 25%。超出满生命的治疗会改为减少失血量。" + Paragraph
+            + "流血阶段取决于失血量占全部生命值（身体和头部合计）的比例。轻度流血不超过 10%，每 3 秒流失 1 点生命值。深度流血从 10% 起，每秒 1 点。重度流血从 25% 起，每秒 2 点。" + Paragraph
+            + "致命流血：从重度阶段起，一旦失血量覆盖了剩余的全部生命值，流血就会变为致命。它每秒流失 2 点生命值，并保持致命，直到绷带让失血量低于剩余生命值，或流血被止住。" + Paragraph
+            + "在床上，每个阶段的流血速度减半。有来源的治疗，即技能和物品带来的治疗，效果会减弱：轻度流血 90%，深度 80%，重度 70%，致命 50%。失血量大于全部生命值时，致命流血下的治疗还会继续降低，但不会低于 25%。超出满生命值的治疗会改为减少失血量。" + Paragraph
             + "失血量流尽时，流血结束。草药绷带、药膏绷带、急救箱、黑色血清、传送门、濒死救援和复活都能止住流血。详见“绷带与急救”。",
         "攻擊的每層流血會帶來 10 點失血量。失血量會持續流失，先扣身體，再扣頭部。頭部清空時，角色陷入瀕死。流血未止住期間，身體不會自行恢復。" + Paragraph
-            + "流血階段取決於失血量占全部生命（身體和頭部合計）的比例。輕度流血不超過 10%，每 3 秒流失 1 點生命。深度流血從 10% 起，每秒 1 點。重度流血從 25% 起，每秒 2 點。" + Paragraph
-            + "致命流血：從重度階段起，一旦失血量覆蓋了剩餘的全部生命，流血就會變為致命。它每秒流失 2 點生命，並保持致命，直到繃帶讓失血量低於剩餘生命，或流血被止住。" + Paragraph
-            + "在床上，每個階段的流血速度減半。有來源的治療，即技能和物品帶來的治療，效果會減弱：輕度流血 90%，深度 80%，重度 70%，致命 50%。失血量大於全部生命時，致命流血下的治療還會繼續降低，但不會低於 25%。超出滿生命的治療會改為減少失血量。" + Paragraph
-            + "失血量流盡時，流血結束。草藥繃帶、藥膏繃帶、急救箱、黑色血清、傳送門、瀕死救援和復活都能止住流血。詳見「繃帶與急救」。",
+            + "流血階段取決於失血量占全部生命值（身體和頭部合計）的比例。輕度流血不超過 10%，每 3 秒流失 1 點生命值。深度流血從 10% 起，每秒 1 點。重度流血從 25% 起，每秒 2 點。" + Paragraph
+            + "致命流血：從重度階段起，一旦失血量覆蓋了剩餘的全部生命值，流血就會變為致命。它每秒流失 2 點生命值，並保持致命，直到繃帶讓失血量低於剩餘生命值，或流血被止住。" + Paragraph
+            + "在床上，每個階段的流血速度減半。有來源的治療，即技能和物品帶來的治療，效果會減弱：輕度流血 90%，深度 80%，重度 70%，致命 50%。失血量大於全部生命值時，致命流血下的治療還會繼續降低，但不會低於 25%。超出滿生命值的治療會改為減少失血量。" + Paragraph
+            + "失血量流盡時，流血結束。草藥繃帶、藥膏繃帶、急救箱、黑暗血清、傳送門、瀕死救援和復活都能止住流血。詳見「繃帶與急救」。",
         "攻撃の出血スタック1つごとに失血量が10増えます。失血量は流れ続け、まず体、次に頭を削ります。頭が空になるとキャラクターは瀕死になります。出血が止まっていない間、体は自然に回復しません。" + Paragraph
             + "段階は、体力全体（体と頭の合計）に対する失血量の割合で決まります。軽い出血は10%まで、3秒ごとに体力を1失います。深い出血は10%から、毎秒1。重い出血は25%から、毎秒2です。" + Paragraph
             + "致命的な出血：重い段階から、失血量が残りの体力をすべて覆った時点で出血は致命的になります。毎秒体力を2失い、包帯で失血量を残りの体力より下げるか、出血が止まるまで致命的なままです。" + Paragraph
             + "ベッドではどの段階も半分の速さで出血します。スキルやアイテムなど、出どころのある回復は弱まります：軽い出血で90%、深い出血で80%、重い出血で70%、致命的な出血で50%。失血量が体力全体より大きいと、致命的な出血での回復はさらに下がりますが、25%を下回ることはありません。満タンを超える回復は、代わりに失血量を減らします。" + Paragraph
-            + "失血量を出し切ると出血は終わります。薬草包帯、軟膏包帯、救急箱、黒い血清、ポータル、瀕死からの救助、蘇生で止められます。詳しくは「包帯と応急手当」を見てください。",
+            + "失血量を出し切ると出血は終わります。薬草の包帯、軟膏の包帯、救急箱、黒い血清、ポータル、瀕死からの救助、蘇生で止められます。詳しくは「包帯と応急処置」を見てください。",
         "Cada acumulación de sangrado de un golpe suma 10 de pérdida de sangre. La pérdida de sangre sigue fluyendo y quita primero el cuerpo y después la cabeza. Cuando la cabeza se vacía, el personaje queda al borde de la muerte. Mientras una hemorragia siga abierta, el cuerpo no se cura solo." + Paragraph
             + "Las etapas dependen de la pérdida de sangre frente a la vida total, cuerpo y cabeza juntos. Hemorragia leve hasta el 10 %, quita 1 de vida cada 3 segundos. Hemorragia profunda desde el 10 %, 1 por segundo. Hemorragia grave desde el 25 %, 2 por segundo." + Paragraph
             + "Hemorragia mortal: a partir de la etapa grave, una hemorragia se vuelve mortal en cuanto la pérdida de sangre cubre toda la vida que queda. Quita 2 de vida por segundo y sigue siendo mortal hasta que una venda baje la pérdida de sangre por debajo de la vida restante o se detenga la hemorragia." + Paragraph
             + "En una cama, cada etapa sangra la mitad de rápido. La curación con fuente, de habilidades y objetos, es más débil: 90 % con hemorragia leve, 80 % con profunda, 70 % con grave, 50 % con mortal. Si la pérdida de sangre supera la vida total, la curación con hemorragia mortal baja más, pero nunca del 25 %. La curación por encima de la vida completa quita pérdida de sangre en su lugar." + Paragraph
-            + "Una hemorragia termina cuando su pérdida de sangre se ha agotado. La detienen la venda de hierbas, la venda de ungüento, el botiquín, el suero negro, el portal, un rescate al borde de la muerte y una resurrección. Ver Vendas y primeros auxilios.",
+            + "Una hemorragia termina cuando su pérdida de sangre se ha agotado. La detienen la venda de hierbas, la venda con ungüento, el botiquín, el suero oscuro, el portal, un rescate al borde de la muerte y una resurrección. Ver Vendas y primeros auxilios.",
         "Cada acúmulo de sangramento de um golpe soma 10 de perda de sangue. A perda de sangue continua escorrendo e tira primeiro o corpo, depois a cabeça. Quando a cabeça esvazia, o personagem fica à beira da morte. Enquanto um sangramento estiver aberto, o corpo não se cura sozinho." + Paragraph
             + "Os estágios dependem da perda de sangue em relação à vida total, corpo e cabeça juntos. Sangramento leve até 10%, tira 1 de vida a cada 3 segundos. Sangramento profundo a partir de 10%, 1 por segundo. Sangramento grave a partir de 25%, 2 por segundo." + Paragraph
             + "Sangramento letal: a partir do estágio grave, um sangramento se torna letal assim que a perda de sangue cobre toda a vida restante. Ele tira 2 de vida por segundo e continua letal até que uma bandagem baixe a perda de sangue abaixo da vida restante ou o sangramento seja estancado." + Paragraph
             + "Na cama, cada estágio sangra com metade da velocidade. A cura com fonte, de habilidades e itens, é mais fraca: 90% no sangramento leve, 80% no profundo, 70% no grave, 50% no letal. Se a perda de sangue for maior que a vida total, a cura no sangramento letal cai ainda mais, mas nunca abaixo de 25%. A cura além da vida cheia tira perda de sangue no lugar." + Paragraph
-            + "Um sangramento termina quando sua perda de sangue escorreu toda. Ele é estancado pela bandagem de ervas, pela bandagem de pomada, pelo kit de primeiros socorros, pelo soro negro, pelo portal, por um resgate à beira da morte e por uma ressurreição. Veja Bandagens e primeiros socorros.");
+            + "Um sangramento termina quando sua perda de sangue escorreu toda. Ele é estancado pela bandagem de ervas, pela bandagem com unguento, pelo kit de primeiros socorros, pelo soro sombrio, pelo portal, por um resgate à beira da morte e por uma ressurreição. Veja Bandagens e primeiros socorros.");
 
     private static readonly UniqueCandidateTranslations BandagesTitle = new(
-        "Bandages and first aid", "붕대와 응급처치", "Bandages et premiers secours", "Verbände und Erste Hilfe", "Бинты и первая помощь",
-        "绷带与急救", "繃帶與急救", "包帯と応急手当", "Vendas y primeros auxilios", "Bandagens e primeiros socorros");
+        "Bandages and first aid", "붕대와 응급처치", "Bandages et premiers soins", "Verbände und Erste Hilfe", "Повязки и первая помощь",
+        "绷带与急救", "繃帶與急救", "包帯と応急処置", "Vendas y primeros auxilios", "Bandagens e primeiros socorros");
 
     private static readonly UniqueCandidateTranslations BandagesText = new(
-        "Light bandage: takes 10% of the whole health off the blood loss, on every stage, Lethal Bleeding too. It does not stop the bleeding and leaves the bleeding stacks." + Paragraph
-            + "Heavy bandage: takes 20% of the whole health off the blood loss, otherwise like the light one." + Paragraph
-            + "Herbal bandage: stops a light, deep or heavy bleeding completely and takes a third of the bleeding stacks. On Lethal Bleeding it takes 30% of the whole health off the blood loss." + Paragraph
-            + "Salve bandage: stops a light, deep or heavy bleeding completely, takes half of the bleeding stacks and keeps healing afterwards. On Lethal Bleeding it takes 40% of the whole health off the blood loss." + Paragraph
-            + "Aid kit: stops every bleeding completely, a lethal one too, along with the bleeding stacks." + Paragraph
-            + "A standing, bleeding character applies the aid kit to itself with Q. With Shift+Q or the inventory option Use on another character, a bandage goes on another bleeding character, a fallen one too, and the aid kit on a standing one. The aid kit rescues a fallen character when you click on them. Every item works there with its normal strength. Raw herbs work on another character like a light bandage. The game's ointment only heals." + Paragraph
-            + "Merchants sell light and heavy bandages, and the workbench makes them. After the First Aid research, the alchemy table makes herbal and salve bandages.",
-        "가벼운 붕대: 단계와 관계없이, 치명적인 출혈에서도 출혈량에서 전체 체력의 10%를 줄입니다. 출혈을 멈추지 않으며 출혈 중첩은 그대로 둡니다." + Paragraph
-            + "무거운 붕대: 출혈량에서 전체 체력의 20%를 줄이며, 나머지는 가벼운 붕대와 같습니다." + Paragraph
-            + "약초 붕대: 가벼운, 깊은, 심한 출혈을 완전히 멈추고 출혈 중첩의 3분의 1을 없앱니다. 치명적인 출혈에서는 출혈량에서 전체 체력의 30%를 줄입니다." + Paragraph
-            + "연고 붕대: 가벼운, 깊은, 심한 출혈을 완전히 멈추고 출혈 중첩의 절반을 없애며 그 뒤에도 계속 회복합니다. 치명적인 출혈에서는 출혈량에서 전체 체력의 40%를 줄입니다." + Paragraph
-            + "구급상자: 치명적인 출혈을 포함해 모든 출혈을 출혈 중첩과 함께 완전히 멈춥니다." + Paragraph
-            + "서 있는 상태로 피를 흘리는 캐릭터는 Q로 구급상자를 스스로 사용합니다. Shift+Q 또는 인벤토리의 다른 캐릭터에게 사용으로 붕대는 피를 흘리는 다른 캐릭터에게, 쓰러진 캐릭터에게도 쓸 수 있고, 구급상자는 서 있는 캐릭터에게 쓸 수 있습니다. 쓰러진 캐릭터는 클릭하면 구급상자로 구할 수 있습니다. 모든 아이템은 그때도 원래 효과 그대로 작용합니다. 야생 약초는 다른 캐릭터에게 가벼운 붕대처럼 작용합니다. 게임의 연고는 회복만 합니다." + Paragraph
-            + "가벼운 붕대와 무거운 붕대는 상인이 판매하며 작업대에서 만들 수 있습니다. 응급처치 연구 후에는 연금술 작업대에서 약초 붕대와 연고 붕대를 만듭니다.",
-        "Bandage léger : retire 10 % de la vie entière de la perte de sang, à chaque stade, en saignement mortel aussi. Il n'arrête pas le saignement et laisse les cumuls de saignement." + Paragraph
-            + "Bandage lourd : retire 20 % de la vie entière de la perte de sang, sinon comme le léger." + Paragraph
-            + "Bandage aux herbes : arrête entièrement un saignement léger, profond ou grave et retire un tiers des cumuls de saignement. En saignement mortel, il retire 30 % de la vie entière de la perte de sang." + Paragraph
-            + "Bandage à l'onguent : arrête entièrement un saignement léger, profond ou grave, retire la moitié des cumuls de saignement et continue de soigner ensuite. En saignement mortel, il retire 40 % de la vie entière de la perte de sang." + Paragraph
-            + "Trousse de soins : arrête entièrement tout saignement, même mortel, avec les cumuls de saignement." + Paragraph
-            + "Un personnage debout qui saigne s'applique la trousse de soins avec Q. Avec Maj+Q ou l'option d'inventaire Utiliser sur un autre personnage, un bandage va sur un autre personnage qui saigne, même tombé, et la trousse de soins sur un personnage debout. La trousse de soins sauve un personnage tombé quand on clique sur lui. Chaque objet y agit avec sa force normale. Les herbes sauvages agissent sur un autre personnage comme un bandage léger. L'onguent du jeu ne fait que soigner." + Paragraph
-            + "Les marchands vendent les bandages légers et lourds, et l'établi les fabrique. Après la recherche Premiers secours, la table d'alchimie fabrique des bandages aux herbes et à l'onguent.",
-        "Leichter Verband: nimmt 10 % des ganzen Lebens vom Blutverlust, auf jeder Stufe, auch bei tödlicher Blutung. Er stillt nicht und lässt die Blutungsstapel stehen." + Paragraph
-            + "Schwerer Verband: nimmt 20 % des ganzen Lebens vom Blutverlust, sonst wie der leichte." + Paragraph
-            + "Kräuterverband: stillt eine leichte, tiefe oder schwere Blutung ganz und nimmt ein Drittel der Blutungsstapel. Bei tödlicher Blutung nimmt er 30 % des ganzen Lebens vom Blutverlust." + Paragraph
-            + "Salbenverband: stillt eine leichte, tiefe oder schwere Blutung ganz, nimmt die Hälfte der Blutungsstapel und heilt danach weiter. Bei tödlicher Blutung nimmt er 40 % des ganzen Lebens vom Blutverlust." + Paragraph
-            + "Verbandskasten: stillt jede Blutung ganz, auch eine tödliche, samt den Blutungsstapeln." + Paragraph
-            + "Eine stehende, blutende Figur legt sich den Verbandskasten mit Q selbst an. Mit Shift+Q oder der Inventaroption Auf andere Figur anwenden geht ein Verband an eine andere blutende Figur, auch an eine gefallene, der Verbandskasten an eine stehende. Eine Gefallene rettet der Verbandskasten per Klick auf sie. Jeder Gegenstand wirkt dort mit seiner normalen Stärke. Wildkräuter wirken auf eine andere Figur wie ein leichter Verband. Die Salbe des Spiels heilt nur." + Paragraph
-            + "Leichte und schwere Verbände führen Händler, die Werkbank stellt sie her. Nach der Forschung Erste Hilfe entstehen am Alchemietisch Kräuterverbände und Salbenverbände.",
-        "Лёгкий бинт: снимает с потери крови 10% всего здоровья на любой стадии, в том числе при смертельном кровотечении. Он не останавливает кровотечение и оставляет стаки кровотечения." + Paragraph
-            + "Тяжёлый бинт: снимает с потери крови 20% всего здоровья, в остальном как лёгкий." + Paragraph
-            + "Травяной бинт: полностью останавливает лёгкое, глубокое или тяжёлое кровотечение и убирает треть стаков кровотечения. При смертельном кровотечении он снимает с потери крови 30% всего здоровья." + Paragraph
-            + "Мазевый бинт: полностью останавливает лёгкое, глубокое или тяжёлое кровотечение, убирает половину стаков кровотечения и потом продолжает лечить. При смертельном кровотечении он снимает с потери крови 40% всего здоровья." + Paragraph
-            + "Аптечка: полностью останавливает любое кровотечение, даже смертельное, вместе со стаками кровотечения." + Paragraph
-            + "Стоящий персонаж с кровотечением сам накладывает аптечку клавишей Q. Через Shift+Q или пункт инвентаря «Применить к другому персонажу» бинт достаётся другому персонажу с кровотечением, в том числе павшему, а аптечка стоящему. Павшего персонажа аптечка спасает щелчком по нему. Каждый предмет действует там с обычной силой. Дикие травы действуют на другого персонажа как лёгкий бинт. Мазь из игры только лечит." + Paragraph
-            + "Лёгкие и тяжёлые бинты продают торговцы, а делает верстак. После исследования «Первая помощь» алхимический стол делает травяные и мазевые бинты.",
-        "轻绷带：在任何阶段，包括致命流血，都能减少相当于全部生命 10% 的失血量。它不会止住流血，也不会减少流血层数。" + Paragraph
-            + "重绷带：减少相当于全部生命 20% 的失血量，其余与轻绷带相同。" + Paragraph
-            + "草药绷带：彻底止住轻度、深度或重度流血，并减少三分之一的流血层数。在致命流血时，减少相当于全部生命 30% 的失血量。" + Paragraph
-            + "药膏绷带：彻底止住轻度、深度或重度流血，减少一半的流血层数，之后还会继续治疗。在致命流血时，减少相当于全部生命 40% 的失血量。" + Paragraph
-            + "急救箱：彻底止住任何流血，包括致命流血，并清除流血层数。" + Paragraph
-            + "站立且正在流血的角色按 Q 即可自己使用急救箱。通过 Shift+Q 或背包选项“对其他角色使用”，可以把绷带用在其他流血的角色身上，倒下的角色也可以；急救箱则用在站立的角色身上。点击倒下的角色即可用急救箱救起他。每种物品在那里都以正常效果生效。野生草药对其他角色的效果与轻绷带相同。游戏的药膏只会治疗。" + Paragraph
-            + "商人出售轻绷带和重绷带，工作台也能制作。完成急救研究后，炼金台可以制作草药绷带和药膏绷带。",
-        "輕繃帶：在任何階段，包括致命流血，都能減少相當於全部生命 10% 的失血量。它不會止住流血，也不會減少流血層數。" + Paragraph
-            + "重繃帶：減少相當於全部生命 20% 的失血量，其餘與輕繃帶相同。" + Paragraph
-            + "草藥繃帶：徹底止住輕度、深度或重度流血，並減少三分之一的流血層數。在致命流血時，減少相當於全部生命 30% 的失血量。" + Paragraph
-            + "藥膏繃帶：徹底止住輕度、深度或重度流血，減少一半的流血層數，之後還會繼續治療。在致命流血時，減少相當於全部生命 40% 的失血量。" + Paragraph
-            + "急救箱：徹底止住任何流血，包括致命流血，並清除流血層數。" + Paragraph
-            + "站立且正在流血的角色按 Q 即可自己使用急救箱。透過 Shift+Q 或背包選項「對其他角色使用」，可以把繃帶用在其他流血的角色身上，倒下的角色也可以；急救箱則用在站立的角色身上。點擊倒下的角色即可用急救箱救起他。每種物品在那裡都以正常效果生效。野生草藥對其他角色的效果與輕繃帶相同。遊戲的藥膏只會治療。" + Paragraph
-            + "商人出售輕繃帶和重繃帶，工作台也能製作。完成急救研究後，煉金台可以製作草藥繃帶和藥膏繃帶。",
-        "軽い包帯：どの段階でも、致命的な出血でも、失血量から体力全体の10%を取り除きます。出血は止めず、出血スタックもそのままです。" + Paragraph
-            + "重い包帯：失血量から体力全体の20%を取り除き、それ以外は軽い包帯と同じです。" + Paragraph
-            + "薬草包帯：軽い、深い、重い出血を完全に止め、出血スタックの3分の1を取り除きます。致命的な出血では、失血量から体力全体の30%を取り除きます。" + Paragraph
-            + "軟膏包帯：軽い、深い、重い出血を完全に止め、出血スタックの半分を取り除き、その後も回復を続けます。致命的な出血では、失血量から体力全体の40%を取り除きます。" + Paragraph
-            + "救急箱：致命的な出血も含めてすべての出血を、出血スタックごと完全に止めます。" + Paragraph
-            + "立っていて出血しているキャラクターは、Q で救急箱を自分に使います。Shift+Q かインベントリの「他のキャラクターに使う」で、包帯は出血している別のキャラクターに、倒れたキャラクターにも使え、救急箱は立っているキャラクターに使えます。倒れたキャラクターはクリックすると救急箱で助けられます。どのアイテムもそこで通常の効果で働きます。野草は別のキャラクターには軽い包帯と同じように働きます。ゲームの軟膏は回復するだけです。" + Paragraph
-            + "軽い包帯と重い包帯は商人が扱っており、作業台で作れます。応急手当の研究後、錬金台で薬草包帯と軟膏包帯を作れます。",
-        "Venda ligera: quita el 10 % de la vida total de la pérdida de sangre, en cualquier etapa, también con hemorragia mortal. No detiene la hemorragia y deja las acumulaciones de sangrado." + Paragraph
-            + "Venda pesada: quita el 20 % de la vida total de la pérdida de sangre; por lo demás, como la ligera." + Paragraph
-            + "Venda de hierbas: detiene por completo una hemorragia leve, profunda o grave y quita un tercio de las acumulaciones de sangrado. Con hemorragia mortal quita el 30 % de la vida total de la pérdida de sangre." + Paragraph
-            + "Venda de ungüento: detiene por completo una hemorragia leve, profunda o grave, quita la mitad de las acumulaciones de sangrado y sigue curando después. Con hemorragia mortal quita el 40 % de la vida total de la pérdida de sangre." + Paragraph
-            + "Botiquín: detiene por completo cualquier hemorragia, también una mortal, junto con las acumulaciones de sangrado." + Paragraph
-            + "Un personaje de pie que sangra se aplica el botiquín con Q. Con Mayús+Q o la opción de inventario Usar en otro personaje, una venda va a otro personaje que sangra, también a uno caído, y el botiquín a uno de pie. El botiquín rescata a un personaje caído al hacer clic en él. Cada objeto actúa allí con su fuerza normal. Las hierbas silvestres actúan en otro personaje como una venda ligera. El ungüento del juego solo cura." + Paragraph
-            + "Los comerciantes venden vendas ligeras y pesadas, y el banco de trabajo las fabrica. Tras la investigación Primeros auxilios, la mesa de alquimia fabrica vendas de hierbas y de ungüento.",
-        "Bandagem leve: tira 10% da vida total da perda de sangue, em qualquer estágio, também no sangramento letal. Ela não estanca o sangramento e deixa os acúmulos de sangramento." + Paragraph
-            + "Bandagem pesada: tira 20% da vida total da perda de sangue; no resto, como a leve." + Paragraph
-            + "Bandagem de ervas: estanca por completo um sangramento leve, profundo ou grave e tira um terço dos acúmulos de sangramento. No sangramento letal, tira 30% da vida total da perda de sangue." + Paragraph
-            + "Bandagem de pomada: estanca por completo um sangramento leve, profundo ou grave, tira metade dos acúmulos de sangramento e continua curando depois. No sangramento letal, tira 40% da vida total da perda de sangue." + Paragraph
-            + "Kit de primeiros socorros: estanca por completo qualquer sangramento, também um letal, junto com os acúmulos de sangramento." + Paragraph
-            + "Um personagem de pé que está sangrando aplica em si o kit de primeiros socorros com Q. Com Shift+Q ou a opção de inventário Usar em outro personagem, uma bandagem vai para outro personagem que está sangrando, também um caído, e o kit para um personagem de pé. O kit resgata um personagem caído quando você clica nele. Cada item age ali com sua força normal. As ervas silvestres agem em outro personagem como uma bandagem leve. A pomada do jogo só cura." + Paragraph
-            + "Os mercadores vendem bandagens leves e pesadas, e a bancada de trabalho as fabrica. Após a pesquisa Primeiros Socorros, a mesa de alquimia fabrica bandagens de ervas e de pomada.");
+        "Light bandage: removes 10% blood loss, heals 15%." + Paragraph
+            + "Heavy bandage: removes 20% blood loss, heals 25%." + Paragraph
+            + "Herbal bandage: stops a light or deep bleeding, halves a heavy one, takes a third of the bleeding stacks and heals 40%. On Lethal Bleeding it removes 30% blood loss." + Paragraph
+            + "Salve bandage: stops every bleeding except a lethal one, takes half of the bleeding stacks and heals 60%, at least 400. On Lethal Bleeding it removes 40% blood loss." + Paragraph
+            + "Aid kit: stops every bleeding along with all bleeding stacks." + Paragraph
+            + "All percentages count from the whole health. The heal runs for 12 seconds and does not add up." + Paragraph
+            + "Bandages work at any time. Without bleeding, the group AI uses them only below 75% health and only if no healer can restore it." + Paragraph
+            + "The aid kit works only on a bleeding character, Q applies it to the character itself. Shift+Q or the inventory option Use on another character treats another character. Characters near death get bandages only while bleeding and without the heal. With an aid kit in the helper's bag, a right click on them rescues them. Wild Herb eases the bleeding of others like a light bandage." + Paragraph
+            + "Light and heavy bandages: merchants and Basic Workstation. The other two: Alchemist Workstation after the First Aid research.",
+        "가벼운 붕대: 출혈량을 10% 줄이고 체력을 15% 회복합니다." + Paragraph
+            + "두꺼운 붕대: 출혈량을 20% 줄이고 체력을 25% 회복합니다." + Paragraph
+            + "약초 붕대: 가벼운 출혈이나 깊은 출혈을 멈추고, 심한 출혈은 절반으로 줄이며, 출혈 중첩의 3분의 1을 없애고 체력을 40% 회복합니다. 치명적인 출혈에서는 출혈량을 30% 줄입니다." + Paragraph
+            + "연고 붕대: 치명적인 출혈을 제외한 모든 출혈을 멈추고, 출혈 중첩의 절반을 없애며 체력을 60%, 최소 400 회복합니다. 치명적인 출혈에서는 출혈량을 40% 줄입니다." + Paragraph
+            + "응급 처치 도구: 모든 출혈을 출혈 중첩 전부와 함께 멈춥니다." + Paragraph
+            + "모든 퍼센트는 전체 체력을 기준으로 합니다. 회복은 12초 동안 이어지며 서로 더해지지 않습니다." + Paragraph
+            + "붕대는 언제든지 쓸 수 있습니다. 출혈이 없으면 그룹 AI는 체력이 75% 아래이고 체력을 채워 줄 치유 담당이 없을 때만 붕대를 씁니다." + Paragraph
+            + "응급 처치 도구는 출혈이 있을 때만 쓸 수 있으며, Q로 자신에게 사용합니다. Shift+Q 또는 인벤토리의 '다른 캐릭터에게 사용' 옵션으로 다른 캐릭터를 치료합니다. 빈사 상태의 캐릭터에게는 출혈이 있을 때만 붕대를 쓸 수 있고 체력은 회복되지 않습니다. 돕는 캐릭터의 인벤토리에 응급 처치 도구가 있으면 빈사 상태의 캐릭터를 우클릭해 구할 수 있습니다. 야생 약초는 다른 캐릭터의 출혈을 가벼운 붕대처럼 완화합니다." + Paragraph
+            + "가벼운 붕대와 두꺼운 붕대: 상인과 기초 제작대. 나머지 둘: 응급처치 연구 후 연금술 작업대.",
+        "Bandage léger : retire 10 % de perte de sang, soigne 15 %." + Paragraph
+            + "Bandage épais : retire 20 % de perte de sang, soigne 25 %." + Paragraph
+            + "Bandage aux herbes : arrête un saignement léger ou profond, réduit de moitié un saignement grave, retire un tiers des cumuls de saignement et soigne 40 %. En saignement mortel, il retire 30 % de perte de sang." + Paragraph
+            + "Bandage à l'onguent : arrête tout saignement sauf un mortel, retire la moitié des cumuls de saignement et soigne 60 %, au moins 400. En saignement mortel, il retire 40 % de perte de sang." + Paragraph
+            + "Trousse de secours : arrête tout saignement avec tous les cumuls de saignement." + Paragraph
+            + "Tous les pourcentages se rapportent à la vie totale. Le soin dure 12 secondes et ne s'additionne pas." + Paragraph
+            + "Les bandages s'utilisent à tout moment. Sans saignement, l'IA de groupe ne les prend que sous 75 % de vie et seulement si aucun soigneur ne peut la rétablir." + Paragraph
+            + "La trousse de secours ne sert que sur un personnage qui saigne, Q l'applique au personnage même. Maj+Q ou l'option d'inventaire Utiliser sur un autre personnage soigne un autre personnage. Un personnage au seuil de la mort ne reçoit un bandage que s'il saigne, et sans le soin. Avec une trousse de secours dans l'inventaire du sauveteur, un clic droit sur ce personnage le sauve. L'herbe sauvage soulage le saignement des autres comme un bandage léger." + Paragraph
+            + "Bandages légers et épais : marchands et Station de travail de base. Les deux autres : Atelier d'alchimiste après la recherche Premiers soins.",
+        "Leichter Verband: nimmt 10 % Blutverlust weg, heilt 15 %." + Paragraph
+            + "Schwerer Verband: nimmt 20 % Blutverlust weg, heilt 25 %." + Paragraph
+            + "Kräuterverband: stillt eine leichte oder tiefe Blutung, halbiert eine schwere, nimmt ein Drittel der Blutungsstapel und heilt 40 %. Bei tödlicher Blutung nimmt er 30 % Blutverlust weg." + Paragraph
+            + "Salbenverband: stillt jede Blutung außer einer tödlichen, nimmt die Hälfte der Blutungsstapel und heilt 60 %, mindestens 400. Bei tödlicher Blutung nimmt er 40 % Blutverlust weg." + Paragraph
+            + "Verbandkasten: stillt jede Blutung samt allen Blutungsstapeln." + Paragraph
+            + "Alle Prozente zählen vom ganzen Leben. Die Heilung läuft 12 Sekunden und addiert sich nicht." + Paragraph
+            + "Verbände gehen jederzeit. Die Gruppen KI nimmt sie ohne Blutung erst unter 75 % Leben und nur, wenn kein Heiler auffüllen kann." + Paragraph
+            + "Der Verbandkasten geht nur bei einer Blutung, Q legt ihn selbst an. Shift+Q oder die Inventaroption Auf andere Figur anwenden versorgt eine andere Figur. Figuren in Todesnähe bekommen Verbände nur bei einer Blutung und ohne Heilung. Ein Verbandkasten in der Tasche des Helfers rettet sie per Rechtsklick auf sie. Wildkraut lindert bei anderen eine Blutung wie ein leichter Verband." + Paragraph
+            + "Leichte und schwere Verbände: Händler und Grundlegende Arbeitsstation. Die anderen beiden: Alchemisten Arbeitsstation nach der Forschung Erste Hilfe.",
+        "Лёгкая повязка: убирает 10% потери крови, восстанавливает 15% здоровья." + Paragraph
+            + "Плотная повязка: убирает 20% потери крови, восстанавливает 25% здоровья." + Paragraph
+            + "Травяная повязка: останавливает лёгкое или глубокое кровотечение, вдвое уменьшает тяжёлое, убирает треть стаков кровотечения и восстанавливает 40% здоровья. При смертельном кровотечении убирает 30% потери крови." + Paragraph
+            + "Повязка с мазью: останавливает любое кровотечение, кроме смертельного, убирает половину стаков кровотечения и восстанавливает 60% здоровья, но не меньше 400. При смертельном кровотечении убирает 40% потери крови." + Paragraph
+            + "Аптечка: останавливает любое кровотечение вместе со всеми стаками кровотечения." + Paragraph
+            + "Все проценты считаются от всего здоровья. Лечение длится 12 секунд и не складывается." + Paragraph
+            + "Повязки можно накладывать в любое время. Без кровотечения ИИ отряда берёт их только при здоровье ниже 75% и только если ни один лекарь не может его восполнить." + Paragraph
+            + "Аптечка действует только на персонажа с кровотечением, Q применяет её к нему самому. Shift+Q или пункт инвентаря «Применить к другому персонажу» помогает другому персонажу. Персонажам на пороге смерти повязку накладывают только при кровотечении и без лечения. Если аптечка есть в инвентаре помощника, их можно спасти правым щелчком по ним. Дикая лечебная трава ослабляет кровотечение у других так же, как лёгкая повязка." + Paragraph
+            + "Лёгкие и плотные повязки: торговцы и Базовая рабочая станция. Две другие: Рабочая станция алхимика после исследования «Первая помощь».",
+        "轻型绷带：减少 10% 失血量，恢复 15% 生命值。" + Paragraph
+            + "厚绷带：减少 20% 失血量，恢复 25% 生命值。" + Paragraph
+            + "草药绷带：止住轻度或深度流血，使重度流血减半，减少三分之一的流血层数，并恢复 40% 生命值。在致命流血时，减少 30% 失血量。" + Paragraph
+            + "药膏绷带：止住除致命流血以外的任何流血，减少一半的流血层数，并恢复 60% 生命值，至少 400。在致命流血时，减少 40% 失血量。" + Paragraph
+            + "急救箱：止住任何流血，并清除全部流血层数。" + Paragraph
+            + "所有百分比都按全部生命值计算。治疗持续 12 秒，不会叠加。" + Paragraph
+            + "绷带随时可用。没有流血时，队伍 AI 只在生命值低于 75% 且没有治疗者能恢复时才使用绷带。" + Paragraph
+            + "急救箱只能用于正在流血的角色，按 Q 给自己使用。Shift+Q 或背包选项“对其他角色使用”可以救治其他角色。只有在濒死的角色流血时才能对其使用绷带，且不会恢复生命值。施救者背包中有急救箱时，右键点击濒死的角色即可救起。野生草药能像轻型绷带一样缓解其他角色的流血。" + Paragraph
+            + "轻型绷带和厚绷带：商人和基础工作台。另外两种：完成急救研究后在魔法工作台制作。",
+        "輕型繃帶：減少 10% 失血量，恢復 15% 生命值。" + Paragraph
+            + "厚繃帶：減少 20% 失血量，恢復 25% 生命值。" + Paragraph
+            + "草藥繃帶：止住輕度或深度流血，使重度流血減半，減少三分之一的流血層數，並恢復 40% 生命值。在致命流血時，減少 30% 失血量。" + Paragraph
+            + "藥膏繃帶：止住除致命流血以外的任何流血，減少一半的流血層數，並恢復 60% 生命值，至少 400。在致命流血時，減少 40% 失血量。" + Paragraph
+            + "急救箱：止住任何流血，並清除全部流血層數。" + Paragraph
+            + "所有百分比都按全部生命值計算。治療持續 12 秒，不會疊加。" + Paragraph
+            + "繃帶隨時可用。沒有流血時，隊伍 AI 只在生命值低於 75% 且沒有治療者能恢復時才使用繃帶。" + Paragraph
+            + "急救箱只能用於正在流血的角色，按 Q 給自己使用。Shift+Q 或背包選項「對其他角色使用」可以救治其他角色。只有在瀕死的角色流血時才能對其使用繃帶，且不會恢復生命值。施救者背包中有急救箱時，右鍵點擊瀕死的角色即可救起。野生藥草能像輕型繃帶一樣緩解其他角色的流血。" + Paragraph
+            + "輕型繃帶和厚繃帶：商人和基礎工作台。另外兩種：完成急救研究後在煉金工作台製作。",
+        "簡易包帯：失血量を10%取り除き、15%回復します。" + Paragraph
+            + "厚手の包帯：失血量を20%取り除き、25%回復します。" + Paragraph
+            + "薬草の包帯：軽い出血か深い出血を止め、重い出血を半分にし、出血スタックの3分の1を取り除き、40%回復します。致命的な出血では失血量を30%取り除きます。" + Paragraph
+            + "軟膏の包帯：致命的な出血を除くすべての出血を止め、出血スタックの半分を取り除き、60%、最低でも400回復します。致命的な出血では失血量を40%取り除きます。" + Paragraph
+            + "救急箱：すべての出血を、すべての出血スタックごと止めます。" + Paragraph
+            + "割合はすべて体力全体に対するものです。回復は12秒続き、重ねても加算されません。" + Paragraph
+            + "包帯はいつでも使えます。出血がないとき、グループAIは体力が75%を下回り、回復できる治療役がいない場合にだけ使います。" + Paragraph
+            + "救急箱は出血しているキャラクターにだけ使え、Q で自分に使います。Shift+Q かインベントリの「他のキャラクターに使う」で別のキャラクターを手当てします。瀕死のキャラクターには出血しているときだけ包帯を使え、回復はしません。助ける側のインベントリに救急箱があれば、瀕死のキャラクターを右クリックして助けられます。野生の薬草は別のキャラクターの出血を簡易包帯と同じように和らげます。" + Paragraph
+            + "簡易包帯と厚手の包帯：商人と基本作業台。残りの2つ：応急処置の研究後に錬金術作業台。",
+        "Venda ligera: elimina un 10 % de pérdida de sangre, cura un 15 %." + Paragraph
+            + "Venda gruesa: elimina un 20 % de pérdida de sangre, cura un 25 %." + Paragraph
+            + "Venda de hierbas: detiene una hemorragia leve o profunda, reduce a la mitad una grave, quita un tercio de las acumulaciones de sangrado y cura un 40 %. Con hemorragia mortal elimina un 30 % de pérdida de sangre." + Paragraph
+            + "Venda con ungüento: detiene cualquier hemorragia salvo una mortal, quita la mitad de las acumulaciones de sangrado y cura un 60 %, como mínimo 400. Con hemorragia mortal elimina un 40 % de pérdida de sangre." + Paragraph
+            + "Botiquín: detiene cualquier hemorragia junto con todas las acumulaciones de sangrado." + Paragraph
+            + "Todos los porcentajes se calculan sobre la vida total. La curación dura 12 segundos y no se suma." + Paragraph
+            + "Las vendas se pueden usar en cualquier momento. Sin hemorragia, la IA de grupo solo las usa por debajo del 75 % de vida y solo si ningún sanador puede reponerla." + Paragraph
+            + "El botiquín solo sirve para un personaje que sangra, Q lo aplica al propio personaje. Mayús+Q o la opción de inventario Usar en otro personaje atiende a otro personaje. Los personajes al borde de la muerte solo reciben vendas si sangran y sin la curación. Con un botiquín en el inventario de quien ayuda, un clic derecho sobre ellos los rescata. La hierba silvestre alivia la hemorragia de otros como una venda ligera." + Paragraph
+            + "Vendas ligeras y gruesas: comerciantes y Estación de trabajo básica. Las otras dos: Estación de trabajo de alquimista tras la investigación Primeros auxilios.",
+        "Bandagem leve: remove 10% de perda de sangue, cura 15%." + Paragraph
+            + "Bandagem grossa: remove 20% de perda de sangue, cura 25%." + Paragraph
+            + "Bandagem de ervas: estanca um sangramento leve ou profundo, reduz um grave à metade, tira um terço dos acúmulos de sangramento e cura 40%. No sangramento letal, remove 30% de perda de sangue." + Paragraph
+            + "Bandagem com unguento: estanca qualquer sangramento, exceto um letal, tira metade dos acúmulos de sangramento e cura 60%, no mínimo 400. No sangramento letal, remove 40% de perda de sangue." + Paragraph
+            + "Kit de primeiros socorros: estanca qualquer sangramento junto com todos os acúmulos de sangramento." + Paragraph
+            + "Todas as porcentagens contam sobre a vida total. A cura dura 12 segundos e não se soma." + Paragraph
+            + "As bandagens podem ser usadas a qualquer momento. Sem sangramento, a IA de grupo só as usa abaixo de 75% de vida e só se nenhum curandeiro puder restaurar a vida." + Paragraph
+            + "O kit de primeiros socorros só serve para um personagem que está sangrando, Q o aplica no próprio personagem. Shift+Q ou a opção de inventário Usar em outro personagem cuida de outro personagem. Personagens à beira da morte só recebem bandagens se estiverem sangrando e sem a cura. Com um kit de primeiros socorros no inventário de quem ajuda, um clique direito neles os resgata. A erva selvagem alivia o sangramento de outros como uma bandagem leve." + Paragraph
+            + "Bandagens leves e grossas: mercadores e Bancada Básica. As outras duas: Bancada de Alquimista após a pesquisa Primeiros socorros.");
 
     private static readonly UniqueCandidateTranslations ReviveTitle = FirstHintText.ReviveTitle;
 
@@ -352,7 +372,7 @@ internal static class GuideTopicText
         "En Apocalypse de combat, beaucoup d'ennemis font saigner avec leurs coups, surtout les animaux à dents, griffes ou piquants et les ennemis armés comme les gobelins, les chevaliers et les Bandits des bois. Les golems, les slimes et les insectes acides ne font pas saigner." + Paragraph
             + "Certains lanceurs de sorts comme les chamanes gobelins réduisent au silence. Un personnage réduit au silence n'utilise que son attaque de base pendant 5 secondes." + Paragraph
             + "Les ennemis à spores comme les slimes à spores endorment. Un personnage endormi ne fait rien pendant 8 secondes, les dégâts le réveillent aussitôt." + Paragraph
-            + "Chaque cumul de saignement devient une perte de sang qui continue de couler jusqu'à ce qu'un bandage aide. Voir Saignement et Bandages et premiers secours.",
+            + "Chaque cumul de saignement devient une perte de sang qui continue de couler jusqu'à ce qu'un bandage aide. Voir Saignement et Bandages et premiers soins.",
         "Auf der Kampfstufe Apocalypse lassen viele Gegner mit ihren Treffern bluten, vor allem Tiere mit Zähnen, Klauen oder Stacheln und bewaffnete Gegner wie Goblins, Ritter und die Waldbanditen. Golems, Schleime und Säureinsekten lassen nicht bluten." + Paragraph
             + "Manche Zauberer wie die Goblinschamanen lassen verstummen. Eine verstummte Figur nutzt 5 Sekunden lang nur ihren Grundangriff." + Paragraph
             + "Sporengegner wie die Sporenschleime schläfern ein. Eine schlafende Figur tut 8 Sekunden lang nichts, Schaden weckt sie sofort." + Paragraph
@@ -360,7 +380,7 @@ internal static class GuideTopicText
         "В боевом Apocalypse многие враги вызывают кровотечение ударами, прежде всего звери с зубами, когтями или шипами и вооружённые враги вроде гоблинов, рыцарей и Лесных бандитов. Големы, слизни и кислотные насекомые кровотечения не вызывают." + Paragraph
             + "Некоторые заклинатели, например шаманы гоблинов, накладывают безмолвие. Персонаж под безмолвием 5 секунд использует только базовую атаку." + Paragraph
             + "Споровые враги, например споровые слизни, усыпляют. Спящий персонаж 8 секунд ничего не делает, урон сразу его будит." + Paragraph
-            + "Каждый стак кровотечения превращается в потерю крови, которая вытекает, пока не поможет бинт. Подробнее в разделах «Кровотечение» и «Бинты и первая помощь».",
+            + "Каждый стак кровотечения превращается в потерю крови, которая вытекает, пока не поможет повязка. Подробнее в разделах «Кровотечение» и «Повязки и первая помощь».",
         "在战斗 Apocalypse 中，许多敌人的攻击会造成流血，尤其是有牙齿、爪子或尖刺的动物，以及哥布林、骑士和森林强盗团这类持有武器的敌人。魔像、史莱姆和酸性昆虫不会造成流血。" + Paragraph
             + "哥布林萨满等部分施法者会让角色沉默。沉默的角色在 5 秒内只能使用普通攻击。" + Paragraph
             + "孢子史莱姆等孢子敌人会让角色陷入睡眠。睡着的角色 8 秒内什么也不做，受到伤害会立刻醒来。" + Paragraph
@@ -372,7 +392,7 @@ internal static class GuideTopicText
         "戦闘 Apocalypse では、多くの敵の攻撃で出血します。特に牙や爪、とげのある動物と、ゴブリン、騎士、森の盗賊団のような武装した敵です。ゴーレム、スライム、酸の虫は出血させません。" + Paragraph
             + "ゴブリンシャーマンなど一部の術者はキャラクターを沈黙させます。沈黙したキャラクターは5秒間、通常攻撃しか使いません。" + Paragraph
             + "胞子スライムなどの胞子の敵はキャラクターを眠らせます。眠ったキャラクターは8秒間何もせず、ダメージを受けるとすぐに目覚めます。" + Paragraph
-            + "出血スタックはすべて失血量になり、包帯で手当てするまで流れ続けます。詳しくは「出血」と「包帯と応急手当」を見てください。",
+            + "出血スタックはすべて失血量になり、包帯で手当てするまで流れ続けます。詳しくは「出血」と「包帯と応急処置」を見てください。",
         "En Apocalypse de combate, muchos enemigos causan hemorragias con sus golpes, sobre todo los animales con dientes, garras o púas y los enemigos armados como los goblins, los caballeros y los Bandidos del bosque. Los gólems, los slimes y los insectos ácidos no causan hemorragias." + Paragraph
             + "Algunos hechiceros, como los chamanes goblin, silencian. Un personaje silenciado solo usa su ataque básico durante 5 segundos." + Paragraph
             + "Los enemigos de esporas, como los slimes de esporas, duermen a los personajes. Un personaje dormido no hace nada durante 8 segundos; el daño lo despierta al instante." + Paragraph
@@ -488,45 +508,45 @@ internal static class GuideTopicText
         "职责", "職責", "役割", "Roles", "Funções");
 
     private static readonly UniqueCandidateTranslations RolesText = new(
-        "Roles set a member's place in the formation and how it acts in combat, with or without the group AI, as long as Auto Skill is on and Hold Position is off. The Tank draws foes away from the others with its taunts. Damage moves toward the foes when none is in reach and returns to its place afterwards. Support heals members in danger first." + Paragraph
+        "Roles set a member's place in the formation and how it acts in combat, with or without the group AI, as long as Auto Skill is on and Hold Position is off. The Tank draws foes away from the others with its taunts. With two Tanks, one holds the foes while the other deals damage and steps in in an emergency. Damage moves toward the foes when none is in reach and returns to its place afterwards. Support heals members in danger first." + Paragraph
             + "The role is chosen with the button beside each member in the formation window." + Paragraph
-            + "In a dungeon each role gives a bonus while the formation is on for that member and at least two members are there. Tank: 5% less damage taken, 5% guard chance, 5% dodge chance. Damage: 5% critical chance, 3% hit chance, 3% damage, cooldown reduction +3. Support: cooldown reduction +10, 10% lower energy costs, 5% more healing done. Neutral gives no bonus." + Paragraph
+            + "In a dungeon each role gives a bonus while at least two members are there, even if the formation is off for that member. Tank: 5% less damage taken, 5% guard chance, 5% dodge chance. Damage: 5% critical chance, 3% hit chance, 3% damage, cooldown reduction +3. Support: cooldown reduction +10, 10% lower energy costs, 5% more healing done. Neutral gives no bonus." + Paragraph
             + "While the bonus applies, the member's effect bar shows the symbol of its role. The tooltip lists the bonus.",
-        "역할은 대형에서 대원의 자리와 전투에서의 행동을 정합니다. 자동 스킬이 켜져 있고 명령 대기가 꺼져 있으면 그룹 AI가 없어도 적용됩니다. 탱커는 도발로 다른 대원에게서 적을 끌어옵니다. 딜러는 사거리 안에 적이 없으면 적에게 다가가고, 그 뒤 자기 자리로 돌아갑니다. 서포터는 위험에 처한 대원부터 치유합니다." + Paragraph
+        "역할은 대형에서 대원의 자리와 전투에서의 행동을 정합니다. 자동 스킬이 켜져 있고 명령 대기가 꺼져 있으면 그룹 AI가 없어도 적용됩니다. 탱커는 도발로 다른 대원에게서 적을 끌어옵니다. 탱커가 두 명이면 한 명이 적을 붙잡아 두고, 다른 한 명은 피해를 주다가 위급할 때 나섭니다. 딜러는 사거리 안에 적이 없으면 적에게 다가가고, 그 뒤 자기 자리로 돌아갑니다. 서포터는 위험에 처한 대원부터 치유합니다." + Paragraph
             + "역할은 대형 창에서 각 대원 옆의 버튼으로 고릅니다." + Paragraph
-            + "던전에서는 그 대원의 대형이 켜져 있고 대원이 두 명 이상 있는 동안 각 역할이 보너스를 줍니다. 탱커: 받는 피해량 5% 감소, 가드율 +5%, 회피율 +5%. 딜러: 치명타 확률 +5%, 명중률 +3%, 주는 피해량 +3%, 스킬 재사용 대기 시간 감소 +3. 서포터: 스킬 재사용 대기 시간 감소 +10, 스킬 기력 소모량 10% 감소, 주는 치유량 5% 증가. 중립은 보너스가 없습니다." + Paragraph
+            + "던전에서는 대원이 두 명 이상 있는 동안 각 역할이 보너스를 줍니다. 대형이 꺼져 있는 대원에게도 적용됩니다. 탱커: 받는 피해량 5% 감소, 가드율 +5%, 회피율 +5%. 딜러: 치명타 확률 +5%, 명중률 +3%, 주는 피해량 +3%, 스킬 재사용 대기 시간 감소 +3. 서포터: 스킬 재사용 대기 시간 감소 +10, 스킬 기력 소모량 10% 감소, 주는 치유량 5% 증가. 중립은 보너스가 없습니다." + Paragraph
             + "보너스가 적용되는 동안 대원의 효과 표시줄에 역할 아이콘이 나타납니다. 툴팁에 보너스가 표시됩니다.",
-        "Les rôles fixent la place d'un membre dans la formation et sa façon d'agir au combat, avec ou sans l'IA de groupe, tant que Compétence auto est active et Rester sur place inactif. Le Tank attire les ennemis loin des autres avec ses provocations. Dégâts avance vers les ennemis quand aucun n'est à portée, puis revient à sa place. Soutien soigne d'abord les membres en danger." + Paragraph
+        "Les rôles fixent la place d'un membre dans la formation et sa façon d'agir au combat, avec ou sans l'IA de groupe, tant que Compétence auto est active et Rester sur place inactif. Le Tank attire les ennemis loin des autres avec ses provocations. Avec deux Tanks, l'un retient les ennemis, l'autre inflige des dégâts et intervient en cas d'urgence. Dégâts avance vers les ennemis quand aucun n'est à portée, puis revient à sa place. Soutien soigne d'abord les membres en danger." + Paragraph
             + "Le rôle se choisit dans la fenêtre de formation avec le bouton à côté de chaque membre." + Paragraph
-            + "Dans un donjon, chaque rôle donne un bonus tant que la formation est active pour ce membre et qu'au moins deux membres sont présents. Tank : 5 % de dégâts subis en moins, probabilité de garde +5 %, probabilité d'esquive +5 %. Dégâts : chance de critique +5 %, probabilité de toucher +3 %, dégâts infligés +3 %, réduction du temps de recharge +3. Soutien : réduction du temps de recharge +10, coût en énergie des compétences 10 % plus bas, 5 % de soins prodigués en plus. Neutre ne donne aucun bonus." + Paragraph
+            + "Dans un donjon, chaque rôle donne un bonus tant qu'au moins deux membres sont présents, même si la formation est inactive pour ce membre. Tank : 5 % de dégâts subis en moins, probabilité de garde +5 %, probabilité d'esquive +5 %. Dégâts : chance de critique +5 %, probabilité de toucher +3 %, dégâts infligés +3 %, réduction du temps de recharge +3. Soutien : réduction du temps de recharge +10, coût en énergie des compétences 10 % plus bas, 5 % de soins prodigués en plus. Neutre ne donne aucun bonus." + Paragraph
             + "Tant que le bonus s'applique, la barre d'effets du membre montre le symbole de son rôle. L'infobulle indique le bonus.",
-        "Die Rollen bestimmen den Platz einer Figur in der Formation und wie sie im Kampf handelt, mit und ohne Gruppen KI, solange Autoskill an und Position halten aus ist. Der Tank zieht mit seinen Provokationen die Gegner von den anderen weg. Schaden geht auf die Gegner zu, wenn keiner in Reichweite ist, und kehrt danach an seinen Platz zurück. Support heilt zuerst Figuren in Gefahr." + Paragraph
+        "Die Rollen bestimmen den Platz einer Figur in der Formation und wie sie im Kampf handelt, mit und ohne Gruppen KI, solange Autoskill an und Position halten aus ist. Der Tank zieht mit seinen Provokationen die Gegner von den anderen weg. Bei zwei Tanks bindet einer die Gegner, der andere macht Schaden und springt im Notfall ein. Schaden geht auf die Gegner zu, wenn keiner in Reichweite ist, und kehrt danach an seinen Platz zurück. Support heilt zuerst Figuren in Gefahr." + Paragraph
             + "Die Rolle wählst du im Formationsfenster mit dem Knopf neben der Figur." + Paragraph
-            + "Im Dungeon gibt jede Rolle einen Bonus, solange die Formation für die Figur an ist und mindestens zwei Figuren dabei sind. Tank: 5 % weniger erlittener Schaden, 5 % Blockchance, 5 % Ausweichchance. Schaden: 5 % kritische Trefferchance, 3 % Trefferchance, 3 % Schaden, Abklingzeitreduktion +3. Support: Abklingzeitreduktion +10, 10 % weniger Energiekosten, 5 % mehr ausgeteilte Heilung. Neutral gibt keinen Bonus." + Paragraph
+            + "Im Dungeon gibt jede Rolle einen Bonus, solange mindestens zwei Figuren dabei sind, auch wenn die Formation für die Figur aus ist. Tank: 5 % weniger erlittener Schaden, 5 % Blockchance, 5 % Ausweichchance. Schaden: 5 % kritische Trefferchance, 3 % Trefferchance, 3 % Schaden, Abklingzeitreduktion +3. Support: Abklingzeitreduktion +10, 10 % weniger Energiekosten, 5 % mehr ausgeteilte Heilung. Neutral gibt keinen Bonus." + Paragraph
             + "Solange der Bonus gilt, zeigt die Effektleiste der Figur das Symbol ihrer Rolle. Der Tooltip nennt den Bonus.",
-        "Роли задают место члена отряда в строю и то, как он действует в бою, с ИИ отряда и без него, пока включён Автонавык и выключено Удерживать позицию. Танк провокациями отвлекает врагов от остальных. Урон идёт к врагам, если никого нет в досягаемости, и потом возвращается на своё место. Поддержка сначала лечит тех, кто в опасности." + Paragraph
+        "Роли задают место члена отряда в строю и то, как он действует в бою, с ИИ отряда и без него, пока включён Автонавык и выключено Удерживать позицию. Танк провокациями отвлекает врагов от остальных. Если танков двое, один удерживает врагов, а другой наносит урон и в опасный момент приходит на помощь. Урон идёт к врагам, если никого нет в досягаемости, и потом возвращается на своё место. Поддержка сначала лечит тех, кто в опасности." + Paragraph
             + "Роль выбирается в окне строя кнопкой рядом с членом отряда." + Paragraph
-            + "В подземелье каждая роль даёт бонус, пока строй включён для этого члена отряда и в отряде не меньше двух человек. Танк: полученный урон на 5% меньше, шанс блока +5%, шанс уклонения +5%. Урон: шанс критического удара +5%, шанс попадания +3%, нанесённый урон +3%, снижение времени восстановления +3. Поддержка: снижение времени восстановления +10, затраты энергии на навыки на 10% меньше, исходящее лечение на 5% больше. Нейтрально: бонуса нет." + Paragraph
+            + "В подземелье каждая роль даёт бонус, пока в отряде не меньше двух человек, даже если строй для этого члена отряда выключен. Танк: полученный урон на 5% меньше, шанс блока +5%, шанс уклонения +5%. Урон: шанс критического удара +5%, шанс попадания +3%, нанесённый урон +3%, снижение времени восстановления +3. Поддержка: снижение времени восстановления +10, затраты энергии на навыки на 10% меньше, исходящее лечение на 5% больше. Нейтрально: бонуса нет." + Paragraph
             + "Пока бонус действует, на панели эффектов члена отряда виден значок его роли. Подсказка показывает бонус.",
-        "职责决定成员在队形中的位置以及在战斗中的行动，无论是否开启队伍 AI，只要开启自动技能并关闭原地停留即可。坦克用挑衅把敌人从其他成员身边引开。输出在射程内没有敌人时会走向敌人，之后回到自己的位置。辅助优先治疗处于危险中的成员。" + Paragraph
+        "职责决定成员在队形中的位置以及在战斗中的行动，无论是否开启队伍 AI，只要开启自动技能并关闭原地停留即可。坦克用挑衅把敌人从其他成员身边引开。有两名坦克时，一名牵制敌人，另一名造成伤害，并在紧急时顶上。输出在射程内没有敌人时会走向敌人，之后回到自己的位置。辅助优先治疗处于危险中的成员。" + Paragraph
             + "在队形窗口中，用每名成员旁边的按钮选择职责。" + Paragraph
-            + "在地下城中，只要该成员开启了队形且至少有两名成员在场，每种职责都会提供加成。坦克：受到伤害降低 5%，格挡几率 +5%，闪避几率 +5%。输出：暴击几率 +5%，命中几率 +3%，造成伤害 +3%，冷却时间降低 +3。辅助：冷却时间降低 +10，技能能量消耗降低 10%，造成的治疗提高 5%。中立没有加成。" + Paragraph
+            + "在地下城中，只要至少有两名成员在场，每种职责都会提供加成，即使该成员关闭了队形也是如此。坦克：受到伤害降低 5%，格挡几率 +5%，闪避几率 +5%。输出：暴击几率 +5%，命中几率 +3%，造成伤害 +3%，冷却时间降低 +3。辅助：冷却时间降低 +10，技能能量消耗降低 10%，造成的治疗提高 5%。中立没有加成。" + Paragraph
             + "加成生效期间，成员的效果栏会显示其职责图标。提示框会列出加成。",
-        "職責決定成員在隊形中的位置以及在戰鬥中的行動，無論是否開啟隊伍 AI，只要開啟自動技能並關閉保持位置即可。坦克用挑釁把敵人從其他成員身邊引開。輸出在射程內沒有敵人時會走向敵人，之後回到自己的位置。輔助優先治療處於危險中的成員。" + Paragraph
+        "職責決定成員在隊形中的位置以及在戰鬥中的行動，無論是否開啟隊伍 AI，只要開啟自動技能並關閉保持位置即可。坦克用挑釁把敵人從其他成員身邊引開。有兩名坦克時，一名牽制敵人，另一名造成傷害，並在緊急時接手。輸出在射程內沒有敵人時會走向敵人，之後回到自己的位置。輔助優先治療處於危險中的成員。" + Paragraph
             + "在隊形視窗中，用每名成員旁邊的按鈕選擇職責。" + Paragraph
-            + "在地下城中，只要該成員開啟了隊形且至少有兩名成員在場，每種職責都會提供加成。坦克：承受的傷害量降低 5%，格擋機率 +5%，閃避機率 +5%。輸出：暴擊機率 +5%，命中機率 +3%，造成的傷害量 +3%，冷卻時間減少 +3。輔助：冷卻時間減少 +10，技能能量消耗降低 10%，造成的治療提高 5%。中立沒有加成。" + Paragraph
+            + "在地下城中，只要至少有兩名成員在場，每種職責都會提供加成，即使該成員關閉了隊形也是如此。坦克：承受的傷害量降低 5%，格擋機率 +5%，閃避機率 +5%。輸出：暴擊機率 +5%，命中機率 +3%，造成的傷害量 +3%，冷卻時間減少 +3。輔助：冷卻時間減少 +10，技能能量消耗降低 10%，造成的治療提高 5%。中立沒有加成。" + Paragraph
             + "加成生效期間，成員的效果欄會顯示其職責圖示。提示框會列出加成。",
-        "役割は隊形での仲間の位置と戦闘での行動を決めます。オートスキルがオンでその場で待機がオフなら、グループAIがなくても働きます。タンクは挑発で敵をほかの仲間から引き離します。アタッカーは射程内に敵がいないと敵に近づき、その後自分の位置に戻ります。サポートは危険な仲間から先に回復します。" + Paragraph
+        "役割は隊形での仲間の位置と戦闘での行動を決めます。オートスキルがオンでその場で待機がオフなら、グループAIがなくても働きます。タンクは挑発で敵をほかの仲間から引き離します。タンクが2人いると、1人が敵を引きつけ、もう1人はダメージを与えながら、いざというときに助けに入ります。アタッカーは射程内に敵がいないと敵に近づき、その後自分の位置に戻ります。サポートは危険な仲間から先に回復します。" + Paragraph
             + "役割は隊形ウィンドウで各仲間の横のボタンから選びます。" + Paragraph
-            + "ダンジョンでは、その仲間の隊形がオンで仲間が2人以上いる間、各役割がボーナスを与えます。タンク：被ダメージ5%減少、ガード確率+5%、回避率+5%。アタッカー：クリティカル確率+5%、命中率+3%、与ダメージ+3%、クールタイム短縮+3。サポート：クールタイム短縮+10、スキルのエネルギー消費量10%減少、与える回復量5%増加。ニュートラルはボーナスなしです。" + Paragraph
+            + "ダンジョンでは、仲間が2人以上いる間、各役割がボーナスを与えます。隊形がオフの仲間にも有効です。タンク：被ダメージ5%減少、ガード確率+5%、回避率+5%。アタッカー：クリティカル確率+5%、命中率+3%、与ダメージ+3%、クールタイム短縮+3。サポート：クールタイム短縮+10、スキルのエネルギー消費量10%減少、与える回復量5%増加。ニュートラルはボーナスなしです。" + Paragraph
             + "ボーナスが有効な間、仲間の効果バーに役割のアイコンが表示されます。ツールチップにボーナスが表示されます。",
-        "Los roles determinan el puesto de un miembro en la formación y cómo actúa en combate, con o sin la IA de grupo, mientras Habilidad automática esté activa y Mantener posición inactiva. El Tanque aleja a los enemigos de los demás con sus provocaciones. Daño avanza hacia los enemigos cuando no hay ninguno a su alcance y después vuelve a su puesto. Apoyo cura primero a los miembros en peligro." + Paragraph
+        "Los roles determinan el puesto de un miembro en la formación y cómo actúa en combate, con o sin la IA de grupo, mientras Habilidad automática esté activa y Mantener posición inactiva. El Tanque aleja a los enemigos de los demás con sus provocaciones. Con dos Tanques, uno retiene a los enemigos y el otro inflige daño e interviene en caso de emergencia. Daño avanza hacia los enemigos cuando no hay ninguno a su alcance y después vuelve a su puesto. Apoyo cura primero a los miembros en peligro." + Paragraph
             + "El rol se elige en la ventana de formación con el botón junto a cada miembro." + Paragraph
-            + "En una mazmorra cada rol da una bonificación mientras la formación esté activa para ese miembro y haya al menos dos miembros. Tanque: 5 % menos de daño recibido, probabilidad de guardia +5 %, probabilidad de esquiva +5 %. Daño: probabilidad de crítico +5 %, probabilidad de golpe +3 %, daño infligido +3 %, reducción de enfriamiento +3. Apoyo: reducción de enfriamiento +10, coste de energía de habilidades un 10 % menor, curación realizada un 5 % mayor. Neutral no da bonificación." + Paragraph
+            + "En una mazmorra cada rol da una bonificación mientras haya al menos dos miembros, aunque la formación esté inactiva para ese miembro. Tanque: 5 % menos de daño recibido, probabilidad de guardia +5 %, probabilidad de esquiva +5 %. Daño: probabilidad de crítico +5 %, probabilidad de golpe +3 %, daño infligido +3 %, reducción de enfriamiento +3. Apoyo: reducción de enfriamiento +10, coste de energía de habilidades un 10 % menor, curación realizada un 5 % mayor. Neutral no da bonificación." + Paragraph
             + "Mientras la bonificación se aplica, la barra de efectos del miembro muestra el símbolo de su rol. La descripción emergente indica la bonificación.",
-        "As funções definem o lugar de um membro na formação e como ele age em combate, com ou sem a IA de grupo, enquanto Habilidade automática estiver ativa e Manter posição desativada. O Tanque afasta os inimigos dos outros com suas provocações. Dano avança até os inimigos quando nenhum está ao alcance e depois volta ao seu lugar. Suporte cura primeiro os membros em perigo." + Paragraph
+        "As funções definem o lugar de um membro na formação e como ele age em combate, com ou sem a IA de grupo, enquanto Habilidade automática estiver ativa e Manter posição desativada. O Tanque afasta os inimigos dos outros com suas provocações. Com dois Tanques, um segura os inimigos e o outro causa dano e intervém em caso de emergência. Dano avança até os inimigos quando nenhum está ao alcance e depois volta ao seu lugar. Suporte cura primeiro os membros em perigo." + Paragraph
             + "A função é escolhida na janela de formação com o botão ao lado de cada membro." + Paragraph
-            + "Na masmorra, cada função dá um bônus enquanto a formação estiver ativa para esse membro e houver pelo menos dois membros. Tanque: 5% menos dano recebido, chance de guarda +5%, chance de esquiva +5%. Dano: chance crítica +5%, chance de acerto +3%, dano causado +3%, redução de recarga +3. Suporte: redução de recarga +10, custo de energia de habilidade 10% menor, cura realizada 5% maior. Neutro não dá bônus." + Paragraph
+            + "Na masmorra, cada função dá um bônus enquanto houver pelo menos dois membros, mesmo que a formação esteja desativada para esse membro. Tanque: 5% menos dano recebido, chance de guarda +5%, chance de esquiva +5%. Dano: chance crítica +5%, chance de acerto +3%, dano causado +3%, redução de recarga +3. Suporte: redução de recarga +10, custo de energia de habilidade 10% menor, cura realizada 5% maior. Neutro não dá bônus." + Paragraph
             + "Enquanto o bônus vale, a barra de efeitos do membro mostra o símbolo da sua função. O texto de ajuda mostra o bônus.");
 
     private static readonly UniqueCandidateTranslations AfterFallTitle = new(
@@ -554,12 +574,12 @@ internal static class GuideTopicText
             + "Кто умер и вернулся со свитком воскрешения, получает «Болезнь воскрешения». Здоровье и энергия начинаются с 10% и равномерно растут до полного значения к концу болезни. Пока она длится, шанс попадания снижается на 20%, а шанс уклонения на 10%. В Apocalypse первая болезнь длится две недели, в Downfall и на «Очень сложно» одну неделю, ниже полнедели. С каждым следующим воскрешением того же персонажа длительность удваивается, но не больше чем до четырёх недель." + Paragraph
             + "К этому добавляется «Паника в подземелье»: настроение снижается на 25. Паника действует только в подземелье и только пока длится болезнь." + Paragraph
             + "Всё это действует на любой сложности боя. От сложности боя зависят только длительность болезни и то, сколько раз персонаж может вернуться.",
-        "倒下的角色会陷入濒死。如果有人及时救援，他会重新站起来，但会带上游戏的濒死后遗症。它持续约 13 小时游戏时间。在此期间心情降低 5，生命和精力从 65% 开始，并在后遗症结束时均匀恢复到满值。在此期间再次倒下的角色不会再陷入濒死，而是立即死亡。饥饿值降到零时也是如此。濒死救援不计入复活次数。" + Paragraph
-            + "死亡后用复活卷轴回来的角色会得到复活虚弱。生命和精力从 10% 开始，并在虚弱结束时均匀恢复到满值。在此期间命中几率降低 20%，闪避几率降低 10%。在 Apocalypse 中，第一次虚弱持续两周；在 Downfall 和非常困难中持续一周；更低难度为半周。同一角色每多复活一次，持续时间翻倍，最多四周。" + Paragraph
+        "倒下的角色会陷入濒死。如果有人及时救援，他会重新站起来，但会带上游戏的濒死后遗症。它持续约 13 小时游戏时间。在此期间心情降低 5，生命值和精力从 65% 开始，并在后遗症结束时均匀恢复到满值。在此期间再次倒下的角色不会再陷入濒死，而是立即死亡。饥饿值降到零时也是如此。濒死救援不计入复活次数。" + Paragraph
+            + "死亡后用复活卷轴回来的角色会得到复活虚弱。生命值和精力从 10% 开始，并在虚弱结束时均匀恢复到满值。在此期间命中几率降低 20%，闪避几率降低 10%。在 Apocalypse 中，第一次虚弱持续两周；在 Downfall 和非常困难中持续一周；更低难度为半周。同一角色每多复活一次，持续时间翻倍，最多四周。" + Paragraph
             + "此外还会出现地城恐慌：心情降低 25。恐慌只在地下城中、且只在虚弱持续期间生效。" + Paragraph
             + "以上内容适用于所有战斗难度。战斗难度只决定虚弱的持续时间和角色能被救回的次数。",
-        "倒下的角色會陷入瀕死。如果有人及時救援，他會重新站起來，但會帶上遊戲的瀕死後遺症。它持續約 13 小時遊戲時間。在此期間心情降低 5，生命和精力從 65% 開始，並在後遺症結束時均勻恢復到滿值。在此期間再次倒下的角色不會再陷入瀕死，而是立即死亡。飽食度降到零時也是如此。瀕死救援不計入復活次數。" + Paragraph
-            + "死亡後用復活卷軸回來的角色會得到復活虛弱。生命和精力從 10% 開始，並在虛弱結束時均勻恢復到滿值。在此期間命中機率降低 20%，閃避機率降低 10%。在 Apocalypse 中，第一次虛弱持續兩週；在 Downfall 和非常困難中持續一週；更低難度為半週。同一角色每多復活一次，持續時間翻倍，最多四週。" + Paragraph
+        "倒下的角色會陷入瀕死。如果有人及時救援，他會重新站起來，但會帶上遊戲的瀕死後遺症。它持續約 13 小時遊戲時間。在此期間心情降低 5，生命值和精力從 65% 開始，並在後遺症結束時均勻恢復到滿值。在此期間再次倒下的角色不會再陷入瀕死，而是立即死亡。飽食度降到零時也是如此。瀕死救援不計入復活次數。" + Paragraph
+            + "死亡後用復活卷軸回來的角色會得到復活虛弱。生命值和精力從 10% 開始，並在虛弱結束時均勻恢復到滿值。在此期間命中機率降低 20%，閃避機率降低 10%。在 Apocalypse 中，第一次虛弱持續兩週；在 Downfall 和非常困難中持續一週；更低難度為半週。同一角色每多復活一次，持續時間翻倍，最多四週。" + Paragraph
             + "此外還會出現地城恐慌：心情降低 25。恐慌只在地下城中、且只在虛弱持續期間生效。" + Paragraph
             + "以上內容適用於所有戰鬥難度。戰鬥難度只決定虛弱的持續時間和角色能被救回的次數。",
         "倒れたキャラクターは瀕死になります。誰かが間に合って救助すると立ち上がりますが、ゲームの瀕死の後遺症を負います。後遺症はゲーム内時間で約13時間続きます。その間、気分が5下がり、体力と気力は65%から始まって、後遺症が終わるまでに均等に最大値まで戻ります。この間にもう一度倒れると、瀕死を経ずにすぐ死亡します。満腹度が0になった場合も同じです。瀕死からの救助は蘇生の回数に含まれません。" + Paragraph

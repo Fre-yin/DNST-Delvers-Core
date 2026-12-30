@@ -17,6 +17,9 @@ internal static class GroupAiBandageUse
     private static readonly Dictionary<string, float> lastUse = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> lastLogged = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (UnitEntity Unit, string Item, float Since)> pending = new(StringComparer.Ordinal);
+    // What the last bandage Core ordered for a unit is for, true: the heal alone. Kept past the time it counts as lost, as it may still be
+    // put on then, and gone once the player uses a bandage with the unit.
+    private static readonly Dictionary<string, bool> forHealOf = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> SkillOf = new(StringComparer.Ordinal)
     {
         [GroupAiBandageRules.AidKit] = GroupAiBandageRules.AidKitSkillKey,
@@ -32,6 +35,7 @@ internal static class GroupAiBandageUse
         lastUse.Clear();
         lastLogged.Clear();
         pending.Clear();
+        forHealOf.Clear();
         gateLogged.Clear();
     }
 
@@ -39,6 +43,14 @@ internal static class GroupAiBandageUse
     {
         if (pending.Count > 0 && unit != null) pending.Remove(unit);
     }
+
+    // An order of Core's own for the unit went out and was neither used, lost nor displaced by the player yet.
+    internal static bool Awaits(string unit) => unit != null && pending.ContainsKey(unit);
+
+    // Whose bandage the unit puts on itself: null the player's, else Core's own, true for the heal alone (GroupAiFillUp).
+    internal static bool? OrderOf(string unit) => unit != null && forHealOf.TryGetValue(unit, out var forHeal) ? forHeal : null;
+
+    internal static void OnPlayerUse(string unit) => forHealOf.Remove(unit);
 
     internal static void OnGameTick()
     {
@@ -62,8 +74,30 @@ internal static class GroupAiBandageUse
         }
     }
 
+    // The unit puts a bandage on or is about to: its task is one, or an order of Core's went out and was neither used nor lost yet.
+    internal static bool Puts(UnitEntity unit, TaskBase task)
+    {
+        if (pending.ContainsKey(unit.Guid.ToString())) return true;
+        return IsBandage(task?.TryCast<ActCombatBehaviourTask>()?.Skill?.Key);
+    }
+
+    // The task puts a bandage or an aid kit on the unit itself: there is nowhere to walk to.
+    internal static bool DressesItself(UnitEntity unit, ActCombatBehaviourTask task)
+        => task?.TargetEntity != null && task.TargetEntity.Guid == unit.Guid && IsBandage(task.Skill?.Key);
+
+    private static bool IsBandage(string skill)
+        => skill != null && (skill == GroupAiBandageRules.AidKitSkillKey || Bandages.IsOurSkill(skill));
+
     // Whether a task passing the game's DirectOrder is Core's own; it is taken out (OwnTasks).
-    internal static bool TakeOwnTask(IntPtr task) => own.Take(task, GameClock.Now);
+    internal static bool TakeOwnTask(IntPtr task, out bool displaced) => own.Take(task, GameClock.Now, out displaced);
+
+    // The player ordered the unit (OwnTasks.Displace): a bandage that waited behind the order was not used, so none is waited for.
+    internal static void Displace(string unit)
+    {
+        if (!own.Displace(unit)) return;
+        pending.Remove(unit);
+        lastUse.Remove(unit);
+    }
 
     private static readonly Dictionary<string, string> gateLogged = new(StringComparer.Ordinal);
 
@@ -107,7 +141,7 @@ internal static class GroupAiBandageUse
         var fatal = stage == WoundRules.Stage.Fatal;
         var bleeding = GroupAiSituation.HasAffecter(unit, Wounds.BleedingKey);
         var pool = Pool(unit);
-        var trigger = GroupAiBandageRules.Trigger(severe, bleeding || stage != WoundRules.Stage.None, HealAvailable(s, guid), pool, s.Role == GroupAiRole.Heal);
+        var trigger = GroupAiBandageRules.Trigger(severe, bleeding || stage != WoundRules.Stage.None, HealAvailable(s, guid) || SecondTankHeals(s, guid, bleeding), pool, s.Role == GroupAiRole.Heal);
         if (trigger == null) return false;
         var tick = CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
         var stageText = WoundRules.Describe(stage);
@@ -155,7 +189,7 @@ internal static class GroupAiBandageUse
     internal static bool CoolingDown(string guid)
         => lastUse.TryGetValue(guid, out var last) && !GameClockRules.Elapsed(GameClock.Now, last, GroupAiBandageRules.CooldownSeconds);
 
-    internal static string Dress(UnitEntity unit, IInMapDataSupplier inMap, string guid, string kind, ItemHolder holder)
+    internal static string Dress(UnitEntity unit, IInMapDataSupplier inMap, string guid, string kind, ItemHolder holder, bool forHeal = false)
     {
         var failed = Order(unit, inMap, holder, SkillOf[kind]);
         if (failed != null) return failed;
@@ -163,6 +197,7 @@ internal static class GroupAiBandageUse
         lastUse[guid] = now;
         if (pending.Count >= PendingCap) pending.Clear();
         pending[guid] = (unit, kind, now);
+        forHealOf[guid] = forHeal;
         lastLogged.Remove(guid);
         return null;
     }
@@ -186,6 +221,20 @@ internal static class GroupAiBandageUse
             if (Lifebloom.ChargesOf(CoreGame.GuidOf(ally.Unit)) > 0) return true;
             return Lifebloom.BuffOn(guid, out var stacks, out _) && stacks >= 2;
         }
+        return false;
+    }
+
+    // The same for a second tank with heals (GroupAiBandageRules.SecondTankHeals), itself included.
+    private static bool SecondTankHeals(GroupAiSituation s, Guid guid, bool bleeding)
+    {
+        if (bleeding) return false;
+        var stacks = Lifebloom.BuffOn(guid, out var on, out _) ? on : 0;
+        bool Heals(UnitEntity tank, int distance, Func<bool> allowed)
+            => GroupAiSecondTank.Heals(tank.Guid.ToString()) && GroupAiMainTank.BarOf(tank).Contains(LifebloomRules.SkillKey) && GroupAiRoles.Sheet(LifebloomRules.SkillKey) is { } data
+                && GroupAiBandageRules.SecondTankHeals(bleeding, allowed(), GroupAiRules.InRangeExact(distance, data.Range), Lifebloom.ChargesOf(CoreGame.GuidOf(tank)), stacks);
+        if (Heals(s.Owner, 0, () => true)) return true;
+        foreach (var ally in s.Allies)
+            if (ally.Unit != null && !ally.Unit.IsDead && !TacticalFormation.IsDown(ally.Unit) && Heals(ally.Unit, ally.Distance, () => GroupAiPolicy.SecondHealAllows(s.Self))) return true;
         return false;
     }
 
@@ -245,7 +294,8 @@ internal static class GroupAiBandageUse
     private static void Enqueue(TickFlowHandler handler, IEntity entity, ActiveSkill_Base skill, ItemEntity item, bool ownTask)
     {
         var task = new ActCombatBehaviourTask(skill, EntityTargetSelector.Self().Cast<ICombatTargetSelector>(), item, entity);
-        if (ownTask) own.Add(task.Pointer, GameClock.Now);
+        BandageOtherWatch.OnAim(entity.TryCast<UnitEntity>(), skill.Key, item.Key);
+        if (ownTask) own.Add(task.Pointer, entity.Guid.ToString(), GameClock.Now);
         handler.EnqueueEvent(new DirectOrderRequested(entity, task.Cast<TaskBase>()).Cast<IEventData>());
         handler.EnqueueEvent(new ForceTickCombatBehaviour(entity).Cast<IEventData>());
     }

@@ -9,6 +9,7 @@ internal static class CoreTargets
     {
         if (info == null) return;
         info.SetCombatTarget(target);
+        SummonFollowTarget.Choose(unit, target);
         SummonFollowTarget.OnOwnerTarget(unit);
     }
 

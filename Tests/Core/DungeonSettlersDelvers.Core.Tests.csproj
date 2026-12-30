@@ -35,20 +35,28 @@
     <Compile Include="../../Core/GameVersionRules.cs" Link="GameVersionRules.cs" />
     <Compile Include="../../Core/GameVersionText.cs" Link="GameVersionText.cs" />
     <Compile Include="../../Core/EnemySkillTestRules.cs" Link="EnemySkillTestRules.cs" />
+    <Compile Include="../../Core/GroupAiAllySkillRules.cs" Link="GroupAiAllySkillRules.cs" />
     <Compile Include="../../Core/GroupAiAreaRules.cs" Link="GroupAiAreaRules.cs" />
+    <Compile Include="../../Core/GroupAiAreaWaitRules.cs" Link="GroupAiAreaWaitRules.cs" />
     <Compile Include="../../Core/GameVfxIds.cs" Link="GameVfxIds.cs" />
     <Compile Include="../../Core/GroupAiZoneRules.cs" Link="GroupAiZoneRules.cs" />
+    <Compile Include="../../Core/GroupAiWayRules.cs" Link="GroupAiWayRules.cs" />
+    <Compile Include="../../Core/GroupAiLeapRules.cs" Link="GroupAiLeapRules.cs" />
     <Compile Include="../../Core/PackRegistry.cs" Link="PackRegistry.cs" />
     <Compile Include="../../Core/TestCampaignSwitches.cs" Link="TestCampaignSwitches.cs" />
     <Compile Include="../../Core/ApocalypseDifficultyRules.cs" Link="ApocalypseDifficultyRules.cs" />
     <Compile Include="../../Core/ApocalypseText.cs" Link="ApocalypseText.cs" />
     <Compile Include="../../Core/ApocalypseMerchantRules.cs" Link="ApocalypseMerchantRules.cs" />
     <Compile Include="../../Core/WoundRules.cs" Link="WoundRules.cs" />
+    <Compile Include="../../Core/WoundFloorRules.cs" Link="WoundFloorRules.cs" />
     <Compile Include="../../Core/WoundBandageRules.cs" Link="WoundBandageRules.cs" />
+    <Compile Include="../../Core/WoundRescueRules.cs" Link="WoundRescueRules.cs" />
     <Compile Include="../../Core/WoundBodyArtRules.cs" Link="WoundBodyArtRules.cs" />
+    <Compile Include="../../Core/WoundSignQueue.cs" Link="WoundSignQueue.cs" />
     <Compile Include="../../Core/WoundText.cs" Link="WoundText.cs" />
     <Compile Include="../../Core/BandageText.cs" Link="BandageText.cs" />
     <Compile Include="../../Core/BandageIconRules.cs" Link="BandageIconRules.cs" />
+    <Compile Include="../../Core/BandageHealRules.cs" Link="BandageHealRules.cs" />
     <Compile Include="../../Core/BandageRules.cs" Link="BandageRules.cs" />
     <Compile Include="../../Core/LifebloomBookRules.cs" Link="LifebloomBookRules.cs" />
     <Compile Include="../../Core/BanditChainRules.cs" Link="BanditChainRules.cs" />
@@ -57,6 +65,7 @@
     <Compile Include="../../Core/BanditSerratedRules.cs" Link="BanditSerratedRules.cs" />
     <Compile Include="../../Core/BanditArmorRules.cs" Link="BanditArmorRules.cs" />
     <Compile Include="../../Core/BanditTintRules.cs" Link="BanditTintRules.cs" />
+    <Compile Include="../../Core/BanditTintSignRules.cs" Link="BanditTintSignRules.cs" />
     <Compile Include="../../Core/BanditBarRules.cs" Link="BanditBarRules.cs" />
     <Compile Include="../../Core/BanditBossBarRules.cs" Link="BanditBossBarRules.cs" />
     <Compile Include="../../Core/ShieldRules.cs" Link="ShieldRules.cs" />
@@ -103,6 +112,19 @@
     <Compile Include="../../Core/CoreSaveUnits.cs" Link="CoreSaveUnits.cs" />
     <Compile Include="../../Core/CoreSaveVersionCheck.cs" Link="CoreSaveVersionCheck.cs" />
     <Compile Include="../../Core/CoreSaveSkills.cs" Link="CoreSaveSkills.cs" />
+    <Compile Include="../../Core/CoreSaveTreeSkills.cs" Link="CoreSaveTreeSkills.cs" />
+    <Compile Include="../../Core/TreeSkillRules.cs" Link="TreeSkillRules.cs" />
+    <Compile Include="../../Core/SkillHitRules.cs" Link="SkillHitRules.cs" />
+    <Compile Include="../../Core/PackHandlers.cs" Link="PackHandlers.cs" />
+    <Compile Include="../../Core/EarlySkillRules.cs" Link="EarlySkillRules.cs" />
+    <Compile Include="../../Core/FixedCooldownRules.cs" Link="FixedCooldownRules.cs" />
+    <Compile Include="../../Core/SecondShieldRules.cs" Link="SecondShieldRules.cs" />
+    <Compile Include="../../Core/ShieldFlightRules.cs" Link="ShieldFlightRules.cs" />
+    <Compile Include="../../Core/PackEffectRules.cs" Link="PackEffectRules.cs" />
+    <Compile Include="../../Core/GroundEffectRules.cs" Link="GroundEffectRules.cs" />
+    <Compile Include="../../Core/SkillBreakRules.cs" Link="SkillBreakRules.cs" />
+    <Compile Include="../../Core/SilencedEnemyRules.cs" Link="SilencedEnemyRules.cs" />
+    <Compile Include="../../Core/SkillReachRules.cs" Link="SkillReachRules.cs" />
     <Compile Include="../../Core/CoreSavePackKeys.cs" Link="CoreSavePackKeys.cs" />
     <Compile Include="../../Core/CoreSaveCandidates.cs" Link="CoreSaveCandidates.cs" />
     <Compile Include="../../Core/CoreSaveRecords.cs" Link="CoreSaveRecords.cs" />
@@ -114,6 +136,7 @@
     <Compile Include="../../Core/WeakBanditKitKeys.cs" Link="WeakBanditKitKeys.cs" />
     <Compile Include="../../Core/WeakBanditMageRules.cs" Link="WeakBanditMageRules.cs" />
     <Compile Include="../../Core/WeakBanditSpawnRules.cs" Link="WeakBanditSpawnRules.cs" />
+    <Compile Include="../../Core/PatrolRoomRules.cs" Link="PatrolRoomRules.cs" />
     <Compile Include="../../Core/BossItemRules.cs" Link="BossItemRules.cs" />
     <Compile Include="../../Core/BossItemText.cs" Link="BossItemText.cs" />
     <Compile Include="../../Core/BossEffectRules.cs" Link="BossEffectRules.cs" />
@@ -127,6 +150,7 @@
     <Compile Include="../../Core/FirstHintText.cs" Link="FirstHintText.cs" />
     <Compile Include="../../Core/GroupAiRules.cs" Link="GroupAiRules.cs" />
     <Compile Include="../../Core/GroupAiFocusRules.cs" Link="GroupAiFocusRules.cs" />
+    <Compile Include="../../Core/StrikeTargetRules.cs" Link="StrikeTargetRules.cs" />
     <Compile Include="../../Core/GroupAiBanditRules.cs" Link="GroupAiBanditRules.cs" />
     <Compile Include="../../Core/GroupAiMoveRules.cs" Link="GroupAiMoveRules.cs" />
     <Compile Include="../../Core/GroupAiStanceRules.cs" Link="GroupAiStanceRules.cs" />
@@ -136,7 +160,14 @@
     <Compile Include="../../Core/SeedStayRules.cs" Link="SeedStayRules.cs" />
     <Compile Include="../../Core/BanditSeedTallyRules.cs" Link="BanditSeedTallyRules.cs" />
     <Compile Include="../../Core/GroupAiLowRules.cs" Link="GroupAiLowRules.cs" />
+    <Compile Include="../../Core/GroupAiChargeRules.cs" Link="GroupAiChargeRules.cs" />
     <Compile Include="../../Core/GroupAiChaseRules.cs" Link="GroupAiChaseRules.cs" />
+    <Compile Include="../../Core/GroupAiPlayerHandRules.cs" Link="GroupAiPlayerHandRules.cs" />
+    <Compile Include="../../Core/GroupAiNarrowRules.cs" Link="GroupAiNarrowRules.cs" />
+    <Compile Include="../../Core/GroupAiNearestRules.cs" Link="GroupAiNearestRules.cs" />
+    <Compile Include="../../Core/GroupAiPlayerActionRules.cs" Link="GroupAiPlayerActionRules.cs" />
+    <Compile Include="../../Core/GroupAiOrderReachRules.cs" Link="GroupAiOrderReachRules.cs" />
+    <Compile Include="../../Core/GroupAiMiddleRules.cs" Link="GroupAiMiddleRules.cs" />
     <Compile Include="../../Core/BanditCampHomeRules.cs" Link="BanditCampHomeRules.cs" />
     <Compile Include="../../Core/BanditTraitRules.cs" Link="BanditTraitRules.cs" />
     <Compile Include="../../Core/BanditComboRules.cs" Link="BanditComboRules.cs" />
@@ -146,13 +177,36 @@
     <Compile Include="../../Core/GroupAiExcluded.cs" Link="GroupAiExcluded.cs" />
     <Compile Include="../../Core/BanditConeRules.cs" Link="BanditConeRules.cs" />
     <Compile Include="../../Core/BanditAreaRules.cs" Link="BanditAreaRules.cs" />
+    <Compile Include="../../Core/GroupAiGridTargetRules.cs" Link="GroupAiGridTargetRules.cs" />
+    <Compile Include="../../Core/GroupAiRefusedCells.cs" Link="GroupAiRefusedCells.cs" />
+    <Compile Include="../../Core/GroupAiBuildingRules.cs" Link="GroupAiBuildingRules.cs" />
+    <Compile Include="../../Core/GroupAiRockLogRules.cs" Link="GroupAiRockLogRules.cs" />
+    <Compile Include="../../Core/GroupAiRockRules.cs" Link="GroupAiRockRules.cs" />
+    <Compile Include="../../Core/GroupAiGuardRules.cs" Link="GroupAiGuardRules.cs" />
+    <Compile Include="../../Core/GroupAiHandPlaceRules.cs" Link="GroupAiHandPlaceRules.cs" />
+    <Compile Include="../../Core/GroupAiHoldRules.cs" Link="GroupAiHoldRules.cs" />
+    <Compile Include="../../Core/GroupAiHealFirstRules.cs" Link="GroupAiHealFirstRules.cs" />
+    <Compile Include="../../Core/GroupAiKiteRules.cs" Link="GroupAiKiteRules.cs" />
+    <Compile Include="../../Core/GroupAiLedTankRules.cs" Link="GroupAiLedTankRules.cs" />
     <Compile Include="../../Core/GroupAiReachRules.cs" Link="GroupAiReachRules.cs" />
     <Compile Include="../../Core/GroupAiBandageRules.cs" Link="GroupAiBandageRules.cs" />
     <Compile Include="../../Core/GroupAiAftercareRules.cs" Link="GroupAiAftercareRules.cs" />
     <Compile Include="../../Core/GroupAiFormationRules.cs" Link="GroupAiFormationRules.cs" />
+    <Compile Include="../../Core/GroupAiFormationWorkRules.cs" Link="GroupAiFormationWorkRules.cs" />
+    <Compile Include="../../Core/GroupAiNearestWorkRules.cs" Link="GroupAiNearestWorkRules.cs" />
+    <Compile Include="../../Core/GroupAiOpeningRules.cs" Link="GroupAiOpeningRules.cs" />
+    <Compile Include="../../Core/GroupAiMainTankRules.cs" Link="GroupAiMainTankRules.cs" />
+    <Compile Include="../../Core/GroupAiSecondTankRules.cs" Link="GroupAiSecondTankRules.cs" />
+    <Compile Include="../../Core/GroupAiLeaveRules.cs" Link="GroupAiLeaveRules.cs" />
     <Compile Include="../../Core/GroupAiRoleRules.cs" Link="GroupAiRoleRules.cs" />
+    <Compile Include="../../Core/GroupAiStunnedOrderRules.cs" Link="GroupAiStunnedOrderRules.cs" />
+    <Compile Include="../../Core/GroupAiSeedCellRules.cs" Link="GroupAiSeedCellRules.cs" />
+    <Compile Include="../../Core/GroupAiSunHeartRules.cs" Link="GroupAiSunHeartRules.cs" />
     <Compile Include="../../Core/GroupAiWaterRules.cs" Link="GroupAiWaterRules.cs" />
     <Compile Include="../../Core/GroupAiFightStartRules.cs" Link="GroupAiFightStartRules.cs" />
+    <Compile Include="../../Core/GroupAiSleepersRules.cs" Link="GroupAiSleepersRules.cs" />
+    <Compile Include="../../Core/GroupAiFillUpRules.cs" Link="GroupAiFillUpRules.cs" />
+    <Compile Include="../../Core/GroupAiBloomRules.cs" Link="GroupAiBloomRules.cs" />
     <Compile Include="../../Core/GroupAiPriorityRules.cs" Link="GroupAiPriorityRules.cs" />
     <Compile Include="../../Core/GroupAiBandageSlotReader.cs" Link="GroupAiBandageSlotReader.cs" />
     <Compile Include="../../Core/GroupAiLockRules.cs" Link="GroupAiLockRules.cs" />

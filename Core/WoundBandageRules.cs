@@ -7,6 +7,8 @@ internal static partial class WoundRules
     internal const double LightBandageShare = 0.10;
     internal const double HeavyBandageShare = 0.20;
     internal const double ClosesWound = double.PositiveInfinity;
+    // What the herbal bandage takes from a heavy wound: this share of the blood loss itself. The stage then follows what is left.
+    internal const double HerbalHeavyCut = 0.5;
 
     internal const int LightBandagePrice = 20;
     internal const int HeavyBandagePrice = 45;

@@ -128,6 +128,34 @@ internal static class GroupAiFormationRules
 
     internal static bool BusyOrder(bool walk, bool attackOnFoe) => !walk && !attackOnFoe;
 
+    // Feeding somebody the game sent the member to on its own is finished as well, the way there included, but only out of a fight. In a
+    // fight, and for everything else the game begins by itself, the member goes to its place.
+    internal static bool FinishesFeeding(bool fight, bool feeds) => !fight && feeds;
+
+    // Whether a member chooses for itself before the formation sends it back: in a fight, once after each order of the player, when the
+    // group AI may act for it.
+    internal static bool DecidesFirst(bool fights, bool undecided, bool mayAct) => fights && undecided && mayAct;
+
+    // Whether a decision counts as that choice: with the group AI on, a member chooses for its role only after the global cooldown.
+    internal static bool CountsAsChoice(bool groupAi, bool globalCooldown) => !(groupAi && globalCooldown);
+
+    // The same for a bandage or an aid kit, on the member itself or on somebody else: from the order on until it is put on or lost.
+    internal static bool FinishesBandage(bool fight, bool puts) => !fight && puts;
+
+    // A member the game sent to eat or to sleep finishes that out of a fight, the way there included, and goes to its place afterwards.
+    // Once the player sends the leader on it comes along, as from its work. The reason in CORE_AI_FORMATION_SKIP, null for any other task.
+    internal static string FinishesNeed(bool fight, bool leaderLed, int? taskType)
+        => fight || leaderLed ? null : taskType switch { SleepingTask => "sleep", EatingTask => "eat", _ => null };
+
+    // Afterwards it stays as long as after work, as the game often sends it to the next meal or to sleep right away. last: what it did,
+    // since: the seconds since it was last seen at it, null when it was not.
+    internal static string LingersAfterNeed(bool fight, bool leaderLed, string last, float? since)
+        => GroupAiFormationWorkRules.Stays(fight, leaderLed, since) ? last : null;
+
+    // The game's TaskType.
+    internal const int SleepingTask = 4;
+    internal const int EatingTask = 5;
+
     // The ordered task still runs only while the brain runs that very task: the same object, and of the same kind, as an address
     // can be used again. A later task of the same kind (the fight's next attack, the game's own feeding) is another task.
     internal static bool SameTask(bool samePointer, bool sameType) => samePointer && sameType;
@@ -144,22 +172,66 @@ internal static class GroupAiFormationRules
     internal static bool NeedsOrder((int X, int Y) at, (int X, int Y) place, (int X, int Y)? ordered, bool orderRuns, float sinceOrder)
         => at != place && (ordered != place || (!orderRuns && sinceOrder >= ReorderSeconds));
 
+    // Whether a member next to its place counts as arrived: another one stands there and stays. at: where each one stands; goals: where each
+    // one is sent, null for one that stays. One that is about to leave holds no place, unless it waits itself beside a held one; two that
+    // stand on each other's places both go.
+    internal static bool ArrivedBeside(int self, IReadOnlyList<(int X, int Y)> at, IReadOnlyList<(int X, int Y)?> goals)
+    {
+        var unit = self;
+        for (var step = 0; step < at.Count; step++)
+        {
+            if (goals[unit] is not { } goal || goal == at[unit]) return true;
+            if (GroupAiRules.Distance(at[unit].X, at[unit].Y, goal.X, goal.Y) > 1) return false;
+            var holder = -1;
+            for (var i = 0; i < at.Count; i++)
+                if (i != unit && at[i] == goal) holder = i;
+            if (holder < 0) return false;
+            unit = holder;
+        }
+        return false;
+    }
+
+    internal static string BesideLine(string unit, (int X, int Y) at, (int X, int Y) place, string by)
+        => FormattableString.Invariant($"CORE_AI_FORMATION_BESIDE unit={unit} at={at.X},{at.Y} place={place.X},{place.Y} by={by}");
+
     internal static bool SummonSends(bool heldOnCell, (int X, int Y) at, (int X, int Y) cell, bool orderRuns, float sinceOrder)
         => !heldOnCell || NeedsOrder(at, cell, cell, orderRuns, sinceOrder);
 
-    internal static Reason? Why(bool fight, bool fightStarts, float now, float lastHit)
+    // nobodyLeft: it was out for its role and gets to no enemy any more. It goes back at once then, as an enemy behind walls that has it
+    // as its target counts as an attack without end.
+    internal static Reason? Why(bool fight, bool fightStarts, float now, float lastHit, bool nobodyLeft = false)
     {
         if (!fight) return Reason.Follow;
         if (fightStarts) return Reason.Start;
-        return now - lastHit >= ReturnQuietSeconds ? Reason.Return : null;
+        return nobodyLeft || now - lastHit >= ReturnQuietSeconds ? Reason.Return : null;
     }
 
     internal static bool PlacesFollow(bool fight, bool playerLeads) => !fight || playerLeads;
+
+    // The cell a walk of the player ends on: the game ends it up to one cell before its goal, and the unit still takes that last step. A
+    // walk broken off farther away ends where the unit stands.
+    internal static (int X, int Y) WalkEnd((int X, int Y) at, (int X, int Y) goal)
+        => GroupAiRules.Distance(at.X, at.Y, goal.X, goal.Y) <= 1 ? goal : at;
 
     // In a fight a member in formation strikes only what is in its skill's reach from where it stands (the game's reach,
     // GroupAiChaseRules.InReach, on the cell distance GroupAiRules.Distance).
     internal static bool InReach(int fromX, int fromY, int toX, int toY, int range)
         => GroupAiChaseRules.InReach(GroupAiRules.Distance(fromX, fromY, toX, toY), range);
+
+    // The target of a skill's walk at the game's move step. The game's basic attack at the nearest enemy starts without a target in its
+    // task and gets it only after that step; the combat behaviour, which the game itself measures there, has it already.
+    internal static T StepTarget<T>(T ofTask, T ofBehaviour) where T : class => ofTask ?? ofBehaviour;
+
+    // The cell of an enemy that a member is measured to, as the game measures: of a large enemy the held one nearest to the
+    // member, of one that holds a single cell the cell it stands on.
+    internal static (int X, int Y) StrikeCell((int X, int Y) from, (int X, int Y) at, IReadOnlyList<(int X, int Y)> holds)
+    {
+        if (holds == null || holds.Count <= 1) return at;
+        var nearest = holds[0];
+        foreach (var cell in holds)
+            if (GroupAiRules.Distance(from.X, from.Y, cell.X, cell.Y) < GroupAiRules.Distance(from.X, from.Y, nearest.X, nearest.Y)) nearest = cell;
+        return nearest;
+    }
 
     internal static string Describe(Reason reason) => reason switch
     {

@@ -47,6 +47,36 @@ internal static class GroupAiLowSection
                 && SeedStayRules.EntryShare(0.299f, 0.50f, 0.50) == 0.50f && SeedStayRules.EntryShare(0.299f, 0.45f, 0.50) == 0.299f
                 && !SeedStayRules.Stays(false, SeedStayRules.EntryShare(0.299f, 0.50f, 0.50), 0.30, 0.50),
             "low: a figure held below by look ahead or buffer is not freed for a second walk, and no stay starts at the exit share");
+        // A member at 456,147 in the aura of the seed on 457,148, the group's middle at 450,148: idle, without a formation.
+        (int X, int Y) Idles((int X, int Y) at, bool seedStands, bool walking = false, bool staying = true)
+            => SeedStayRules.StandsForSeed(staying, seedStands, SeedStayRules.InArea(GroupAiHealerSeedRules.AroundCells(457, 148).ToList(), at.X, at.Y), walking)
+                ? at : GroupAiChaseRules.Gather(at, (450, 148), 4) ?? at;
+        Check(Idles((456, 147), true) == (456, 147) && Idles((456, 147), false) == (450, 148),
+            "seed stay: idle it stands while the seed does, once the seed is gone it gathers like the others");
+        Check(Idles((455, 147), true, walking: true) == (455, 147) && Idles((455, 147), true) == (450, 148) && Idles((455, 147), false, walking: true) == (450, 148),
+            "seed stay: the walk to a standing seed is not broken off, one that ended outside it gathers");
+        Check(SeedStayRules.EndsWithSeed(false, false, false) && !SeedStayRules.EndsWithSeed(false, false, true) && !SeedStayRules.EndsWithSeed(true, false, false)
+                && !SeedStayRules.EndsWithSeed(false, true, false),
+            "seed stay: in a formation the stay ends after the fight once the seed is gone, not while it stands, not in the fight, not at a healer");
+        var look = File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiFormation.cs"));
+        int At(string text) => look.IndexOf(text, StringComparison.Ordinal);
+        Check(At("GroupAiSeedStay.Look(party, fight);") is > 0 and var ends && ends > At("fight = nowFight;") && ends < At("GroupAiRoleMoves.Look(party, fight,")
+                && ends < At("!GroupAiSeedStay.Staying(leader)") && ends < At("SendToPlaces(party, slots, places, leader"),
+            "seed stay: the leader, the tank's ways and the places read the stay after its seed was looked at");
+        var stays = File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiSeedStay.cs"));
+        int In(string text) => stays.IndexOf(text, StringComparison.Ordinal);
+        Check(In("if (!SeedStayRules.Stays(staying, share, below, until))") is > 0 and var share && In("WalkWaits(s, stay, area)) return false;") is var held && held > share
+                && In("Ordered(s.Owner, wait.Since))") is var order && order > held && In("OrderMove(s.Owner, tile, WalkReason)") > order
+                && At("GroupAiSeedStay.Waiting(unit)") > 0,
+            "seed stay: before a walk that waited starts, the share, the seed and the player's orders are asked again");
+        Check(In("if (!GroupAiOrderReach.CanWalk(s.Owner)) return false;") is var due && due > In("internal static bool WalkDue(")
+                && due < In("internal static bool TryWalk(") && In("&& !GroupAiZones.MustWait(s.Owner,") is var opens && opens > due && opens < In("internal static bool TryWalk("),
+            "seed stay: an early strike does not wait for a walk to the seed the member cannot start");
+        Check(In("if (WalkWaits(s, stay, area)) return false;") > In("healer = HealerToSeek(s, null);") && In("if (GroupAiMoveWatch.LastHeld(s.Guid, WalkReason)") > 0
+                && In("Note(s, stay, GroupAiRoleRules.Held") > 0,
+            "seed stay: the walk to a healer waits like the one to a seed, with its own line");
+        Check(Idles((456, 147), true, staying: false) == (450, 148) && Idles((452, 148), false) == (452, 148),
+            "seed stay: healed up, or under the player's hand, the stay holds nobody back; near the group nobody walks");
         Check(SeedStayRules.HealSeekLine("bandit", "u", "h", "walk", 0.28f, 3, 4, 5) == "CORE_AI_HEAL_SEEK side=bandit unit=u healer=h step=walk share=0.28 at=3,4 tick=5",
             "low: the heal seeking line names side, unit, healer, step and share");
         Check(Line("u", LowLine.SeedStay, "ahead", 0.45f, 0.0667f, 2, 9) == "CORE_AI_LOW unit=u line=seedstay state=ahead share=0.45 loss=0.067 hits=2 tick=9"

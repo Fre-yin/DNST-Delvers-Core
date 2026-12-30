@@ -8,7 +8,7 @@ public static partial class DelversCoreRuntime
     // static readonly, not const: a const would be baked into every pack at its build time, so an older pack would report its
     // own Core version after a Core update. The minimum versions below stay const on purpose: they are the pack's own
     // requirement. The version goes up with every change of the public API.
-    public static readonly string ApiVersion = "1.15.0";
+    public static readonly string ApiVersion = "1.41.0";
     public const string MinimumApiVersionForUniqueCandidatePredicates = "1.1.0";
     public const string MinimumApiVersionForFixedTraits = "1.2.0";
     public const string MinimumApiVersionForLoadIntegrations = "1.3.0";
@@ -17,6 +17,7 @@ public static partial class DelversCoreRuntime
     public const string MinimumApiVersionForMenuPages = "1.5.0";
     // Test campaigns by GUID, central uniqueness, "recruitment free", forced founder offers.
     public const string MinimumApiVersionForTestCampaigns = "1.6.0";
+    public const string MinimumApiVersionForTreeSkills = "1.38.0";
     public const string MinimumApiVersionForCampaignGuid = CampaignGuidRules.ApiVersion;
     public const string MinimumApiVersionForSettingsCopy = CoreSettingsCopyRules.ApiVersion;
     public const string MelonAssemblyName = "DungeonSettlersDelvers.Core.MelonLoader";
@@ -94,6 +95,10 @@ public static partial class DelversCoreRuntime
             return SaveKeyRenames.Register(packId, renames);
         }
     }
+
+    // Whether a basic attack of the unit that taunts whom it hits may do so on this enemy. False only for a second tank of the formation, while
+    // another one holds the enemies of the fight: it takes an enemy on itself to help a member or by an order of the player. Since API 1.41.0.
+    public static bool MayTaunt(IEntity unit, IEntity foe) => GroupAiSecondTank.MayTaunt(unit, foe);
 
     public static IReadOnlyList<string> GetFixedTraits(string profileKey)
         => FixedTraits.TryGet(profileKey, out _, out var traits) ? traits : null;

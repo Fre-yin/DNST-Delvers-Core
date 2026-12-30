@@ -72,8 +72,27 @@ internal static class SeedStayRules
         return false;
     }
 
+    // Whether a staying member without a formation is left where it is instead of walking back to the group (GroupAiChase.IdleTarget):
+    // while the seed stands, or the healer it went to, and it is in that reach or its walk there still runs. Once the seed is gone it
+    // gathers like the others.
+    internal static bool StandsForSeed(bool staying, bool sourceStands, bool inArea, bool walking) => staying && sourceStands && (inArea || walking);
+
+    // Whether the stay of a formation's member ends without a decision of the fight: after the fight, once its seed is gone. It goes to
+    // its place like the others then, healed up or not. While the seed stands the exit share ends the stay, and so for one at a healer.
+    internal static bool EndsWithSeed(bool fight, bool atHealer, bool seedStands) => !fight && !atHealer && !seedStands;
+
     internal static string Step(bool inArea, bool ordered, bool hasCell, bool inReach)
         => inArea ? (inReach ? "attack" : "hold") : ordered || !hasCell ? "end" : "walk";
+
+    // Whether a member's walk into the aura waits: it is outside and held in place, so the order would end at once. An order of the player
+    // goes first, nothing waits behind it.
+    internal static bool WalkWaits(bool inArea, bool held, bool ordered) => !inArea && held && !ordered;
+
+    // Whether the walk may go out while the global cooldown runs: the skill that set the cooldown may still be in use and runs to its end.
+    internal static bool WalksInCooldown(bool skillRuns) => !skillRuns;
+
+    // Whether a walk into the aura that was cut short is given anew: the member was held on its way, not stopped by anything else.
+    internal static bool WalkAgain(bool ordered, bool inArea, bool heldOnWay) => ordered && !inArea && heldOnWay;
 
     internal static string BurstSkill(bool sprayerFree, bool bloomFree)
         => sprayerFree ? GroupAiHealerSeedRules.SprayerSkill : bloomFree ? BloomSkill : null;

@@ -1,6 +1,6 @@
-DUNGEON SETTLERS DELVERS: CORE 0.5.7
+DUNGEON SETTLERS DELVERS: CORE 0.5.8
 
-Core 0.5.7 läuft mit der Spielversion DS_B.0.4.42. Es enthält den Schutz der Spielstände aus 0.5.3. Kommst du von 0.5.2, aktualisiere direkt auf 0.5.7 und geh danach nicht mehr auf 0.5.2 zurück. Für DS_B.0.4.41 bleibt Core 0.5.5 passend, für DS_B.0.4.29 Core 0.5.3. Frieren 0.5.3 benötigt Core 0.5.4 oder neuer.
+Core 0.5.8 läuft mit der Spielversion DS_B.0.4.42. Es enthält den Schutz der Spielstände aus 0.5.3. Kommst du von 0.5.2, aktualisiere direkt auf 0.5.8 und geh danach nicht mehr auf 0.5.2 zurück. Für DS_B.0.4.41 bleibt Core 0.5.5 passend, für DS_B.0.4.29 Core 0.5.3. Frieren 0.5.3 benötigt Core 0.5.4 oder neuer.
 
 Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Sichere deine Spielstände vor der ersten Nutzung. Verwendest du bisher MelonLoader, entferne die alten Core-Dateien aus Mods und UserLibs und installiere BepInEx 6. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 

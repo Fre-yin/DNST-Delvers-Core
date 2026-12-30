@@ -22,7 +22,7 @@ internal static partial class GroupAiBandits
         if (charge != null && charge.Free && charge.Data != null && intended != null)
         {
             var distance = GroupAiSituation.Distance(s.Self.Position, s.PositionOf(intended));
-            if (distance >= MeleeReach && GroupAiRules.InRange(distance, charge.Data.Range)) return NewChoice(charge.Key, intended, "sword-charge");
+            if (distance >= MeleeReach && GroupAiRules.InRange(distance, charge.Data.Range) && !LandsInOwnArea(s, charge, intended)) return NewChoice(charge.Key, intended, "sword-charge");
         }
         var counter = s.Find(WeakBanditKitKeys.SwordCounter);
         if (counter != null && counter.Free && !BuffRunning(s, counter) && meleeHitAt.TryGetValue(s.Guid, out var hit)

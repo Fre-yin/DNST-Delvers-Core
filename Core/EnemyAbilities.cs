@@ -94,7 +94,7 @@ internal static class EnemyAbilities
         var setting = tests.TryGetValue(kind, out var found) ? found : null;
         var serrated = EnemyAbilityRules.UsesSerrated(kind, attacker.Key == BanditSerratedRules.BladeUnitKey) ? BanditSerrated.Extra : null;
         if (serrated != null) BanditSerrated.ProbeUnit(attacker);
-        var chance = EnemyAbilityRules.ChanceOf(setting?.Chance, serrated, trigger);
+        var chance = EnemyAbilityRules.ChanceOf(setting?.Chance, serrated, trigger, WoundFloor.ChancesOn(map).Bleed);
         var roll = CoreRandom.Next01(CoreRandomRules.EnemyAbilities, CoreGame.GuidOf(attacker));
         hits[kind] = (hits.TryGetValue(kind, out var hitCount) ? hitCount : 0) + 1;
         var fires = EnemyAbilityRules.Fires(roll, chance, setting?.Forced);
@@ -204,7 +204,7 @@ internal static class EnemyAbilities
         var setting = tests.TryGetValue(kind, out var found) ? found : null;
         var chance = setting?.Chance;
         var chanceText = chance.HasValue ? chance.GetValueOrDefault().ToString("0.00", CultureInfo.InvariantCulture)
-            : kind == EnemyAbilityRules.Kind.Bleed ? WoundRules.TraitBleedChance.ToString("0.00", CultureInfo.InvariantCulture)
+            : kind == EnemyAbilityRules.Kind.Bleed ? WoundFloor.Current().Bleed.ToString("0.00", CultureInfo.InvariantCulture)
             : kind == EnemyAbilityRules.Kind.Sleep ? EnemyAbilityRules.SleepChance.ToString("0.00", CultureInfo.InvariantCulture)
             : "caster";
         var stacks = kind == EnemyAbilityRules.Kind.Bleed ? setting?.Stacks ?? WoundRules.TraitBleedStacks : 1;

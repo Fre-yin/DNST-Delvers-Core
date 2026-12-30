@@ -22,6 +22,7 @@ internal static class CorePartyShield
     internal static void ResetCampaign()
     {
         logged.Clear();
+        CoreShieldBand.ResetLines();
         foreach (var entry in entries.Values)
         {
             try

@@ -2,8 +2,8 @@ using System.Globalization;
 
 namespace DungeonSettlersDelvers.Core;
 
-// The bonus of a role in the formation (TacticalRoleBonus): while the formation applies in the dungeon, each member with its
-// formation on carries the visible effect of its role. The game reads the values from the effect like from any other; healing done
+// The bonus of a role in the formation (TacticalRoleBonus): while the formation applies in the dungeon, each member
+// carries the visible effect of its role, whether it keeps its place or its formation is switched off. The game reads the values from the effect like from any other; healing done
 // has no value in the game, so Core raises the heals themselves (BossEffects.RaiseHeals). Neutral has no effect. Pure.
 internal static class TacticalRoleBonusRules
 {
@@ -83,9 +83,9 @@ internal static class TacticalRoleBonusRules
     // The text form of a value as the game's table writes it, "Stat_value".
     internal static string Entry(string stat, float value) => stat + "_" + value.ToString("0.###", CultureInfo.InvariantCulture);
 
-    // The role whose effect a unit carries now: its own role while the formation applies to it, else none.
-    internal static TacticalRole Wanted(bool applies, bool member, bool switchedOn, bool dead, TacticalRole role)
-        => applies && member && switchedOn && !dead ? role : TacticalRole.Neutral;
+    // The role whose effect a unit carries now: its own role while the formation applies to it, also with its own switch off, else none.
+    internal static TacticalRole Wanted(bool applies, bool member, bool dead, TacticalRole role)
+        => applies && member && !dead ? role : TacticalRole.Neutral;
 
     // What to change so that the unit carries the wanted role's effect once and no other: the effect key and the stacks to add.
     internal static List<(string Key, int Delta)> Changes(TacticalRole wanted, Func<string, int> stacks)

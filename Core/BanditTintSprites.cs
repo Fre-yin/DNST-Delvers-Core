@@ -14,13 +14,16 @@ internal static partial class BanditTint
         internal TintKind Kind;
     }
 
-    private enum TintKind { Building, Summon, Skill }
+    // Which turn a renderer's copies take: a plant's green (Pixel), a summon's water hues (SummonPixel), every colour of a skill effect
+    // and of any other building (SkillPixel), a glacier's with its white (GlacierPixel).
+    private enum TintKind { Building, Summon, Skill, Glacier }
 
     private const float ScanSeconds = 0.25f;
     private static readonly Dictionary<IntPtr, Tracked> tracked = new();
     private static readonly Dictionary<IntPtr, Sprite> copies = new();
     private static readonly Dictionary<IntPtr, Sprite> summonCopies = new();
     private static readonly Dictionary<IntPtr, Sprite> skillCopies = new();
+    private static readonly Dictionary<IntPtr, Sprite> glacierCopies = new();
     private static readonly HashSet<IntPtr> made = new();
     private static readonly HashSet<IntPtr> failed = new();
     private static float nextScan;
@@ -33,6 +36,7 @@ internal static partial class BanditTint
             nextScan = Time.unscaledTime + ScanSeconds;
             Scan();
         }
+        else if (BanditTintRules.Expected(GameClock.Now, expectedFrom)) ScanBuildings();
         BanditBar.LateFrame(view);
         if (hue == null || tracked.Count == 0) return;
         var newCopies = 0;
@@ -48,10 +52,10 @@ internal static partial class BanditTint
             var shown = t.Renderer.sprite;
             if (shown == null || made.Contains(shown.Pointer)) continue;
             t.Original = shown;
-            var cache = t.Kind == TintKind.Summon ? summonCopies : t.Kind == TintKind.Skill ? skillCopies : copies;
+            var cache = t.Kind == TintKind.Summon ? summonCopies : t.Kind == TintKind.Skill ? skillCopies : t.Kind == TintKind.Glacier ? glacierCopies : copies;
             if (!cache.TryGetValue(shown.Pointer, out var orange))
             {
-                if (failed.Contains(shown.Pointer) || newCopies >= BanditTintRules.CopiesPerFrame) continue;
+                if (failed.Contains(shown.Pointer) || (newCopies >= BanditTintRules.CopiesPerFrame && !IsBuildingPart(t))) continue;
                 newCopies++;
                 orange = Copy(shown, t.Kind);
                 if (orange == null)
@@ -69,7 +73,6 @@ internal static partial class BanditTint
 
     private static int Track(Transform top, string owner, string fx, TintKind kind = TintKind.Building)
     {
-        var summon = kind != TintKind.Building;
         var count = 0;
         var renderers = top.GetComponentsInChildren<SpriteRenderer>(true);
         for (var i = 0; renderers != null && i < renderers.Length; i++)
@@ -78,12 +81,15 @@ internal static partial class BanditTint
             if (renderer == null || tracked.ContainsKey(renderer.Pointer)) continue;
             // A building keeps only its own sprite and its area (Sprite, Sprite/Area/...): not its HUD (corners, markers, signs)
             // and not the effects the game hangs under it (they are pooled and come through OnOwner with their own id).
-            if (fx == null && !summon && !BanditTintRules.BuildingPartKept(PathOf(renderer.transform, top))) continue;
+            if (fx == null && kind != TintKind.Summon && !BanditTintRules.BuildingPartKept(PathOf(renderer.transform, top))) continue;
             tracked[renderer.Pointer] = new Tracked { Renderer = renderer, Original = renderer.sprite, Owner = owner, Fx = fx, Kind = kind };
             count++;
         }
         return count;
     }
+
+    // A building's own sprite never waits for the next frame: it would show the game's colour for that one.
+    private static bool IsBuildingPart(Tracked t) => t.Fx == null && t.Kind != TintKind.Summon;
 
     private static string PathOf(Transform t, Transform top)
     {
@@ -122,10 +128,11 @@ internal static partial class BanditTint
             {
                 TintKind.Summon => Recolored(source, SummonOrange, "_DelversBanditSummon"),
                 TintKind.Skill => Recolored(source, SkillOrange, "_DelversBanditSkill"),
+                TintKind.Glacier => Recolored(source, GlacierOrange, "_DelversBanditGlacier"),
                 _ => Recolored(source, Orange, "_DelversBandit")
             };
-            if (sprite != null && (kind == TintKind.Skill ? skillLines++ < BanditTintRules.SkillLogCap : lines++ < BanditTintRules.LogCap))
-                DelversHost.Info(BanditTintRules.CopyLine(source.name, (int)sprite.rect.width, (int)sprite.rect.height, copies.Count + summonCopies.Count + skillCopies.Count + 1));
+            if (sprite != null && (kind is TintKind.Skill or TintKind.Glacier ? skillLines++ < BanditTintRules.SkillLogCap : lines++ < BanditTintRules.LogCap))
+                DelversHost.Info(BanditTintRules.CopyLine(source.name, (int)sprite.rect.width, (int)sprite.rect.height, copies.Count + summonCopies.Count + skillCopies.Count + glacierCopies.Count + 1));
             return sprite;
         }
         catch (Exception ex)
@@ -147,6 +154,9 @@ internal static partial class BanditTint
 
     private static (byte R, byte G, byte B, byte A) SkillOrange(byte r, byte g, byte b, byte a)
         => BanditTintRules.SkillPixel(r, g, b, a, hue ?? BanditTintRules.DefaultHue);
+
+    private static (byte R, byte G, byte B, byte A) GlacierOrange(byte r, byte g, byte b, byte a)
+        => BanditTintRules.GlacierPixel(r, g, b, a, hue ?? BanditTintRules.DefaultHue);
 
     internal static Sprite Recolored(Sprite source, PixelTurn turn, string suffix)
     {
@@ -179,7 +189,7 @@ internal static partial class BanditTint
     // keep them until the game ends. Reset has given every tracked renderer its game sprite back before this.
     private static void DropCopies()
     {
-        foreach (var cache in new[] { copies, summonCopies, skillCopies })
+        foreach (var cache in new[] { copies, summonCopies, skillCopies, glacierCopies })
         {
             foreach (var sprite in cache.Values) DestroyCopy(sprite);
             cache.Clear();

@@ -7,6 +7,7 @@ internal static class WoundHealingSection
     {
         HealSources();
         BandageDecisions();
+        BandageHealing();
         AidKitOnStandingUnit();
         BandageTexts();
         BandColours();
@@ -117,16 +118,35 @@ internal static class WoundHealingSection
         Check(!BandageRules.CutsBleeding(light) && !BandageRules.CutsBleeding(heavy) && BandageRules.CutsBleeding(herbal) && BandageRules.CutsBleeding(salve)
                 && BandageRules.BleedingCutShare(herbal) == WoundRules.HerbalBleedingCut && BandageRules.BleedingCutShare(salve) == WoundRules.SalveBleedingCut
                 && BandageRules.BleedingCutShare(light) == 0 && BandageRules.BleedingCutShare(heavy) == 0
-                && BandageRules.LeavesRoutineRunning(salve) && !BandageRules.LeavesRoutineRunning(herbal)
-                && !BandageRules.LeavesRoutineRunning(light) && !BandageRules.LeavesRoutineRunning(heavy),
-            "bandages: only herbal and salve cut the game's bleeding (a third, a half); only the salve lets the ointment's routine run on");
+                && BandageRules.UsedForItsHeal(salve) && !BandageRules.UsedForItsHeal(herbal)
+                && !BandageRules.UsedForItsHeal(light) && !BandageRules.UsedForItsHeal(heavy),
+            "bandages: only herbal and salve cut the game's bleeding (a third, a half); only the salve is a remedy without a wound at any missing health");
         Check(BandageRules.ShareOf(light) == WoundRules.LightBandageShare && BandageRules.ShareOf(heavy) == WoundRules.HeavyBandageShare
                 && BandageRules.ShareOf(herbal) == WoundRules.ClosesWound && BandageRules.ShareOf(salve) == WoundRules.ClosesWound,
             "bandages: light takes 10 % and heavy 20 % of the whole health, herbal and salve close the wound");
         Check(BandageRules.AllowsUse(true, light, 0) && BandageRules.AllowsUse(true, heavy, 0) && !BandageRules.AllowsUse(false, light, 5)
                 && !BandageRules.AllowsUse(false, heavy, 5) && BandageRules.AllowsUse(false, herbal, 1) && BandageRules.AllowsUse(false, salve, 3)
                 && !BandageRules.AllowsUse(false, herbal, 0) && !BandageRules.AllowsUse(false, salve, 0),
-            "bandages: refused without a wound; herbal and salve are also allowed with the game's bleeding alone, light and heavy are not");
+            "bandages: refused without a wound and without a heal; herbal and salve are also allowed with the game's bleeding alone, light and heavy are not");
+        foreach (var kind in new[] { light, heavy, herbal, salve })
+            Check(BandageRules.AllowsUse(false, kind, 0, healsAlone: true) && BandageRules.PassesGate(false, false, kind, 0, healsAlone: true)
+                    && BandageRules.TakesOnOther(kind, false, 0, healsAlone: true) && !BandageRules.DidNothing(kind, false, 0, true, healsAlone: true),
+                $"bandages: {kind} may be put on for its heal alone, on oneself and on another unit, and is then used up");
+        string Refusal(bool heals = true, bool fallen = false, bool takesOver = true) => BandageRules.HealRefusal(heals, fallen, takesOver);
+        Check(Refusal() == null && !BandageRules.DidNothing(light, false, 0, healthMissing: false, healsAlone: true),
+            "bandages: the player's are put on for the heal alone at any health, full health included, and are then used up");
+        Check(Refusal(heals: false) == BandageRules.RefusalNoHeal && Refusal(fallen: true) == BandageRules.RefusalFallen
+                && Refusal(takesOver: false) == BandageRules.RefusalStrongerHeal,
+            "bandages: never for the heal of an item without one, on a fallen unit or beside a stronger running heal");
+        var sources = FindCoreSourceDirectory();
+        var onOther = File.ReadAllText(Path.Combine(sources, "BandageOnOther.cs"));
+        var use = File.ReadAllText(Path.Combine(sources, "Bandages.cs"));
+        Check(use.Contains("if (unit == null || !IsOurs(itemKey)) return BandageRules.RefusalNoHeal;", StringComparison.Ordinal)
+                && onOther.Contains("Bandages.HealRefusal(unit, item) == null", StringComparison.Ordinal),
+            "bandages: raw herbs, ointment and the aid kit on another unit never count for a heal, and the target's health is asked");
+        Check(use.Contains("var healsAlone = GroupAiFillUpRules.UsesForHeal(order, life, max) && HealRefusal(target, context.UseItem.Key) == null;", StringComparison.Ordinal)
+                && use.Contains("if (IsOurs(item.Key) && !IsOtherSkill(skillKey)) GroupAiBandageUse.OnPlayerUse(guid.ToString(\"D\"));", StringComparison.Ordinal),
+            "bandages: whose order it was decides whether the heal alone uses one up, and the player's use ends Core's");
         Check(BandageRules.PassesGate(true, false, light, 0) && BandageRules.PassesGate(true, false, heavy, 0)
                 && BandageRules.PassesGate(true, false, herbal, 0) && BandageRules.PassesGate(true, false, salve, 0)
                 && !BandageRules.PassesGate(false, false, light, 0) && !BandageRules.PassesGate(false, false, salve, 0)
@@ -141,6 +161,13 @@ internal static class WoundHealingSection
                 && BandageRules.BufferAfter(WoundRules.Stage.Deep, herbal, 150, maxLife, false) == 0
                 && BandageRules.BufferAfter(WoundRules.Stage.Heavy, salve, 250, maxLife, false) == 0,
             "bandages: below lethal the light one takes 10 %, the heavy one 20 %, herbal and salve close the wound");
+        double Herbal(double lost) => BandageRules.BufferAfter(WoundRules.StageOf(lost, maxLife), herbal, lost, maxLife, false);
+        Check(WoundRules.StageOf(174, maxLife) == WoundRules.Stage.Deep && Herbal(174) == 0 && WoundRules.StageOf(175, maxLife) == WoundRules.Stage.Heavy
+                && Math.Abs(Herbal(175) - 87.5) < 1e-9 && Math.Abs(Herbal(600) - 300) < 1e-9 && Herbal(Herbal(300)) == 0
+                && BandageRules.BufferAfter(WoundRules.Stage.Heavy, salve, 600, maxLife, false) == 0,
+            "bandages: the herbal one takes half of a heavy wound's blood loss and closes what is no longer heavy; the salve closes a heavy one");
+        Check(WoundRules.StageOf(Herbal(200), maxLife, false) != WoundRules.Stage.Heavy && WoundRules.StageOf(Herbal(600), maxLife, false) == WoundRules.Stage.Heavy,
+            "bandages: after the herbal one the stage follows the blood loss that is left");
         Check(Math.Abs(BandageRules.BufferAfter(WoundRules.Stage.Fatal, herbal, 600, maxLife, false) - 390) < 1e-9
                 && Math.Abs(BandageRules.BufferAfter(WoundRules.Stage.Fatal, salve, 600, maxLife, false) - 320) < 1e-9
                 && BandageRules.BufferAfter(WoundRules.Stage.Fatal, salve, 200, maxLife, false) == 0
@@ -172,6 +199,61 @@ internal static class WoundHealingSection
                 && Math.Abs(BandageRules.BufferAfter(WoundRules.Stage.Fatal, heavy, 600, maxLife, false) - 460) < 1e-9
                 && BandageRules.BufferAfter(WoundRules.Stage.Fatal, light, 40, maxLife, false) == 0,
             "lethal wound: the light and the heavy bandage take their share of the whole health at T4 as on any stage");
+    }
+
+    static void BandageHealing()
+    {
+        const BandageRules.Kind light = BandageRules.Kind.Light, heavy = BandageRules.Kind.Heavy, herbal = BandageRules.Kind.Herbal, salve = BandageRules.Kind.Salve;
+        bool Total(BandageRules.Kind kind, double life, double expected) => Math.Abs(BandageHealRules.Total(kind, life) - expected) < 1e-9;
+        Check(Total(light, 200, 30) && Total(heavy, 200, 50) && Total(herbal, 200, 80) && Total(salve, 200, 400)
+                && Total(light, 1000, 150) && Total(heavy, 1000, 250) && Total(herbal, 1000, 400) && Total(salve, 1000, 600)
+                && Total(BandageRules.Kind.Kit, 1000, 0) && Total(light, double.NaN, 0) && Total(salve, 0, 400),
+            "bandage heal: 15, 25 and 40 % of the whole health, the salve 60 % and never below 400, the aid kit none");
+        const double ointment = 300.0 / 10.0;
+        Check(Enumerable.Range(0, 60).All(i => BandageHealRules.Total(salve, i * 50) > 300 && BandageHealRules.Begin(salve, i * 50, 0).PerSecond > ointment),
+            "bandage heal: on every unit the salve gives more and gives it faster than the game's ointment");
+        foreach (var step in new[] { 1.0 / 60, 0.25, 1.0, 2.5, 7.0, 30.0 })
+        {
+            var run = BandageHealRules.Begin(herbal, 700, 50);
+            var given = 0.0;
+            var most = 0.0;
+            for (var now = 50.0; !run.Done; now += step)
+            {
+                var (amount, after) = BandageHealRules.Step(run, now);
+                given += amount;
+                if (amount > 0) most = Math.Max(most, Math.Abs(amount - (after.Last - run.Last) * 280.0 / 12));
+                run = after;
+            }
+            Check(Math.Abs(given - 280) < 1e-6 && most < 1e-6 && Math.Abs(run.Last - 62) < 1e-9,
+                "bandage heal: the whole amount, evenly over 12 seconds, whatever the game's speed (step " + step.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")");
+        }
+        var begun = BandageHealRules.Begin(herbal, 1200, 10);
+        Check(BandageHealRules.Step(begun, 10.5) == (0, begun) && BandageHealRules.Step(begun, 9) == (0, begun)
+                && Math.Abs(BandageHealRules.Step(begun, 10.5, atOnce: true).Amount - 20) < 1e-9 && Math.Abs(BandageHealRules.Step(begun, 11).Amount - 40) < 1e-9,
+            "bandage heal: once a second, before that only when another bandage takes over");
+        BandageHealRules.Running Of(BandageRules.Kind kind, double now) => BandageHealRules.Begin(kind, 1000, now);
+        BandageHealRules.Running After(BandageRules.Kind kind, double seconds) => BandageHealRules.Step(Of(kind, 0), seconds).After;
+        Check(BandageHealRules.TakesOver(null, Of(light, 0)) && BandageHealRules.TakesOver(Of(light, 0), Of(heavy, 3)) && BandageHealRules.TakesOver(Of(herbal, 0), Of(salve, 3))
+                && !BandageHealRules.TakesOver(After(herbal, 3), Of(heavy, 3)) && BandageHealRules.TakesOver(After(herbal, 3), Of(herbal, 3))
+                && BandageHealRules.TakesOver(Of(herbal, 0), Of(herbal, 0)) && !BandageHealRules.TakesOver(After(salve, 3), Of(light, 3))
+                && !BandageHealRules.TakesOver(After(salve, 3), Of(herbal, 3)) && BandageHealRules.TakesOver(After(salve, 10), Of(herbal, 10))
+                && !BandageHealRules.TakesOver(BandageHealRules.FromSave(BandageHealRules.ToSave(After(salve, 3)), 500), Of(herbal, 500))
+                && BandageHealRules.TakesOver(BandageHealRules.FromSave(BandageHealRules.ToSave(After(salve, 10)), 500), Of(herbal, 500))
+                && BandageHealRules.TakesOver(Of(salve, 0) with { Last = 12 }, Of(light, 12)) && !BandageHealRules.TakesOver(null, BandageHealRules.Begin(light, 0, 0)),
+            "bandage heal: a new bandage takes over when it heals at least as much as the running one has left, after a load too, else the running one goes on");
+        var half = BandageHealRules.Step(Of(salve, 100), 105).After;
+        var loaded = BandageHealRules.FromSave(BandageHealRules.ToSave(half), 9000);
+        Check(Math.Abs(half.Left - 7) < 1e-9 && Math.Abs(BandageHealRules.Step(loaded, 9999).Amount - 350) < 1e-6 && BandageHealRules.Step(loaded, 9000).Amount == 0,
+            "bandage heal: after a load exactly what was left, nothing twice");
+        Check(!new BandageHealRules.Saved(light, double.NaN, 3).Usable && !new BandageHealRules.Saved(light, 3, 0).Usable && !new BandageHealRules.Saved(light, -1, 3).Usable
+                && BandageHealRules.FromSave(new BandageHealRules.Saved(light, 3, 500), 0).Until == BandageHealRules.Seconds,
+            "bandage heal: a damaged entry is dropped, and no heal lasts longer than a bandage gives");
+        var bandages = File.ReadAllText(Path.Combine(SourceTree.Current.Root, "Core", "Bandages.cs"));
+        var runner = File.ReadAllText(Path.Combine(SourceTree.Current.Root, "Core", "BandageHeal.cs"));
+        Check(bandages.Contains("if (IsOurs(item.Key)) BandageHeal.Start(user, kind, IsFallen(user));", StringComparison.Ordinal)
+                && runner.Contains("if (fallen) result = \"fallen\";", StringComparison.Ordinal)
+                && runner.Contains("if (unit.IsDead || Bandages.IsFallen(unit))", StringComparison.Ordinal),
+            "bandage heal: only Core's bandages heal, not the raw herbs or the kit; no heal starts or goes on with a fallen unit");
     }
 
     static void AidKitOnStandingUnit()
@@ -207,9 +289,9 @@ internal static class WoundHealingSection
                 && entry.Text.AllLanguages.All(text => !string.IsNullOrWhiteSpace(text) && text.IndexOf('–') < 0 && text.IndexOf('—') < 0
                     && text.IndexOf('-') < 0))
                 && BandageText.LightItemKey == "ITEM_DelversCoreLightBandage" && BandageText.HeavyItemKey == "ITEM_DelversCoreHeavyBandage"
-                && BandageText.LightDescription.German == "Lindert eine Blutung."
-                && BandageText.HeavyDescription.German == "Lindert eine Blutung stark."
-                && BandageText.HeavyDescription.English == "Greatly eases bleeding."
+                && BandageText.LightDescription.German == "Lindert eine Blutung. Heilt 15 % des ganzen Lebens in 12 Sekunden."
+                && BandageText.HeavyDescription.German == "Lindert eine Blutung stark. Heilt 25 % des ganzen Lebens in 12 Sekunden."
+                && BandageText.HeavyDescription.English == "Greatly eases bleeding. Heals 25% of the whole health over 12 seconds."
                 && BandageText.HerbalItemKey == "ITEM_DelversCoreHerbalBandage" && BandageText.SalveItemKey == "ITEM_DelversCoreSalveBandage"
                 && BandageText.FirstAidResearchKey == "RESEARCH_DelversCoreFirstAid"
                 && BandageText.ResearchNameKey(BandageText.FirstAidResearchKey) == "TEXTKEY_RESEARCH_DelversCoreFirstAid_NAME"
@@ -218,5 +300,52 @@ internal static class WoundHealingSection
                 && BandageText.All.All(entry => CoreTextRows.Registered.Any(row => row.Key == entry.Name))
                 && BandageText.UseOnOtherName.German == "Auf andere Figur anwenden" && BandageText.UseOnOtherName.English == "Use on another character",
             "bandages: words in all ten languages, item keys under Core's prefix, so saves write them as cloth; the inventory's option to use one on another character");
+
+        // The numbers the player reads are the ones of the rules, in every language.
+        var guide = GuideTopicText.Topics.Single(topic => topic.Id == 9002).Text.AllLanguages.Select(text => text.Split(GuideTopicText.Paragraph)).ToList();
+        var kinds = new[]
+        {
+            (Kind: BandageRules.Kind.Light, Text: BandageText.LightDescription, Takes: WoundRules.LightBandageShare),
+            (Kind: BandageRules.Kind.Heavy, Text: BandageText.HeavyDescription, Takes: WoundRules.HeavyBandageShare),
+            (Kind: BandageRules.Kind.Herbal, Text: BandageText.HerbalDescription, Takes: WoundRules.HerbalFatalShare),
+            (Kind: BandageRules.Kind.Salve, Text: BandageText.SalveDescription, Takes: WoundRules.SalveFatalShare)
+        };
+        static bool Says(string text, double share) => text.Replace(" ", "").Contains(Math.Round(share * 100) + "%");
+        for (var i = 0; i < kinds.Length; i++)
+        {
+            var (kind, text, takes) = kinds[i];
+            var line = i;
+            var heals = BandageHealRules.Total(kind, 100000) / 100000;
+            Check(text.AllLanguages.All(words => Says(words, heals) && words.Contains("12"))
+                    && guide.All(lines => lines.Length == 9 && Says(lines[line], heals) && Says(lines[line], takes))
+                    && (kind != BandageRules.Kind.Salve || (text.AllLanguages.All(words => words.Contains("400")) && guide.All(lines => lines[line].Contains("400")))),
+                "bandages: the item and the guide name what the " + kind + " bandage heals and takes, in ten languages");
+        }
+        Check(BandageHealRules.Seconds == 12 && BandageHealRules.SalveLeast == 400
+                && guide.All(lines => lines[5].Contains("12") && Says(lines[6], GroupAiFillUpRules.BeginsBelow)),
+            "bandages: the guide names how long the heal runs and from which health on the group AI takes one without bleeding");
+
+        // The guide calls the bandages, the aid kit and the research what the game shows the player.
+        var bleeding = GuideTopicText.Topics.Single(topic => topic.Id == 9001).Text.AllLanguages;
+        var names = new[] { BandageText.LightName, BandageText.HeavyName, BandageText.HerbalName, BandageText.SalveName };
+        var kit = new[] { "Aid Kit", "응급 처치 도구", "Trousse de secours", "Verbandkasten", "Аптечка", "急救箱", "急救箱", "救急箱", "Botiquín", "Kit de primeiros socorros" };
+        var serum = new[] { "Dark Serum", "검은 혈청", "Sérum noir", "Dunkle Serum", "Тёмная сыворотка", "黑色血清", "黑暗血清", "黒い血清", "Suero oscuro", "Soro sombrio" };
+        static bool Names(string text, string name) => text.Contains(name, StringComparison.OrdinalIgnoreCase);
+        Check(Enumerable.Range(0, 10).All(language => names.Select((name, line) => guide[language][line].StartsWith(name.AllLanguages[language], StringComparison.OrdinalIgnoreCase)).All(ok => ok)
+                && guide[language][4].StartsWith(kit[language], StringComparison.OrdinalIgnoreCase) && Names(guide[language][8], BandageText.FirstAidName.AllLanguages[language])
+                && Names(bleeding[language], BandageText.HerbalName.AllLanguages[language]) && Names(bleeding[language], BandageText.SalveName.AllLanguages[language])
+                && Names(bleeding[language], kit[language]) && Names(bleeding[language], serum[language])),
+            "bandages: the guide uses the names of the items and of the research, in ten languages");
+        var herb = new[] { "Wild Herb", "야생 약초", "Herbe sauvage", "Wildkraut", "Дикая лечебная трава", "野生草药", "野生藥草", "野生の薬草", "Hierba silvestre", "Erva selvagem" };
+        var basic = new[] { "Basic Workstation", "기초 제작대", "Station de travail de base", "Grundlegende Arbeitsstation", "Базовая рабочая станция", "基础工作台", "基礎工作台", "基本作業台", "Estación de trabajo básica", "Bancada Básica" };
+        var alchemist = new[] { "Alchemist Workstation", "연금술 작업대", "Atelier d'alchimiste", "Alchemisten Arbeitsstation", "Рабочая станция алхимика", "魔法工作台", "煉金工作台", "錬金術作業台", "Estación de trabajo de alquimista", "Bancada de Alquimista" };
+        Check(Enumerable.Range(0, 10).All(language => Names(guide[language][7], herb[language]) && Names(guide[language][8], basic[language]) && Names(guide[language][8], alchemist[language])),
+            "bandages: the guide calls the wild herb and the two workstations what the game calls them, in ten languages");
+        // The group AI's menu names them in the plural.
+        var kits = new[] { "aid kits", "응급 처치 도구", "trousses de secours", "Verbandkästen", "аптечки", "急救箱", "急救箱", "救急箱", "botiquines", "kits de primeiros socorros" };
+        var bandages = new[] { "bandages", "붕대", "bandages", "Verbände", "повязки", "绷带", "繃帶", "包帯", "vendas", "bandagens" };
+        Check(new[] { GroupAiText.MenuBandagesFromBag, GroupAiText.Notice }.All(text => Enumerable.Range(0, 10)
+                .All(language => Names(text.AllLanguages[language], kits[language]) && Names(text.AllLanguages[language], bandages[language]))),
+            "bandages: the group AI's menu text uses the names of the items, in ten languages");
     }
 }

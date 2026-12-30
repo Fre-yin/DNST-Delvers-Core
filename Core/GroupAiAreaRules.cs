@@ -24,6 +24,19 @@ internal static class GroupAiAreaRules
         internal float HoldSeconds => LastHit + HoldMargin;
         internal int WavesIndex = -1;
         internal float WaveEvery;
+        // The delegated behaviour of the skill that shows the area, at the cell it is given; null for a skill that shows it with its own start.
+        // That behaviour is over as soon as the area is drawn. So its end does not end the zone, and each one opens a zone of its own.
+        internal int? ShownBy;
+        // The routine strikes the shape named here, not the area of the skill's row.
+        internal bool OwnShape;
+        // The warning is so short that only one straight step still gets out in time. Who needs more stays and fights on.
+        internal bool OneStep;
+        // The routine reads the cells of its user and its target only after a pause and fixes its lane then; the zone starts at that
+        // moment with the cells of the routine itself, and nothing is known before. The times count from there.
+        internal bool FixedByRoutine;
+
+        // Whether this execution is the one that shows the area.
+        internal bool Shows(int delegateIndex) => !FixedByRoutine && (ShownBy is not { } index || index == delegateIndex);
     }
 
     internal static readonly Area[] Areas =
@@ -31,14 +44,28 @@ internal static class GroupAiAreaRules
         new() { Flag = "F1", Source = "SKILL_ElderGlothCharge", Vfx = GameVfxIds.ElderGlothChargeArea, Shape = Shape.Square, Radius = 1, Lane = true, Dodge = true, FirstHit = 1.5f, LastHit = 3.0f, Repeats = true },
         new() { Flag = "F2", Source = "SKILL_EarthCrash", Vfx = GameVfxIds.EarthCrashArea, Shape = Shape.Manhattan, Radius = 3, CenterOnUser = true, ShiftY = 1, Dodge = false, FirstHit = 2.5f, LastHit = 3.3f, Repeats = true },
         new() { Flag = "F3", Source = "SKILL_StoneStomp", Vfx = GameVfxIds.StoneStompArea, Shape = Shape.Square, Radius = 1, CenterOnUser = true, Dodge = false, FirstHit = 0.62f, LastHit = 0.62f },
-        new() { Flag = "F4", Source = "SKILL_MetalCharge", Vfx = GameVfxIds.MetalChargeArea, Shape = Shape.Cell, Radius = 0, Lane = true, Dodge = true, FirstHit = 2.75f, LastHit = 4.5f, Repeats = true },
+        // The metal charge fixes its lane 1 s after its start and runs 1.75 s later at 8 cells a second over up to 12 cells. The zone holds a
+        // quarter second longer than the run; the later end is the more careful side.
+        new() { Flag = "F4", Source = "SKILL_MetalCharge", Vfx = GameVfxIds.MetalChargeArea, Shape = Shape.Cell, Radius = 0, Lane = true, Dodge = true, FirstHit = 1.75f, LastHit = 3.5f, Repeats = true, FixedByRoutine = true },
         new() { Flag = "F5", Source = "SKILL_AcidSpread", Vfx = GameVfxIds.AcidSpreadArea, Shape = Shape.Square, Radius = 7, Dodge = false },
         new() { Flag = "F6", Source = "SKILL_BloodRain", Vfx = GameVfxIds.BloodRainArea, Shape = Shape.Square, Radius = 2, Dodge = false },
         new() { Flag = "F7", Source = "SKILL_PhantomChain", Vfx = GameVfxIds.PhantomChainArea, Shape = Shape.Chain, Radius = 5, CenterOnUser = true, ShiftY = 1, Dodge = true, FirstHit = 1.21f, LastHit = 5.8f, Repeats = true },
         new() { Flag = "F8", Source = "SKILL_ArrowRain", Vfx = GameVfxIds.ArrowRainArea, Shape = Shape.Manhattan, Radius = 2, LowHealthOnly = true, Dodge = true, FirstHit = 1.42f, LastHit = 3.92f, Repeats = true, WavesIndex = 1, WaveEvery = 0.5f },
         new() { Flag = "F9", Source = "AFFECTER_ExplosiveCorpse", Vfx = GameVfxIds.ExplosiveCorpseArea, Shape = Shape.Square, Radius = 1, Dodge = true, FirstHit = 1.5f, LastHit = 1.5f },
         new() { Flag = "F9", Source = "AFFECTER_SporeExplosive", Vfx = GameVfxIds.ExplosiveCorpseArea, Shape = Shape.Square, Radius = 1, Dodge = true, FirstHit = 1.5f, LastHit = 1.5f },
+        // The golem's stone throw: 1.5 s after its start the routine picks the two party members farthest from the golem within 15 cells, not
+        // the skill's target, and shows the 3x3 around the cell of each (the row's radius 2 is not used). It strikes both one second later
+        // and asks only then who stands there. The times count from the showing.
+        new() { Flag = "F10", Source = "SKILL_StoneThrow", Vfx = GameVfxIds.ExplosiveCorpseArea, Shape = Shape.Square, Radius = 1, Dodge = true, FirstHit = 1f, LastHit = 1f, ShownBy = 3, OwnShape = true },
+        // The yellow stone golem's charge works like the metal charge and shows the same area, only sooner: it fixes its lane 0.7 s after its start.
+        new() { Flag = "F11", Source = "SKILL_StoneCharge", Vfx = GameVfxIds.MetalChargeArea, Shape = Shape.Cell, Radius = 0, Lane = true, Dodge = true, FirstHit = 1.75f, LastHit = 3.5f, Repeats = true, FixedByRoutine = true },
+        // The water mage's Glacier Drop: the area shows when the skill takes effect, 0.7 s later the routine asks once who stands on the target
+        // cell and the four beside it. Blocks of ice stand on these cells from the start, so there is no way out of the middle.
+        new() { Flag = "F12", Source = GroupAiWaterRules.GlacierDrop, Vfx = GameVfxIds.GlacierDropArea, Shape = Shape.Manhattan, Radius = 1, Dodge = true, FirstHit = 0.7f, LastHit = 0.7f, OneStep = true },
     };
+
+    // Whether a cell this far away counts as a way out of the area.
+    internal static bool StepCounts(Area area, int dx, int dy) => !area.OneStep || Math.Abs(dx) + Math.Abs(dy) == 1;
     internal const int MaxDodgeAgain = 3;
 
     internal static List<(int X, int Y)> Approach(int fromX, int fromY, int toX, int toY, int range)
@@ -58,6 +85,20 @@ internal static class GroupAiAreaRules
 
     internal static bool ApproachEntersZone(int fromX, int fromY, int toX, int toY, int range, Func<int, int, bool> inZone)
         => Approach(fromX, fromY, toX, toY, range).Any(c => inZone(c.X, c.Y));
+
+    // The same for a short walk to a cell, that cell included. A unit inside an area may walk out of it, but not to a cell that lies in one.
+    internal static bool WalkEntersZone((int X, int Y) from, (int X, int Y) to, Func<int, int, bool> inZone)
+    {
+        if (inZone(from.X, from.Y)) return from != to && inZone(to.X, to.Y);
+        var (x, y) = from;
+        while ((x, y) != to)
+        {
+            x += Math.Sign(to.X - x);
+            y += Math.Sign(to.Y - y);
+            if (inZone(x, y)) return true;
+        }
+        return false;
+    }
 
     internal static bool HoldApplies(bool skipped, float now, float until, bool approachEnters)
         => skipped && now < until && approachEnters;
@@ -196,6 +237,10 @@ internal static class GroupAiAreaRules
     internal static string ZoneLine(string flag, string unit, string source, string via, int cells, float until, string exec)
         => string.Format(CultureInfo.InvariantCulture, "CORE_AI_ZONE side=players area={0} unit={1} source={2} via={3} cells={4} until={5:0.0} exec={6}",
             flag ?? "-", unit ?? "-", source ?? "-", via ?? "-", cells, until, exec ?? "-");
+
+    // What the zone line of a charge says besides: its cells in the order of the run and its direction from the user to the target.
+    internal static string LaneText(IEnumerable<(int X, int Y)> steps, (int X, int Y) direction)
+        => " lane=" + string.Join("|", steps.Select(c => FormattableString.Invariant($"{c.X},{c.Y}"))) + FormattableString.Invariant($" dir={direction.X},{direction.Y}");
 
     internal static string SkipLine(string unit, string flag, string reason, double healthShare)
         => string.Format(CultureInfo.InvariantCulture, "CORE_AI_AUSWEICHEN_SKIP unit={0} area={1} reason={2} hp={3:0.00}", unit ?? "-", flag ?? "-", reason, healthShare);

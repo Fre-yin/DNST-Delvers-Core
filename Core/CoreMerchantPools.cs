@@ -37,7 +37,7 @@ internal static class CoreMerchantPools
     }
 
     internal static int Insert(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table,
-        string itemKey, Offer offer, float chance)
+        string itemKey, Offer offer)
     {
         if (!table.TryGetValue(offer.Pool, out var pool) || pool?.AvailableItems == null) return -1;
         var items = pool.AvailableItems;
@@ -65,7 +65,7 @@ internal static class CoreMerchantPools
             discountTo[i] = pool.MaxDiscountPers[i];
         }
         newItems[count] = itemKey;
-        chances[count] = chance;
+        chances[count] = offer.Chance;
         mins[count] = offer.Min;
         maxs[count] = offer.Max;
         discountFrom[count] = offer.DiscountFrom;
@@ -77,12 +77,5 @@ internal static class CoreMerchantPools
         pool.MinDiscountPers = discountFrom;
         pool.MaxDiscountPers = discountTo;
         return count;
-    }
-
-    internal static void SetChance(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table,
-        string pool, int slot, float chance)
-    {
-        if (slot >= 0 && table.TryGetValue(pool, out var data) && data != null && slot < data.AppearChancePers.Length)
-            data.AppearChancePers[slot] = chance;
     }
 }

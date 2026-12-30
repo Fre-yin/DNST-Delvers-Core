@@ -303,7 +303,7 @@ internal static class BossEffects
     }
 
     // The healer's heal, or its summon's: each health change raised by the staff (and marked for the wound, TakeStaffHeal) and by
-    // the support's role in the formation (TacticalRoleBonus).
+    // the support's role in the formation (TacticalRoleBonus); a healing spell also by the mods' effects on its target.
     internal static void RaiseHeals(HealExecutionData data, Il2CppSystem.Collections.Generic.List<IApplyData> changes)
     {
         if (changes == null) return;
@@ -311,7 +311,8 @@ internal static class BossEffects
         var user = HealerOf(data?.User);
         var staff = Wears(user, BossItemRules.StaffKey);
         var role = TacticalRoleBonus.HealBonusOf(user);
-        if (!staff && !(role > 0.0)) return;
+        var spell = IsHealingSpell(data);
+        if (!staff && !(role > 0.0) && !spell) return;
         var source = BossEffectRules.StaffHealSource(fromSummon, true);
         if (staffMarks.Count > MarkCap) staffMarks.Clear();
         for (var i = 0; i < changes.Count; i++)
@@ -319,11 +320,23 @@ internal static class BossEffects
             var change = changes[i]?.TryCast<StatusApplyData>();
             if (change == null || !(change.Amount > 0f) || (change.StatType != StatType.HealthBody && change.StatType != StatType.HealthHead)) continue;
             var before = change.Amount;
-            var raised = BossEffectRules.HealWithBonus(before, staff, role);
+            var blessed = spell ? PackEffectTables.HealTaken(change.Target) : 1f;
+            if (!staff && !(role > 0.0) && blessed == 1f) continue;
+            var raised = BossEffectRules.HealWithBonus(before, staff, role) * blessed;
             change._Amount_k__BackingField = raised;
             if (staff) staffMarks.Add(change.Pointer);
-            Line(staff ? "overgrowth-heal" : "role-heal", user, FormattableString.Invariant($"source={source} heal={before:0.#}->{raised:0.#} role={role:0.##}"));
+            Line(staff ? "overgrowth-heal" : role > 0.0 ? "role-heal" : "blessed-heal", user,
+                FormattableString.Invariant($"source={source} heal={before:0.#}->{raised:0.#} role={role:0.##} blessed={blessed:0.##}"));
         }
+    }
+
+    // A heal by a unit's active skill, or by Lifebloom afterwards; usable items are skills of their own type.
+    private static bool IsHealingSpell(HealExecutionData data)
+    {
+        var publisher = data?.BaseExecution?.Context?.Publisher;
+        if (publisher == null) return false;
+        if (publisher.TryCast<ActiveSkill_Base>() is { } skill) return skill.Data?.SkillType == SkillType.Active;
+        return publisher.TryCast<Affecter>()?.Key == LifebloomRules.EffectKey;
     }
 
     internal static bool TakeStaffHeal(StatusApplyData data)

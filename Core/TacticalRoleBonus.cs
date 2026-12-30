@@ -53,7 +53,7 @@ internal static class TacticalRoleBonus
             foreach (var unit in units)
             {
                 var guid = CoreGame.GuidOf(unit);
-                var role = TacticalRoleBonusRules.Wanted(members != null, members?.Contains(guid) == true, TacticalFormation.IsOn(guid), unit.IsDead,
+                var role = TacticalRoleBonusRules.Wanted(members != null, members?.Contains(guid) == true, unit.IsDead,
                     set?.RoleOf(guid) ?? TacticalRole.Neutral);
                 Carry(unit, guid, pair.Key, role);
             }

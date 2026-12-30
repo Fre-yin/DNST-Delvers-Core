@@ -172,6 +172,9 @@ internal static class BossEffectRules
         => basicAttack ? requiredEquipment == BowEquipment || skillKey == BasicBowAttackKey
             : requiredEquipment == BowEquipment && (dealsDamage || isBasicAttack(ShotKeyOf(skillKey)));
 
+    // Whether the bonus counts for this skill: the arrow rain is chosen by the range of the table, for its cells are.
+    internal static bool ExtendsChoice(bool chooses, string skillKey) => !chooses || skillKey != GroupAiRules.RainSkill;
+
     internal static int RangeWithBonus(int range, bool ownSkill, bool falconSkill)
         => !ownSkill || range < 1 || !falconSkill ? range : range + RangeBonus;
 

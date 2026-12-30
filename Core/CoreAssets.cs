@@ -411,6 +411,24 @@ internal static class CoreAssets
     }
 
     // Pixel art: point filtering, 16 pixels per unit, never unloaded by the game's asset cleanup.
+    // The icon of a mod's skill in 32x32 or of its effect in 16x16, the game's sizes, by its full path; an effect may bring 32x32 too.
+    // Null and one warning when it cannot be read.
+    internal static Sprite PackIcon(string path, bool effect = false)
+    {
+        var missing = new List<string>();
+        var size = effect && File.Exists(path) && PngWidth(path) == 16 ? 16 : 32;
+        var sprite = Read(path, size, size, missing);
+        if (missing.Count > 0) DelversHost.Warning("CORE_PACK_ICON_MISSING file=" + Path.GetFileName(path));
+        return sprite;
+    }
+
+    private static int PngWidth(string path)
+    {
+        using var file = new BinaryReader(File.OpenRead(path));
+        var head = file.ReadBytes(20);
+        return head.Length < 20 ? 0 : (head[16] << 24) | (head[17] << 16) | (head[18] << 8) | head[19];
+    }
+
     private static Sprite Read(string file, int width, int height, List<string> missing) => Read(file, width, height, missing, FilterMode.Point, 16f);
 
     private static Sprite Read(string file, int width, int height, List<string> missing, FilterMode filter, float pixelsPerUnit)

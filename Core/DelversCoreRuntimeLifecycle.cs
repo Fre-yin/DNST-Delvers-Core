@@ -37,6 +37,7 @@ public static partial class DelversCoreRuntime
                 CoreSaveStore.BeforeOwnSave = ReviveCampaign.BeforeSave;
                 CoreSaveStore.LegacyPresence = CampaignPresence.LegacyMarkers;
                 CoreSaveStore.KnownKey = CoreSaveKnownKeys.Known;
+                CoreSaveStore.TreeSkill = TreeSkills.Find;
                 // The game reads a save's text before any campaign is bound; the archive must already be found then, or the first
                 // load after the start would read a save written without Core without its archive.
                 CoreSavePaths.EnsureArchive();
@@ -45,7 +46,7 @@ public static partial class DelversCoreRuntime
                 Bandages.Initialize();
                 BossItems.Initialize();
                 LifebloomBook.Initialize();
-                GroupAiBanditMoves.Order = GroupAiZones.OrderMove;
+                GroupAiBanditMoves.Order = (unit, to, reason) => GroupAiZones.OrderMove(unit, to, reason);
                 CoreProbes.Refresh();
                 initialized = true;
                 DelversHost.Info($"DELVERS_CORE_READY api={ApiVersion} loader={loader} founders=Lowell,Liana,Kragas; {GameVersionGate.StartNote}");
@@ -111,6 +112,7 @@ public static partial class DelversCoreRuntime
         catch (Exception ex) { DelversHost.Warning("CORE_SEED_TINT_FAILED frame: " + ex.Message); }
         try { CoreShieldWave.AnimateAll(); }
         catch (Exception ex) { ShieldWaveFailed(ex); }
+        ShieldFlight.LateFrame();
         try { TacticalFormationPathLook.LookAgain(); }
         catch (Exception ex) { TacticalFormationButton.ReportOnce("CORE_TACTICAL_PATH_LOOK_AGAIN_FAILED stage=loop: " + ex.Message); }
     }
@@ -158,6 +160,11 @@ public static partial class DelversCoreRuntime
             CoreRandom.ResetLifecycle();
             BossEffects.ResetLifecycle();
             FalconEyes.ResetLifecycle();
+            FixedCooldowns.ResetLifecycle();
+            SkillUpkeepClock.ResetLifecycle();
+            SecondShield.ResetLifecycle();
+            ShieldFlight.ResetCampaign();
+            GroundEffects.ResetCampaign();
             TacticalFormationTempo.ResetLifecycle();
             TacticalRoleBonus.ResetLifecycle();
             TargetSortGuard.ResetLifecycle();
@@ -166,7 +173,6 @@ public static partial class DelversCoreRuntime
             CoreSaveStore.ResetLifecycle();
             ReviveCampaign.ResetLifecycle();
             ReviveScroll.ResetLifecycle();
-            BandageContent.ResetLifecycle();
             BandageOnOther.ResetLifecycle();
             WoundProbe.ResetLifecycle();
             GroupAiSettings.ResetLifecycle();
@@ -181,6 +187,7 @@ public static partial class DelversCoreRuntime
             GroupAiFormationIdleActionPatch.ResetLifecycle();
             TacticalFormationButton.ResetLifecycle();
             WeakBandits.Reset();
+            PatrolBanditRooms.Reset();
         }
     }
 

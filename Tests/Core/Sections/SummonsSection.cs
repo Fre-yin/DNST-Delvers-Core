@@ -77,8 +77,24 @@ internal static class SummonsSection
                 && !SummonFollowRules.Follows(false, true, false, true) && !SummonFollowRules.Follows(true, false, true, false)
                 && !SummonFollowRules.Follows(false, false, true, true),
             "summon follow: a bandit's bubbleling always, a party mage's with the option, never without a usable target");
-        Check(SummonFollowRules.Line("s", "o", "t", true) == "CORE_SUMMON_FOLLOW summon=s owner=o target=t owner-kind=core",
+        Check(SummonFollowRules.Line("s", "o", "t", true, SummonFollowRules.From(false, true)) == "CORE_SUMMON_FOLLOW summon=s owner=o target=t owner-kind=core from=chosen",
             "summon follow: the log line");
+        Check(SummonFollowRules.From(true, true) == "forced" && SummonFollowRules.From(true, false) == "forced" && SummonFollowRules.From(false, false) == "combat",
+            "summon follow: a forced target goes before the one named by the group AI, that one before the combat target");
+        Check(SummonFollowRules.Keeps(true, true, true) && !SummonFollowRules.Keeps(false, true, true) && !SummonFollowRules.Keeps(true, false, true)
+                && !SummonFollowRules.Keeps(true, true, false),
+            "summon follow: the named target holds while the mage fights and it lives, is hostile and in the fight");
+        Check(SummonFollowRules.SkipsMarkWalk(true, true, true, false) && !SummonFollowRules.SkipsMarkWalk(false, true, true, false)
+                && !SummonFollowRules.SkipsMarkWalk(true, false, true, false) && !SummonFollowRules.SkipsMarkWalk(true, true, false, false),
+            "summon follow: a bandit's summon stays off the walk to the mark while its mage fights and has a target, a party's walks");
+        Check(!SummonFollowRules.SkipsMarkWalk(true, true, true, true), "summon follow: the way back to the mage stays the game's");
+        Check(SummonFollowRules.MarkWalkLine("s", "o", "t", 4, 5) == "CORE_SUMMON_MARK_WALK summon=s owner=o target=t cell=4,5 result=skipped",
+            "summon follow: the log line of a walk left out");
+        string Text(string file) => File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), file));
+        Check(Text("CoreUnitCombat.cs").Contains("if (target != null) SummonFollowTarget.Choose(unit, target);", StringComparison.Ordinal)
+                && Text("CoreTargets.cs").Contains("SummonFollowTarget.Choose(unit, target);", StringComparison.Ordinal)
+                && Text("BanditSummons.cs").Contains("if (!mageFights) SummonFollowTarget.OnFightEnd(mage);", StringComparison.Ordinal),
+            "summon follow: the group AI's choice, a target Core sets and the end of the fight reach the named target");
         Check(SummonFollowRules.Forced(null, null, "t") == SummonFollowRules.ForcedStep.Set
                 && SummonFollowRules.Forced("t", "t", "t") == SummonFollowRules.ForcedStep.None
                 && SummonFollowRules.Forced("t", "t", "u") == SummonFollowRules.ForcedStep.Set

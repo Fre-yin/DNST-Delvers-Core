@@ -35,6 +35,7 @@ internal static class GroupAiAreaDodge
         lines = 0;
         ticks = 0;
         damageLogged.Clear();
+        GroupAiChargeLanes.Reset();
         GroupAiZoneLock.Reset();
     }
 
@@ -43,6 +44,8 @@ internal static class GroupAiAreaDodge
 
     internal static void OnGameTick()
     {
+        GroupAiChargeLanes.OnGameTick();
+        GroupAiAreaWait.OnGameTick();
         if (GroupAiZones.AreaZones == 0 || ++ticks % WatchEveryTicks != 0) return;
         GroupAiZones.WatchReturns(CoreGame.InMap);
     }
@@ -52,7 +55,8 @@ internal static class GroupAiAreaDodge
         var context = execution?.Context;
         var key = context?.Publisher?.Key;
         var area = GroupAiAreaRules.BySource(key);
-        if (area == null || !area.Dodge) return;
+        if (area is { FixedByRoutine: true }) GroupAiChargeLanes.NoteStart(execution, context);
+        if (area == null || !area.Dodge || !area.Shows(context.DelegateIndex)) return;
         var user = context.User?.TryCast<UnitEntity>();
         if (user == null || user.Faction != FactionType.Enemy) return;
         var inMap = handler?._inMapData ?? CoreGame.InMap;
@@ -62,11 +66,14 @@ internal static class GroupAiAreaDodge
             : context.TargetEntity != null ? inMap.GetLogicalPosition(context.TargetEntity.Guid) : from;
         var data = key.StartsWith("SKILL_", StringComparison.Ordinal) ? DataSheetManager.Instance?.GetSkillData(key) : null;
         (int X, int Y)? lane = null;
+        var laneText = "";
         HashSet<(int X, int Y)> keys;
         if (area.Lane)
         {
             lane = GroupAiZoneRules.LaneDirection(from.x, from.y, to.x, to.y);
-            keys = GroupAiZoneRules.LaneKeys(area, from.x, from.y, to.x, to.y, data != null ? data.Range : GroupAiZoneRules.DefaultLaneRange);
+            var steps = GroupAiAreaRules.LaneCells(from.x, from.y, to.x, to.y, data != null ? data.Range : GroupAiZoneRules.DefaultLaneRange);
+            keys = GroupAiZoneRules.LaneKeys(area, steps);
+            laneText = GroupAiAreaRules.LaneText(steps, (to.x - from.x, to.y - from.y));
         }
         else if (area.CenterOnUser)
         {
@@ -77,29 +84,42 @@ internal static class GroupAiAreaDodge
         }
         else
         {
-            var game = data != null ? GroupAiZones.AreaCells(data, from, to) : null;
+            var game = data != null && !area.OwnShape ? GroupAiZones.AreaCells(data, from, to) : null;
             keys = GroupAiZoneRules.ShapeKeys(area, data != null, from.x, from.y, to.x, to.y, game != null ? GroupAiZones.Points(game) : null);
         }
-        if (keys.Count == 0) return;
-        var cells = keys.Select(c => new Vector2Int(c.X, c.Y)).ToList();
-        var now = GameClock.Now;
         var values = data?.FloatValues;
         var row = values == null ? null : Enumerable.Range(0, values.Length).Select(i => values[i]).ToArray();
-        var lastHit = GroupAiAreaRules.LastHitFor(area, row);
         var exec = execution.Guid.ToString();
-        if (!GroupAiZones.MarkArea(execution.Pointer, user.Guid.ToString(), area, cells, now, lane, lastHit, exec)) return;
-        Log(GroupAiAreaRules.ZoneLine(area.Flag, user.Guid.ToString(), key, data != null ? "cast" : "rule", cells.Count, GroupAiAreaRules.HoldUntil(now, lastHit), exec));
-        Compare(context, inMap, user, to, cells, area, exec);
+        if (Open(area, user, keys, lane, GroupAiAreaRules.LastHitFor(area, row), execution.Pointer, exec, data != null ? "cast" : "rule", laneText) is not { } cells) return;
+        if (!area.OwnShape) Compare(context, inMap, user, to, cells, area, exec);
+        SendOut(inMap, keys);
+    }
+
+    // Marks the zone and writes its line. Null when there is nothing to mark or the execution joined the caster's zone.
+    internal static List<Vector2Int> Open(GroupAiAreaRules.Area area, UnitEntity user, HashSet<(int X, int Y)> keys, (int X, int Y)? lane, float lastHit,
+        IntPtr pointer, string exec, string via, string laneText)
+    {
+        if (keys.Count == 0) return null;
+        var cells = keys.Select(c => new Vector2Int(c.X, c.Y)).ToList();
+        var now = GameClock.Now;
+        if (!GroupAiZones.MarkArea(pointer, user.Guid.ToString(), area, cells, now, lane, lastHit, exec)) return null;
+        Log(GroupAiAreaRules.ZoneLine(area.Flag, user.Guid.ToString(), area.Source, via, cells.Count, GroupAiAreaRules.HoldUntil(now, lastHit), exec) + laneText);
+        return cells;
+    }
+
+    internal static void SendOut(IInMapDataSupplier inMap, HashSet<(int X, int Y)> keys)
+    {
         foreach (var unit in CoreGame.PlayerUnits(false))
         {
             if (unit == null || unit.IsDead || GroupAiExcluded.Has(unit.Guid.ToString()) || !GroupAiGate.OpenFor(unit)) continue;
             var at = inMap.GetLogicalPosition(unit.Guid);
-            if (!keys.Contains((at.x, at.y))) continue;
+            if (!keys.Contains((at.x, at.y)) && !GroupAiZones.DodgesInto(unit, keys)) continue;
             var target = CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatTarget();
             GroupAiZones.TryDodge(GroupAiZones.Players, unit, inMap, target, GroupAiPolicy.IsMelee(unit.Guid.ToString()));
         }
     }
-    private static void Compare(SkillExecutionContext context, IInMapDataSupplier inMap, UnitEntity user, Vector2Int to, List<Vector2Int> cells, GroupAiAreaRules.Area area, string exec)
+
+    internal static void Compare(SkillExecutionContext context, IInMapDataSupplier inMap, UnitEntity user, Vector2Int to, List<Vector2Int> cells, GroupAiAreaRules.Area area, string exec)
     {
         var skill = context.Publisher?.TryCast<ActiveSkill_Base>();
         if (skill == null) return;

@@ -85,6 +85,8 @@ internal static class BanditSolarBloomPatch
     private static void Prefix(BloomAttackRoutine __instance, out (int State, int Cooldown) __state)
     {
         __state = (-2, 0);
+        try { GroupAiPolicy.NoteBloom(__instance); }
+        catch (Exception ex) { ApocalypseHooks.Report("solar-bloom-note", ex); }
         if (!CoreUnits.Active) return;
         try { __state = BanditSolarBloom.Before(__instance); }
         catch (Exception ex) { ApocalypseHooks.Report("bandit-bloom-before", ex); }

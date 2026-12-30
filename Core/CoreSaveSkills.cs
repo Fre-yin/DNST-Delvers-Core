@@ -11,6 +11,7 @@ internal static class CoreSaveSkills
         internal Guid Unit;
         internal string Key = "";
         internal bool Active;
+        internal bool Passive;
         internal bool Extra;
         internal int QuickSlot = -1;
         internal string AutoUse;
@@ -104,11 +105,13 @@ internal static class CoreSaveSkills
         return Apply(json, edits);
     }
 
+    private const string BasicList = "BasicSkills";
+
     private static string StripBody(string body, Guid unit, Dictionary<string, Entry> entries)
         => EditObject(
             EditObject(
                 EditObject(
-                    EditArray(body, "ActiveSkills", unit, entries),
+                    EditArray(EditArray(EditArray(body, BasicList, unit, entries), "ActiveSkills", unit, entries), "PassiveSkills", unit, entries),
                     "Cooldowns", unit, entries),
                 "SkillDurations", unit, entries),
             "AutoUse", unit, entries);
@@ -121,8 +124,10 @@ internal static class CoreSaveSkills
         foreach (var item in Items(match.Groups["list"].Value))
         {
             var key = Unquote(item);
-            if (key != null && IsOwn(key)) Get(entries, unit, key).Active = true;
-            else rest.Add(item);
+            if (key == null || !IsOwn(key)) rest.Add(item);
+            else if (name == BasicList) continue;
+            else if (name == "PassiveSkills") Get(entries, unit, key).Passive = true;
+            else Get(entries, unit, key).Active = true;
         }
         var list = match.Groups["list"];
         return body.Substring(0, list.Index) + ListText(rest) + body.Substring(list.Index + list.Length);
@@ -184,6 +189,7 @@ internal static class CoreSaveSkills
             foreach (var entry in entries)
             {
                 if (entry.Active) text = AddToArray(text, "ActiveSkills", entry.Key);
+                if (entry.Passive) text = AddToArray(text, "PassiveSkills", entry.Key);
                 if (entry.Cooldown != null) text = AddToObject(text, "Cooldowns", entry.Key, entry.Cooldown);
                 if (entry.Duration != null) text = AddToObject(text, "SkillDurations", entry.Key, entry.Duration);
                 if (entry.AutoUse != null) text = AddToObject(text, "AutoUse", entry.Key, entry.AutoUse);
@@ -275,7 +281,7 @@ internal static class CoreSaveSkills
         return entry;
     }
 
-    private static List<string> Items(string list)
+    internal static List<string> Items(string list)
     {
         var items = new List<string>();
         foreach (Match item in ListItem.Matches(list)) items.Add(item.Value);
@@ -291,19 +297,19 @@ internal static class CoreSaveSkills
 
     private static bool IsEmptySlot(string item) => item == "null" || item == "\"\"";
 
-    private static string Unquote(string item)
+    internal static string Unquote(string item)
     {
         if (item.Length < 2 || item[0] != '"' || item[item.Length - 1] != '"') return null;
         return item.Substring(1, item.Length - 2);
     }
 
-    private static string Quote(string key) => "\"" + key + "\"";
+    internal static string Quote(string key) => "\"" + key + "\"";
 
-    private static string ListText(List<string> items) => items.Count == 0 ? "" : " " + string.Join(", ", items) + " ";
+    internal static string ListText(List<string> items) => items.Count == 0 ? "" : " " + string.Join(", ", items) + " ";
 
     private static string ObjectText(List<string> pairs) => pairs.Count == 0 ? "" : " " + string.Join(", ", pairs) + " ";
 
-    private static string Apply(string json, List<(int Start, int End, string Text)> edits)
+    internal static string Apply(string json, List<(int Start, int End, string Text)> edits)
     {
         edits.Sort(CompareStart);
         var text = new StringBuilder(json.Length + 256);

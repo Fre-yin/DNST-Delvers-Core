@@ -83,6 +83,7 @@ internal static class BossPartySection
                 && ShieldRules.WaveStrips(119f) == 30 && ShieldRules.WaveStrips(0f) == 1 && ShieldRules.WaveFailureLimit == 3
                 && ShieldRules.Overlaps(0, 0, 10, 10, 5, 5, 15, 15) && !ShieldRules.Overlaps(0, 0, 10, 10, 10, 0, 20, 10)
                 && !ShieldRules.Overlaps(0, 0, 10, 10, 0, 11, 10, 20) && ShieldRules.Overlaps(0, 0, 10, 10, 2, 2, 3, 3)
+                && ShieldRules.Apart(94f, 0f) && ShieldRules.Apart(0f, -5f) && !ShieldRules.Apart(0f, 0f) && !ShieldRules.Apart(0.005f, -0.005f)
                 && ShieldRules.LowerSpan(100f, 0.5f) == (50f, 50f) && ShieldRules.LowerSpan(100f, 1f) == (100f, 0f)
                 && ShieldRules.LowerSpan(100f, 0f) == (0f, 100f) && ShieldRules.LowerSpan(float.NaN, 0.5f) == (0f, 0f)
                 && !ShieldRules.ShieldShown(0f) && !ShieldRules.ShieldShown(2f) && ShieldRules.ShieldShown(2.5f) && !ShieldRules.ShieldShown(float.NaN)

@@ -20,7 +20,8 @@
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameInteropDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.GridModule"><HintPath>$(GameInteropDir)/UnityEngine.GridModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TilemapModule"><HintPath>$(GameInteropDir)/UnityEngine.TilemapModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="BehaviorDesigner.Runtime"><HintPath>$(GameInteropDir)/BehaviorDesigner.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppBehaviorDesigner.Runtime" Condition="'$(LoaderProfile)' == 'Melon'"><HintPath>$(GameInteropDir)/Il2CppBehaviorDesigner.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BehaviorDesigner.Runtime" Condition="'$(LoaderProfile)' == 'BepInEx'"><HintPath>$(GameInteropDir)/BehaviorDesigner.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(GameInteropDir)/UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(GameInteropDir)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameInteropDir)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>

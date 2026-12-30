@@ -200,6 +200,9 @@ public static partial class DelversCoreRuntime
 
     public static bool SetGroupAiForTest(bool on) => GroupAiSettings.SetForTest(on);
 
+    // Lets the role damage of a formation go for the giant stone golem's rocks without the group AI too; off until set, for the session.
+    public static bool SetRocksWithoutGroupAiForTest(bool on) => GroupAiRocks.SetWithoutGroupAiForTest(on);
+
     public static string GroupAiStatus() => GroupAiPolicy.Status();
 
     // Teaches the unit Lifebloom; false when the skill row is missing or the unit is not found.
@@ -317,10 +320,21 @@ public static partial class DelversCoreRuntime
         return true;
     }
 
+    // Test hook, only in the loaded test campaign: every fight takes the chances of this floor until the next load. The count goes
+    // through (forest 1 to 5, burrow 6 to 10, abyss 11, from its second floor 12); 0 is outside of them, a negative one gives the
+    // game's own floor back.
+    public static bool SetWoundFloorForTest(int level)
+    {
+        if (!LoadedTestCampaign()) return false;
+        WoundFloor.Force(level < 0 ? null : level);
+        DelversHost.Info($"CORE_TEST_WOUND_FLOOR level={(level < 0 ? "game" : level.ToString(System.Globalization.CultureInfo.InvariantCulture))}");
+        return true;
+    }
+
     // Test hook, only in the loaded test campaign: the unit's next bleeding roll is fixed.
     // outcome: "none", "extra", "jump", a value in [0, 1) such as "0.05" (for the elite chances), or
     // "clear" (no fixed roll, jump cooldown lifted). "extra" stays a deep cut for normal and elite
-    // attackers alike.
+    // attackers alike, with the chances of the floor in force at this call.
     public static bool SetWoundRollForTest(string unitGuid, string outcome)
     {
         if (!Guid.TryParse(unitGuid, out var unit) || unit == Guid.Empty || !LoadedTestCampaign()) return false;
@@ -328,7 +342,7 @@ public static partial class DelversCoreRuntime
         switch (outcome)
         {
             case "none": value = 0.99; break;
-            case "extra": value = WoundRules.JumpChance * WoundRules.EliteChanceFactor + 0.0001; break;
+            case "extra": value = WoundFloorRules.ExtraRollValue(WoundFloor.Current()); break;
             case "jump": value = 0.0; break;
             case "clear": value = null; break;
             default:

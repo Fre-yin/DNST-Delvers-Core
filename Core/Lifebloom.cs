@@ -3,8 +3,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 #if BEPINEX
 using ActiveSkill_Base = global::Refactor.Combat.ActiveSkill_Base;
-using DamageProperty = global::Refactor.Combat.DamageProperty;
-using Execution = global::Refactor.Combat.Execution;
 using HealExecutionData = global::Refactor.Combat.HealExecutionData;
 using HealExecutionLog = global::Refactor.Combat.HealExecutionLog;
 using IExecutionData = global::Refactor.Combat.IExecutionData;
@@ -13,8 +11,6 @@ using HealingTouchRoutine = global::Refactor.Combat.SkillRelated.SKILL_HealingTo
 using SkillExecutionContext = global::Refactor.Combat.ExecutionContext;
 #else
 using ActiveSkill_Base = Il2CppRefactor.Combat.ActiveSkill_Base;
-using DamageProperty = Il2CppRefactor.Combat.DamageProperty;
-using Execution = Il2CppRefactor.Combat.Execution;
 using HealExecutionData = Il2CppRefactor.Combat.HealExecutionData;
 using HealExecutionLog = Il2CppRefactor.Combat.HealExecutionLog;
 using IExecutionData = Il2CppRefactor.Combat.IExecutionData;
@@ -353,6 +349,11 @@ internal static class Lifebloom
         return true;
     }
 
+    // What the running Lifebloom still heals on the target, its bloom included.
+    internal static double HealLeft(Guid target)
+        => buffs.TryGetValue(target, out var buff) && !LifebloomRules.Expired(buff.State, GameSeconds())
+            ? LifebloomRules.HealFor(buff.State, buff.LastSeconds, buff.State.Until) + LifebloomRules.Burst(buff.State, buff.State.Stacks) : 0;
+
     internal static string Status(Guid unit)
     {
         BuffOn(unit, out var stacks, out var secondsLeft);
@@ -413,13 +414,7 @@ internal static class Lifebloom
     {
         try
         {
-            var system = CoreGame.TickHandler(map)?._executionSystem;
-            var source = Publisher();
-            if (system == null || source == null) throw new InvalidOperationException("execution system or publisher missing");
-            var builder = system.GetBuilder();
-            builder.CreateExecution(source, caster?.Cast<IEntity>(), target.Cast<IEntity>(), null, null, -1);
-            builder.Add(Execution.Heal(target.Cast<IEntity>(), DataValue.FixedValue((float)amount), (DamageProperty)0));
-            system.Publish(builder.Build());
+            GameHeal.Publish(map, Publisher(), target, caster, amount);
             return true;
         }
         catch (Exception ex)

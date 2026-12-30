@@ -9,6 +9,7 @@ internal static class GameVfxIds
     internal const int Bleeding = 4;
     internal const int BleedingAlways = 5;
     internal const int ArrowRainArea = 89;
+    internal const int GlacierDropArea = 123;
     internal const int StrangeSeedEvolving = 129;
     internal const int StrangeSeedArea = 130;
     internal const int MucusSprayerAttack = 136;
@@ -28,6 +29,7 @@ internal static class GameVfxIds
     internal static readonly (string Name, int Id)[] All =
     {
         ("Bleeding", Bleeding), ("Bleeding_Always", BleedingAlways), ("ArrowRain_Area", ArrowRainArea),
+        ("GlacierDropArea", GlacierDropArea),
         ("StrangeSeedEvolving", StrangeSeedEvolving), ("StrangeSeedArea", StrangeSeedArea),
         ("MucusSprayerAttack", MucusSprayerAttack), ("MucusSprayerHit", MucusSprayerHit),
         ("EarthCrashArea", EarthCrashArea), ("StoneStompArea", StoneStompArea), ("MetalCharge_Area", MetalChargeArea),

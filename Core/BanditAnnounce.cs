@@ -39,9 +39,12 @@ internal static partial class GroupAiBandits
             GroupAiZones.Clear(s.Guid, slot.Key);
             if (phase == GroupAiRules.AreaPhase.Cast && cells != null)
                 GroupAiZones.Mark(GroupAiZones.Bandits, s.Guid, slot.Key, flag, cells, now + GroupAiRules.HoldSeconds);
+            GroupAiZones.TurnAway(s.InMap, GroupAiZones.Bandits);
+            if (phase == GroupAiRules.AreaPhase.Cast) GroupAiAreaStart.Chosen(s.Guid, slot.Key);
             if (phase == GroupAiRules.AreaPhase.Skip)
             {
                 friendlyFireSkips++;
+                RestAfterBlock(s, slot, now);
                 if (s.SkippedSkill == null)
                 {
                     s.SkippedSkill = slot.Key;
@@ -69,6 +72,7 @@ internal static partial class GroupAiBandits
             if (GroupAiZones.TryDodge(GroupAiZones.Bandits, ally.Unit, s.InMap, CombatTargetOf(ally.Unit), IsMelee(KitOf(ally.Unit))))
                 dodges++;
         }
+        GroupAiZones.TurnAway(s.InMap, GroupAiZones.Bandits);
         return phase;
     }
 

@@ -142,13 +142,14 @@ internal static class UseOnOtherByOwnerPatch
     }
 }
 
-// The option's name: Core's own text row (BandageText.UseOnOtherKey).
-[HarmonyPatch(typeof(InteractionUtil), "GetInteractionTextKey")]
+// The option's name in the menu: the finished text of Core's own row (BandageText.UseOnOtherKey). The menu shows what
+// GetInteractionText returns; the game itself never calls GetInteractionTextKey, so a hook there changes nothing.
+[HarmonyPatch(typeof(InteractionUtil), nameof(InteractionUtil.GetInteractionText))]
 internal static class UseOnOtherTextPatch
 {
     private static void Postfix(Interaction interaction, ref string __result)
     {
-        try { if (UseOnOther.IsOurs(interaction)) __result = BandageText.UseOnOtherKey; }
+        try { if (UseOnOther.IsOurs(interaction)) __result = TextKeyExtensions.GetText(BandageText.UseOnOtherKey); }
         catch (Exception ex) { ApocalypseHooks.Report("use-on-other-text", ex); }
     }
 }

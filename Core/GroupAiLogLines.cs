@@ -68,6 +68,10 @@ internal static partial class GroupAiRules
         => string.Format(CultureInfo.InvariantCulture, "CORE_AI_BANDIT_HEALPATH_END unit={0} target={1} result={2} steps={3} walked={4} seconds={5:0.0} tick={6}",
             unit, target, result, steps, walked, seconds, tick);
 
+    internal static string HealPathSkipLine(string unit, string target, string why, string slot, double waited, long tick)
+        => string.Format(CultureInfo.InvariantCulture, "CORE_AI_BANDIT_HEALPATH_SKIP unit={0} target={1} why={2} slot={3} waited={4:0.0} tick={5}",
+            unit, target, why, slot, waited, tick);
+
     internal static string GroupWakeLine(string trigger, int woken, long tick)
         => string.Format(CultureInfo.InvariantCulture, "CORE_AI_BANDIT_GROUP_WAKE trigger={0} woken={1} radius={2} tick={3}", trigger, woken, GroupWakeCells, tick);
 
@@ -139,11 +143,20 @@ internal static partial class GroupAiRules
 
     internal static string PartyRuleLine(string unit, GroupAiRole role, string rule, string skill, string target, float hp, float lowest,
         float energy, float maxEnergy, bool globalCooldown, string state, string slots, string lowestUnit,
-        string skippedSkill, string skippedAlly, string skippedFlag)
+        string skippedSkill, string skippedAlly, string skippedFlag, string passed = null)
         => string.Format(CultureInfo.InvariantCulture,
                "CORE_AI_RULE unit={0} role={1} rule={2} skill={3} target={4} hp={5:0.00} lowest={6:0.00} lowestUnit={12} energy={7:0}/{8:0} gcd={9} state={10} slots={11}",
                unit, role, rule, ChosenSkillText(skill), target, hp, lowest, energy, maxEnergy, globalCooldown ? 1 : 0, state, slots, lowestUnit)
-           + SkippedText(skippedSkill, skippedAlly, skippedFlag);
+           + SkippedText(skippedSkill, skippedAlly, skippedFlag) + (string.IsNullOrEmpty(passed) ? "" : " passed=" + passed);
+
+    // A member the player steers that an area skill waits for, because it is about to walk into the area.
+    internal static string EntersLine(string unit, string skill, string member, int x, int y, long tick)
+        => FormattableString.Invariant($"CORE_AI_AREA_ENTERS unit={unit} skill={Short(skill)} member={member} at={x},{y} tick={tick}");
+
+    // A free skill left out for the basic attack and why: reserve, allies (in its area), running, taunt, nobody (around), target (none), zone
+    // (it would carry the member into another's area) or reach with the distance to the target and the skill's range.
+    internal static string PassedText(string skill, string reason, int distance = 0, int range = 0)
+        => Short(skill) + ":" + reason + (reason == "reach" ? "(" + distance.ToString(CultureInfo.InvariantCulture) + ">" + range.ToString(CultureInfo.InvariantCulture) + ")" : "");
 
     internal static string OffGcdRuleLine(string unit, string rule, string skill, string target, string lowestUnit)
         => $"CORE_AI_RULE unit={unit} role=Heal rule={rule} skill={Short(skill)} target={target} lowestUnit={lowestUnit} gcd=1 offgcd=1";

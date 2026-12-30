@@ -2,27 +2,27 @@
 
 **Deutsch** | [English](README.en.md)
 
-Gemeinsamer Kern für Charakter-Mods in Dungeon Settlers. Core bringt die Story-Figuren **Lowell, Liana und Kragas** in die Rekrutierung und stellt Charakterpaketen eine kleine, stabile API bereit.
+Gemeinsamer Kern für Mods mit eigenen Charakteren in Dungeon Settlers. Core bringt die Storyfiguren **Lowell, Liana und Kragas** in die Rekrutierung und stellt Charakterpaketen eine kleine, stabile API bereit.
 
-**Version 0.5.7 für BepInEx. Core-API 1.15.0.**
+**Version 0.5.8 für BepInEx. Core-API 1.41.0.**
 
 ## Downloads
 
-Das Mod-Paket `DelversCore-0.5.7-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
+Das Mod-Paket `DelversCore-0.5.8-BepInEx.zip` liegt unter [Releases](../../releases). Die automatisch erzeugten Quellcode-Archive sind keine Installationspakete. Ab 0.5.0 gibt es Delvers nur noch für BepInEx, MelonLoader wird nicht mehr unterstützt. Die MelonLoader-Fassungen bis 0.4.1 werden archiviert.
 
 ## Funktionen
 
-- **Story-Figuren als Kandidaten:** Lowell, Liana und Kragas können über ihre originalen Spiel-Presets in „Eigene Expedition“ und im Gildenpool erscheinen.
-- **Gildenpreis-Deckel:** Diese drei kosten in der Gilde höchstens 500 Gold.
-- **Einzigartige Kandidaten beim Neu-Rekrutieren:** Ist das Neu-Rekrutieren wegen gesperrter Merkmale blockiert, zeigt der Button einheitlich den originalen Hinweis „Die gewählten Optionen stehen mit den aktuellen Sperren in Konflikt.“
-  - Lowell, Liana, Kragas: Nur das Bild zu sperren erlaubt weiterhin, die übrigen Start-Merkmale neu zu würfeln. Sobald die primären Traits gesperrt sind, ist Neu-Rekrutieren sofort blockiert, denn ihr Story-Hintergrund kann nicht zufällig erzeugt werden.
-  - Charaktere aus Charakterpaketen mit einem einzigartigen Trait: Schon das Bild oder die primären Traits allein blockieren das Neu-Rekrutieren. So lässt sich derselbe Charakter nicht mehrfach erzeugen.
+- **Storyfiguren als Kandidaten:** Lowell, Liana und Kragas können über ihre originalen Vorlagen aus dem Spiel in „Eigene Expedition“ und im Gildenpool erscheinen.
+- **Preisgrenze in der Gilde:** Diese drei kosten in der Gilde höchstens 500 Gold.
+- **Einzigartige Kandidaten beim erneuten Rekrutieren:** Ist erneutes Rekrutieren wegen gesperrter Merkmale blockiert, zeigt der Button einheitlich den originalen Hinweis „Die gewählten Optionen stehen mit den aktuellen Sperren in Konflikt.“
+  - Lowell, Liana, Kragas: Nur das Bild zu sperren erlaubt weiterhin, die übrigen Startmerkmale neu zu würfeln. Sobald die primären Traits gesperrt sind, ist erneutes Rekrutieren sofort blockiert, denn ihr Hintergrund aus der Story kann nicht zufällig erzeugt werden.
+  - Charaktere aus Charakterpaketen mit einem einzigartigen Trait: Schon das Bild oder die primären Traits allein blockieren erneutes Rekrutieren. So lässt sich derselbe Charakter nicht mehrfach erzeugen.
 - **Schutz beim Laden:** Core erkennt bestimmte Fehler beim Laden modifizierter Kampagnen. Bei einem erkannten Fehler sperrt es weitere Speicherversuche für diese Spielsitzung und zeigt einen Hinweis im Spiel. Ein Neustart ist nötig, bevor wieder gespeichert werden kann. Der Schutz repariert keine beschädigten Spielstände und erfasst nicht jeden Fehler.
-- **Delvers-Menü:** In den Optionen des Spiels öffnet der letzte Reiter „Delvers“ die Einstellungen von Core und der installierten Delvers-Pakete. Während einer laufenden Kampagne ist er gesperrt und nur im Titelmenü nutzbar. Dort lassen sich Lowell, Liana und Kragas einzeln als Gründer abschalten und Apocalypse, die Pausenregel, die Wiederbelebungsrolle, die Apocalypse Optionen für andere Schwierigkeitsgrade (darunter die Waldbanditen und die kleineren Banditengruppen), die Hinweise, die Frage vor dem Begraben, die KI für die Gruppe, das Schildband und die taktische Formation einschalten oder abschalten.
-- **Schwierigkeitsgrad Apocalypse:** eine Stufe über Downfall, für Kampf und Verwaltung getrennt, wählbar beim Anlegen einer Kampagne, sobald Downfall freigeschaltet ist. Vorerst gelten für die Gegner des Spiels die Werte von Downfall. Bei Kampf-Apocalypse greifen Gegner sofort an, unbemerkte Gegner nehmen keinen Zusatzschaden, und die Pausentaste verlangsamt die Zeit nur noch auf halbe Geschwindigkeit, bis zu 5 Sekunden, mit Aufladung. Ohne Core lädt eine solche Kampagne als Downfall.
-- **Wiederbelebung:** Mit der Wiederbelebungsrolle holt eine lebende Figur eine tote Figur der Gruppe zurück, nach 20 Sekunden neben der Leiche. Wie oft das geht, hängt von der Kampfstufe ab: Apocalypse und Downfall 2-mal, Sehr schwer 4-mal, darunter unbegrenzt. Danach sind Leben und Energie eine Zeit lang begrenzt. Der Gildenhändler führt die Rolle immer, Dungeon-Händler gelegentlich. Ohne Core bleibt sie eine Rückkehrrolle.
-- **Blutung und Erste Hilfe:** Bei Kampf-Apocalypse hören Blutungen nicht mehr von selbst auf. Sie bluten in vier Stufen nach, bis ein Verband, der Verbandskasten, das Portal oder eine Wiederbelebung sie stillt. Verbände gibt es bei Händlern, an der Werkbank und am Alchemietisch.
-- **Gegnerfähigkeiten:** Bei Kampf-Apocalypse verursachen einige Gegner mit ihren Treffern Blutungen, manche Zauberer belegen ihr Ziel mit Schweigen, und Sporengegner schläfern ein. Schaden weckt eine schlafende Figur.
+- **Delvers Menü:** In den Optionen des Spiels öffnet der letzte Reiter „Delvers“ die Einstellungen von Core und der installierten Delvers Pakete. Während einer laufenden Kampagne ist er gesperrt und nur im Titelmenü nutzbar. Dort lassen sich Lowell, Liana und Kragas einzeln als Gründer abschalten und Apocalypse, die Pausenregel, die Wiederbelebungsrolle, die Apocalypse Optionen für andere Schwierigkeitsgrade (darunter die Waldbanditen und die kleineren Banditengruppen), die Hinweise, die Frage vor dem Begraben, die KI für die Gruppe, das Schildband und die taktische Formation einschalten oder abschalten.
+- **Schwierigkeitsgrad Apocalypse:** eine Stufe über Downfall, für Kampf und Verwaltung getrennt, wählbar beim Anlegen einer Kampagne, sobald Downfall freigeschaltet ist. Vorerst gelten für die Gegner des Spiels die Werte von Downfall. Bei Kampf Apocalypse greifen Gegner sofort an, unbemerkte Gegner nehmen keinen Zusatzschaden, und die Pausentaste verlangsamt die Zeit nur noch auf halbe Geschwindigkeit, bis zu 5 Sekunden, mit Aufladung. Ohne Core lädt eine solche Kampagne als Downfall.
+- **Wiederbelebung:** Mit der Wiederbelebungsrolle holt eine lebende Figur eine tote Figur der Gruppe zurück, nach 20 Sekunden neben der Leiche. Wie oft das geht, hängt von der Kampfstufe ab: Apocalypse und Downfall 2-mal, Sehr schwer 4-mal, darunter unbegrenzt. Danach sind Leben und Energie eine Zeit lang begrenzt. Der Gildenhändler führt die Rolle immer, Händler im Dungeon gelegentlich. Ohne Core bleibt sie eine Rückkehrrolle.
+- **Blutung und Erste Hilfe:** Bei Kampf Apocalypse hören Blutungen nicht mehr von selbst auf. Sie bluten in vier Stufen nach, bis ein Verband, der Verbandkasten, das Portal oder eine Wiederbelebung sie stillt. Verbände heilen auch ohne Blutung. Du bekommst sie bei Händlern und an den Arbeitsstationen.
+- **Gegnerfähigkeiten:** Bei Kampf Apocalypse verursachen einige Gegner mit ihren Treffern Blutungen, manche Zauberer belegen ihr Ziel mit Stille, und Sporengegner schläfern ein. Schaden weckt eine schlafende Figur.
 - **Waldbanditen:** Bei Apocalypse im Kampf eine eigene Gegnergruppe mit eigener Gruppensteuerung und eigenen Werten. Im Vile Forest kann man auf ihr Lager und auf kleinere Banditengruppen stoßen, und ihre Boss Party lässt besondere Gegenstände fallen. Im Delvers Menü lassen sie sich auch für andere Schwierigkeitsgrade einschalten, dort sind sie schwächer.
 - **Ausrüstung ausziehen:** Alt und Rechtsklick auf die Leiche einer Spielfigur oder eines Banditen bietet „Ausrüstung ausziehen“; die Leiche lässt dann alles Angezogene fallen.
 - **Ausrüstung bleibt am Körper:** Gefallene behalten ihre angelegte Ausrüstung. Vor dem Begraben einer angezogenen Gefallenen fragt Core nach.
@@ -50,7 +50,7 @@ Vor der ersten Nutzung Spielstände sichern. Core läuft allein; Charakterpakete
 
 ## Getestet
 
-Für 0.5.7 bestanden offline 1982 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.42 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.6.
+Für 0.5.8 bestanden offline 3170 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.42 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.6.
 
 Für 0.5.5 bestanden offline 1847 Prüfungen für Core und 134 für Frieren, ohne Buildwarnungen. Im Spiel lief Core unter BepInEx `6.0.0-be.788` auf DS_B.0.4.41 zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.4.
 

@@ -92,11 +92,15 @@ internal static class GameVersionSection
         Check(file.Sections.TryGetValue("DungeonSettlersDelvers.Core", out var own) && own.Members.Count(member => member.Patched) > 100
                 && own.Enums.Any(values => values.Type.EndsWith(".VFXID", StringComparison.Ordinal) && values.Checksum != null && values.Values.Count == 0)
                 && own.Routines.Count > 10 && file.Unity.Length > 0
-                && file.Sections.ContainsKey("DungeonSettlersDelvers.Frieren"),
-            "game baseline: covers Core's patches, the effect numbers and the Frieren pack");
+                && file.Sections.ContainsKey("DungeonSettlersDelvers.Frieren") && file.Sections.ContainsKey("DungeonSettlersDelvers.ShieldTree"),
+            "game baseline: covers Core's patches, the effect numbers, the Frieren pack and the shield tree");
         foreach (var name in new[] { "Combat.AffectTarget", "Combat.ExecutionAreaType", "Combat.DamageType", "ItemSubType", "Map.GridFlag", "Map.DecorationType" })
             Check(own.Enums.Any(values => values.Type == "Refactor." + name && values.Checksum != null), "game baseline: every value counts in " + name);
         Check(own.Enums.Any(values => values.Type == "Util.Sheet.IdleType" && values.Checksum != null), "game baseline: every value counts in IdleType");
+        foreach (var pool in new[] { CoreSaveTreeSkills.Main, CoreSaveTreeSkills.Sub })
+            Check(own.Enums.Any(values => values.Type == "Refactor.Main.SkillTreeType" && values.Values.ContainsKey(pool))
+                    && own.Enums.Any(values => values.Type == "Refactor.StatType" && values.Values.ContainsKey(pool + CoreSaveTreeSkills.Pool)),
+                "game baseline: the skill points and trees of the pool " + pool + " as a save names them");
         Check(own.Enums.Any(values => values.Type.EndsWith("InteractionType", StringComparison.Ordinal) && values.Free?.From == CorpseRules.UndressInteraction)
                 && own.Enums.Any(values => values.Type.EndsWith("GameGuideType", StringComparison.Ordinal) && values.Free?.From == GuideTopicText.First)
                 && file.Sections["DungeonSettlersDelvers.Frieren"].Enums.Any(values => values.Type.EndsWith("HairType", StringComparison.Ordinal) && values.Free != null),

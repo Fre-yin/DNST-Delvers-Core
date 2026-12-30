@@ -208,6 +208,7 @@ internal static partial class GroupAiBandits
             if (slot == null || !slot.Free || slot.Data == null) continue;
             anyFree = true;
             if (!(key == GroupAiWaterRules.WaterDive ? GroupAiRules.InRangeExact(target.Distance, slot.Data.Range) : GroupAiRules.InRange(target.Distance, slot.Data.Range))) continue;
+            if (LandsInOwnArea(s, slot, entity)) continue;
             if (areaIgnoresDowned ? AreaLoses(s, slot, target.Position, row.Follows) : HitsDowned(s, slot, target.Position)) continue;
             comboBoard.Remove(s.Guid);
             Log(BanditComboRules.FollowLine(row.Number, s.Guid, key, open.Target, Tick()));

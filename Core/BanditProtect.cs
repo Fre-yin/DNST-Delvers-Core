@@ -77,7 +77,7 @@ internal static partial class GroupAiBandits
         if (!s.Protecting || s.HealerAttacker == null) return null;
         var stun = s.Find(StunSkill);
         if (stun == null || !stun.Free || stun.Data == null) return null;
-        if (!GroupAiRules.InRange(s.HealerAttacker.Distance, stun.Data.Range)) return null;
+        if (!GroupAiRules.InRange(s.HealerAttacker.Distance, stun.Data.Range) || LandsInOwnArea(s, stun, s.HealerAttacker.Unit.Cast<IEntity>())) return null;
         return NewChoice(stun.Key, s.HealerAttacker.Unit.Cast<IEntity>(), "guard-stun");
     }
 
@@ -94,7 +94,7 @@ internal static partial class GroupAiBandits
         foreach (var hostile in s.Hostiles)
         {
             if (hostile.Guid != pull.Target) continue;
-            if (!GroupAiRules.InRange(hostile.Distance, stun.Data.Range)) return null;
+            if (!GroupAiRules.InRange(hostile.Distance, stun.Data.Range) || LandsInOwnArea(s, stun, hostile.Unit.Cast<IEntity>())) return null;
             pulled.Remove(s.Guid);
             stunnedAfterPull[s.Guid] = (pull.Target, GameNow() + GroupAiRules.GuardComboSeconds);
             return NewChoice(stun.Key, hostile.Unit.Cast<IEntity>(), "guard-stun");
@@ -128,6 +128,7 @@ internal static partial class GroupAiBandits
         var target = damage?.Target?.TryCast<UnitEntity>();
         if (target == null) return;
         var attacker = damage.User?.TryCast<UnitEntity>();
+        if (attacker != null && attacker.Faction == FactionType.Enemy) NoteOwnHit(damage, attacker, target);
         if (attacker == null || attacker.Faction == FactionType.Enemy) return;
         var amount = damage.GetLog()?.TryCast<DamageExecutionLog>()?.TotalDamage ?? 0f;
         if (amount <= 0f) return;

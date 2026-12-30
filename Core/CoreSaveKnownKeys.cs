@@ -6,7 +6,7 @@ internal static class CoreSaveKnownKeys
 {
     internal static bool Known(string key)
     {
-        if (string.IsNullOrEmpty(key)) return false;
+        if (string.IsNullOrEmpty(key) || TreeSkillTables.IsRefused(key)) return false;
         try
         {
             var sheets = DataSheetManager.Instance;

@@ -76,6 +76,31 @@ internal static partial class GroupAiRules
             : !moving || seconds >= HealPathMaxSeconds ? "aborted"
             : null;
 
+    // What the herbalist finds where her heal path ended.
+    internal sealed class HealArrival
+    {
+        internal bool Gone, Over, Taunted, Held, Adjacent, InReach, Useful, Free, Cooling;
+        internal double SecondsLeft, Waited;
+    }
+
+    internal const string PathHealRule = "healer-path-lifebloom";
+    internal const string ArrivalHeal = "heal";
+    internal const string ArrivalWait = "waiting";
+
+    // At the end of a heal path the heal for its comrade comes before any step away: "heal", "waiting" for a charge that comes within
+    // HealWaitSeconds, or why there is none and her usual order goes on.
+    internal static string AtHealPathEnd(HealArrival a)
+        => a.Gone ? "gone"
+            : a.Over ? "over"
+            : a.Taunted ? "taunted"
+            : a.Held ? "held"
+            : a.Adjacent ? "adjacent"
+            : !a.InReach ? "range"
+            : !a.Useful ? "full"
+            : a.Free ? ArrivalHeal
+            : a.Cooling && a.Waited + a.SecondsLeft <= HealWaitSeconds ? ArrivalWait
+            : "wait";
+
     internal static (int Steps, int PassFoes, int MinFoeDistance) HealPathLimits(string mode)
         => mode == "emergency" ? (HealPathEmergencySteps, 1, 1) : (HealPathNormalSteps, 0, 2);
 

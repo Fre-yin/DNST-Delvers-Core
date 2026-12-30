@@ -50,17 +50,18 @@ internal static class EnemyAbilitiesSection
     static void RollPrecedence()
     {
         var bandit = EnemyAbilityRules.BanditBleedOf(null, null);
-        var rat = new EnemyAbilityRules.Trigger(EnemyAbilityRules.Kind.Bleed, null, WoundRules.TraitBleedChance);
+        var rat = new EnemyAbilityRules.Trigger(EnemyAbilityRules.Kind.Bleed, null, WoundRules.TraitBleedChance, byFloor: true);
         var blade = BanditSerratedRules.Of(null, null);
         Check(EnemyAbilityRules.MayRoll(true, false) && EnemyAbilityRules.MayRoll(false, true) && !EnemyAbilityRules.MayRoll(false, false)
                 && EnemyAbilityRules.Rolls(true, false, false) && EnemyAbilityRules.Rolls(true, true, false)
                 && EnemyAbilityRules.Rolls(false, true, true) && !EnemyAbilityRules.Rolls(false, true, false)
                 && !EnemyAbilityRules.Rolls(false, false, true) && !EnemyAbilityRules.Rolls(false, false, false),
             "enemy abilities: the option lets every listed enemy roll, without it only Core's bandits while they are in play");
-        Check(EnemyAbilityRules.ChanceOf(null, null, bandit) == 0.4 && EnemyAbilityRules.ChanceOf(null, null, rat) == WoundRules.TraitBleedChance
-                && EnemyAbilityRules.ChanceOf(null, blade, bandit) == 0.75 && EnemyAbilityRules.ChanceOf(0.1, blade, bandit) == 0.1
-                && EnemyAbilityRules.ChanceOf(0.0, null, bandit) == 0.0 && EnemyAbilityRules.ChanceOf(0.1, null, bandit) == 0.1,
-            "enemy abilities: the chance of a roll is the test value, else the blade's 75 percent, else the table's (40 percent for the other bandits)");
+        Check(EnemyAbilityRules.ChanceOf(null, null, bandit, 0.43) == 0.4 && EnemyAbilityRules.ChanceOf(null, null, rat, 0.43) == 0.43
+                && EnemyAbilityRules.ChanceOf(0.1, null, rat, 0.43) == 0.1
+                && EnemyAbilityRules.ChanceOf(null, blade, bandit, 0.43) == 0.75 && EnemyAbilityRules.ChanceOf(0.1, blade, bandit, 0.43) == 0.1
+                && EnemyAbilityRules.ChanceOf(0.0, null, bandit, 0.43) == 0.0 && EnemyAbilityRules.ChanceOf(0.1, null, bandit, 0.43) == 0.1,
+            "enemy abilities: the chance of a roll is the test value, else the blade's 75 percent, else the table's (40 percent for the other bandits, the floor's for the common enemies)");
         Check(EnemyAbilityRules.StacksPerProc(null, null, bandit) == 2 && EnemyAbilityRules.StacksPerProc(null, null, rat) == WoundRules.TraitBleedStacks
                 && EnemyAbilityRules.StacksPerProc(null, blade, bandit) == 3 && EnemyAbilityRules.StacksPerProc(5, blade, bandit) == 5
                 && EnemyAbilityRules.StacksPerProc(5, null, bandit) == 5,
@@ -68,7 +69,7 @@ internal static class EnemyAbilitiesSection
         var custom = BanditSerratedRules.Of(20, 4);
         Check(EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Bleed, true) && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Bleed, false)
                 && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Silence, true) && !EnemyAbilityRules.UsesSerrated(EnemyAbilityRules.Kind.Sleep, true)
-                && EnemyAbilityRules.ChanceOf(null, custom, bandit) == 0.2 && EnemyAbilityRules.StacksPerProc(null, custom, bandit) == 4,
+                && EnemyAbilityRules.ChanceOf(null, custom, bandit, 0.43) == 0.2 && EnemyAbilityRules.StacksPerProc(null, custom, bandit) == 4,
             "enemy abilities: the blade's own roll applies to bleeding by the blade only and follows its settings");
     }
 

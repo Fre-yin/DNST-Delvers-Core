@@ -18,6 +18,13 @@ internal static class GroupAiPriorityRules
         return order;
     }
 
+    // Whether a member that keeps its place cannot use a skill from there: one for enemies that reaches none of them.
+    internal static bool OutOfReach(bool keepsPlace, bool onEnemies, bool reachesOne) => keepsPlace && onEnemies && !reachesOne;
+
+    // Whether a skill needs an enemy in reach: one for enemies only (AffectTarget SingleHostile 1, MultipleHostile 3), and one that strikes
+    // everybody in its area, allies too, such as Destructive Split.
+    internal static bool AimsAtEnemies(int affectTarget) => affectTarget is 1 or 3 || GroupAiRules.CanHitAllies(affectTarget);
+
     internal static string Line(string unit, int place, string skill, string result, bool emergency)
         => string.Format(CultureInfo.InvariantCulture, "CORE_AI_PRIORITY unit={0} slot={1} skill={2} result={3}{4}",
             unit, place + 1, skill, result, emergency ? " emergency=1" : "");

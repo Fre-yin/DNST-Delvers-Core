@@ -33,6 +33,12 @@ internal static class Bandages
     internal const string OintmentOtherSkillKey = "SKILL_DelversCoreOintmentOther";
     internal const string WildHerbOtherSkillKey = "SKILL_DelversCoreWildHerbOther";
 
+    // The skills whose item goes back into the bag when it was not used up (BandageOtherWatch): every one put on another unit, and on
+    // oneself the four bandages, the game's ointment, its raw herbs and its aid kit.
+    internal static bool ComesBack(string skillKey)
+        => IsOurSkill(skillKey) || skillKey == BandageRules.OintmentSkillKey || skillKey == BandageRules.WildHerbSkillKey
+            || skillKey == BandageRules.AidKitSkillKey;
+
     internal static void Initialize()
     {
         CoreSaveItems.Register(LightKey, StandIn(LightKey));
@@ -79,7 +85,7 @@ internal static class Bandages
     internal static string StandIn(string itemKey)
         => itemKey == SalveKey ? "ITEM_Ointment" : "ITEM_Textile";
 
-    private static string Describe(string itemKey) => itemKey switch
+    internal static string Describe(string itemKey) => itemKey switch
     {
         SalveKey => "salve",
         HerbalKey => "herbal",
@@ -93,12 +99,38 @@ internal static class Bandages
     internal static bool AllowUse(string skillKey, SkillExecutionContext context)
     {
         var item = context?.UseItem;
-        if (item == null || !IsOurs(item.Key)) return true;
+        if (item == null) return true;
         var user = context.User?.TryCast<UnitEntity>();
         var guid = CoreGame.GuidOf(user);
-        if (user != null && BandageRules.PassesGate(IsOtherSkill(skillKey), Wounds.IsOpen(guid), BandageRules.KindOf(item.Key).Value, BleedingStacks(user))) return true;
-        DelversHost.Info($"CORE_BANDAGE_REFUSED unit={guid:D} item={Describe(item.Key)}");
+        if (!IsOurs(item.Key) || (user != null && BandageRules.PassesGate(IsOtherSkill(skillKey), Wounds.IsOpen(guid), BandageRules.KindOf(item.Key).Value,
+            BleedingStacks(user), HealRefusal(user, item.Key) == null)))
+        {
+            if (IsOurs(item.Key) && !IsOtherSkill(skillKey)) GroupAiBandageUse.OnPlayerUse(guid.ToString("D"));
+            // On another unit the watch starts once the target is known.
+            if (!IsOtherSkill(skillKey) && BandageRules.WatchedFromBag(skillKey)) BandageOtherWatch.OnAim(user, skillKey, item.Key);
+            return true;
+        }
+        DelversHost.Info($"CORE_BANDAGE_REFUSED unit={guid:D} item={Describe(item.Key)} {RefusalText(user, item.Key)}");
         return false;
+    }
+
+    // Why the item may not be put on the unit for its heal alone, null: it may (BandageRules.HealRefusal).
+    internal static string HealRefusal(UnitEntity unit, string itemKey)
+    {
+        if (unit == null || !IsOurs(itemKey)) return BandageRules.RefusalNoHeal;
+        return BandageRules.HealRefusal(true, IsFallen(unit), BandageHeal.WouldRun(unit, BandageRules.KindOf(itemKey).Value));
+    }
+
+    internal static (double Life, double Max) LifeOf(UnitEntity unit)
+        => ((double)CoreGame.Stat(unit, StatType.HealthHead) + CoreGame.Stat(unit, StatType.HealthBody),
+            (double)CoreGame.Stat(unit, StatType.MaxHealthHead) + CoreGame.Stat(unit, StatType.MaxHealthBody));
+
+    internal static string RefusalText(UnitEntity unit, string itemKey)
+    {
+        if (unit == null) return "life=- reason=nounit";
+        var (life, max) = LifeOf(unit);
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, "life={0:0.#}/{1:0.#} share={2:0.000} reason={3}",
+            life, max, max > 0 ? life / max : 0, HealRefusal(unit, itemKey) ?? "none");
     }
 
     internal static bool TakeOver(OintmentRoutine routine)
@@ -109,10 +141,15 @@ internal static class Bandages
         if (item == null) return false;
         var onOther = Bandages.IsOtherSkill(context.Publisher?.TryCast<ActiveSkill_Base>()?.Key);
         var known = onOther ? BandageRules.KindOnOther(item.Key) : IsOurs(item.Key) ? BandageRules.KindOf(item.Key) : null;
+        if (known == null && item.Key != BandageRules.OintmentItemKey) return false;
+        if (ReturnsUnused(context, known))
+        {
+            routine.__1__state = -1;
+            return true;
+        }
         if (known == null) return false;
         var kind = known.Value;
-        var leavesRunning = BandageRules.LeavesRoutineRunning(kind);
-        if (!leavesRunning) routine.__1__state = -1;
+        routine.__1__state = -1;
         var helper = context.User?.TryCast<UnitEntity>();
         if (BandageRules.ClosesKitEntry(onOther, kind)) BandageOtherWatch.OnDressed(helper);
         var user = context.TargetEntity?.TryCast<UnitEntity>() ?? helper;
@@ -136,7 +173,42 @@ internal static class Bandages
         if (fallen) line += " fallen=1";
         DelversHost.Info(line);
         GroupAiBandageUse.OnUsed(guid.ToString("D"));
-        return !leavesRunning;
+        // Core's own bandages also heal; the game's raw herbs and its aid kit do not.
+        if (IsOurs(item.Key)) BandageHeal.Start(user, kind, IsFallen(user));
+        return true;
+    }
+
+    // The wound can close on the way and while the bandage is put on. One that would do nothing any more goes back to the helper, and its
+    // routine ends without an effect.
+    private static bool ReturnsUnused(SkillExecutionContext context, BandageRules.Kind? kind, bool rescues = false)
+    {
+        var helper = context.User?.TryCast<UnitEntity>();
+        var target = context.TargetEntity?.TryCast<UnitEntity>() ?? helper;
+        if (helper == null) return false;
+        var guid = CoreGame.GuidOf(target);
+        // A bandage does not heal a fallen unit, so its missing health does not count for the salve there.
+        // Neither does one that a stronger running heal keeps out.
+        var healthMissing = GroupAiBandageUse.Pool(target) < 0.999f
+            && !(kind == BandageRules.Kind.Salve && (IsFallen(target) || !BandageHeal.WouldRun(target, BandageRules.Kind.Salve)));
+        // The group AI saves its bandages: one against a wound or bleeding is not used up for the heal alone, one for the heal only while the
+        // unit still needs it. The player's is used up at any health.
+        var order = target.Guid == helper.Guid ? GroupAiBandageUse.OrderOf(guid.ToString("D")) : null;
+        var (life, max) = LifeOf(target);
+        var healsAlone = GroupAiFillUpRules.UsesForHeal(order, life, max) && HealRefusal(target, context.UseItem.Key) == null;
+        if (!BandageRules.DidNothing(kind, Wounds.Buffer(guid) > 0, BleedingStacks(target), healthMissing, rescues, healsAlone)) return false;
+        if (!BandageOtherWatch.OnUnused(helper, guid, context.UseItem.Key, context.Publisher?.TryCast<ActiveSkill_Base>()?.Key)) return false;
+        DelversHost.Info($"CORE_BANDAGE_UNUSED unit={guid:D} item={Describe(context.UseItem.Key)} helper={CoreGame.GuidOf(helper):D}");
+        GroupAiBandageUse.OnUsed(guid.ToString("D"));
+        return true;
+    }
+
+    // The game's aid kit (SKILL_AidKit, asked at the start of its routine, WoundAidKitPatch), put on oneself or on a fallen comrade. The game
+    // looks only once, at the start, whether the comrade still needs it: a second helper would use the kit up for nothing.
+    internal static bool ReturnsUnusedKit(SkillExecutionContext context)
+    {
+        var target = context?.TargetEntity?.TryCast<UnitEntity>();
+        if (context?.UseItem == null || target == null) return false;
+        return ReturnsUnused(context, BandageRules.Kind.Kit, IsFallen(target));
     }
 
     internal static bool IsFallen(UnitEntity unit)
@@ -146,7 +218,7 @@ internal static class Bandages
         return affecters != null && (affecters.Has(AidKitStanding.SevereDamageKey) || affecters.Has(ReviveSnapshots.DeadlyKey));
     }
 
-    private static int BleedingStacks(UnitEntity unit)
+    internal static int BleedingStacks(UnitEntity unit)
     {
         var affecters = CoreGame.Affecters(unit);
         if (affecters == null || !affecters.Has(Wounds.BleedingKey)) return 0;

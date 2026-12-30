@@ -17,16 +17,16 @@ internal static class Wounds
     private static readonly Dictionary<Guid, double> carry = new();
     private static readonly Dictionary<Guid, double> drainedTotal = new();
     private static readonly Dictionary<Guid, double> drainedHead = new();
-    private static readonly HashSet<Guid> dirty = new();
+    private static readonly WoundSignQueue<MapType> signs = new();
     private static readonly Dictionary<Guid, float> lastDrainLog = new();
     private static readonly Dictionary<Guid, long> lastJumpTick = new();
     private static readonly Dictionary<Guid, double> forcedRoll = new();
     private static readonly HashSet<Guid> ticked = new();
     private static long lastTick = -1;
 
+    // Units at near-death in the last tick; one that left it alive was rescued (CheckRescues).
     private const string SevereDamageKey = "AFFECTER_SevereDamage";
-    private static readonly HashSet<Guid> nearDeath = new();
-    private static readonly HashSet<Guid> nearDeathNow = new();
+    private static readonly WoundRescues rescues = new();
 
     private const int HealCutLogCap = 5000;
     private static readonly Dictionary<Guid, HealCut> healCuts = new();
@@ -53,18 +53,19 @@ internal static class Wounds
         carry.Clear();
         drainedTotal.Clear();
         drainedHead.Clear();
-        dirty.Clear();
+        signs.Clear();
         lastDrainLog.Clear();
         lastJumpTick.Clear();
         forcedRoll.Clear();
+        WoundFloor.ResetCampaign();
         healCuts.Clear();
         healCutLines = 0;
         healLines = 0;
         soon.Clear();
+        later.Clear();
         waitLogged.Clear();
         regenLogged.Clear();
-        nearDeath.Clear();
-        nearDeathNow.Clear();
+        rescues.Clear();
         lastTick = -1;
         WoundFx.ResetCampaign();
     }
@@ -77,13 +78,26 @@ internal static class Wounds
         foreach (var unit in data.WoundedUnits())
         {
             open.Add(unit);
-            dirty.Add(unit);
+            signs.Mark(unit);
         }
         EndOnCorpses();
+        MarkParty();
         if (open.Count == 0) return;
         DelversHost.Info("CORE_WOUND_RESTORED units=" + open.Count);
         if (ApocalypseRules.Wounds) return;
         foreach (var unit in open.ToList()) Close(unit, "option");
+    }
+
+    private static void MarkParty()
+    {
+        var maps = CoreGame.Flow?._inMapDatas;
+        if (maps == null) return;
+        foreach (var pair in maps)
+        {
+            var units = pair.Value?.GetAllPlayerUnits(false);
+            for (var i = 0; units != null && i < units.Count; i++)
+                if (units[i] != null && !units[i].IsDead) signs.Mark(CoreGame.GuidOf(units[i]));
+        }
     }
 
     // A save from before the death hook can hold a dead party member with a wound or the game's bleeding: it ends now.
@@ -125,8 +139,8 @@ internal static class Wounds
     }
 
     // Bleeding stacks landed on a party member (WoundHitPatch); only where wounds exist. The
-    // game's stacks count first, then the roll (WoundRules.RollOf); the attacker decides the elite
-    // chances.
+    // game's stacks count first, then the roll (WoundRules.RollOf) with the chances of the
+    // dungeon floor (WoundFloorRules); the attacker decides the elite factor.
     internal static void Hit(UnitEntity unit, int stacks, IEntity attacker)
     {
         if (stacks <= 0 || unit == null || unit.IsDead || !ApocalypseRules.Wounds || !IsPlayer(unit)) return;
@@ -135,7 +149,8 @@ internal static class Wounds
         var landed = WoundRules.Hit(Buffer(guid), stacks);
         var tick = CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
         var since = lastJumpTick.TryGetValue(guid, out var last) ? (tick - last) / WoundRules.TicksPerSecond : double.PositiveInfinity;
-        var rolled = WoundRules.RollOf(NextRollValue(guid), IsEliteOrBoss(attacker));
+        var level = WoundFloor.LevelFor(unit);
+        var rolled = WoundRules.RollOf(NextRollValue(guid), IsEliteOrBoss(attacker), WoundFloorRules.Of(level));
         var roll = WoundRules.Limit(rolled, since);
         if (roll == WoundRules.Roll.Jump) lastJumpTick[guid] = tick;
         var after = WoundRules.AfterRoll(landed, roll, max);
@@ -143,7 +158,7 @@ internal static class Wounds
         soon.Add(guid);
         if (roll == WoundRules.Roll.None) return;
         DelversHost.Info($"CORE_WOUND_ROLL unit={guid:D} roll={WoundRules.Describe(roll)} stacks={WoundRules.Stacks(landed)}->{WoundRules.Stacks(after)}"
-            + " source=" + (attacker?.Key ?? "none") + (rolled != roll ? " cooldown=yes" : ""));
+            + " source=" + (attacker?.Key ?? "none") + (rolled != roll ? " cooldown=yes" : "") + " level=" + level);
     }
 
     private static double NextRollValue(Guid unit)
@@ -193,7 +208,7 @@ internal static class Wounds
         }
         if (WoundRules.Stacks(before) != WoundRules.Stacks(after) || StageAt(unit, before) != StageAt(unit, after))
         {
-            dirty.Add(unit);
+            signs.Mark(unit);
             soon.Add(unit);
         }
         if (after <= 0) waitLogged.Remove(unit);
@@ -221,6 +236,8 @@ internal static class Wounds
         if (bleeding > 0)
             CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), BleedingKey, -bleeding, 0f, false, null).Cast<IApplyData>());
         Close(guid, source);
+        rescues.Closed(guid);
+        signs.Mark(guid);
         SyncNow(unit);
         DelversHost.Info($"CORE_WOUND_CLEARED source={source} unit={guid:D} stacks={WoundRules.Stacks(buffer)}->0 bleeding={bleeding}->0");
     }
@@ -236,15 +253,16 @@ internal static class Wounds
         var effects = new List<(string Key, int Stacks)>();
         foreach (var key in new[] { WoundText.LightKey, WoundText.DeepKey, WoundText.HeavyKey, WoundText.FatalKey })
             if (affecters.Has(key) && affecters.GetStack(key) > 0) effects.Add((key, affecters.GetStack(key)));
+            else if (signs.IsWaiting(guid)) effects.Add((key, 0));
         var effectStacks = effects.Sum(effect => effect.Stacks);
-        if (!WoundRules.EndsAtDeath(buffer, bleeding, effectStacks)) return;
+        if (!WoundRules.EndsAtDeath(buffer, bleeding, effectStacks) && effects.Count == 0) return;
         if (bleeding > 0) RemoveBleeding(map, unit, bleeding);
-        foreach (var (key, stacks) in effects)
-            CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), key, -stacks, 0f, false, null).Cast<IApplyData>());
+        foreach (var (key, _) in effects)
+            CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), key, -WoundSignQueue<MapType>.RemoveAll, 0f, false, null).Cast<IApplyData>());
         if (party)
         {
             Close(guid, source);
-            dirty.Remove(guid);
+            signs.Forget(guid);
             soon.Remove(guid);
             WoundFx.Forget(guid);
         }
@@ -374,7 +392,7 @@ internal static class Wounds
         lastTick = tick;
         ticked.Clear();
         FlushHealCuts();
-        if (open.Count > 0 || dirty.Count > 0)
+        if (open.Count > 0 || signs.AnyMarked)
         {
             if (seconds > 60) seconds = 0;
             foreach (var pair in maps)
@@ -387,7 +405,7 @@ internal static class Wounds
                     var guid = CoreGame.GuidOf(unit);
                     if (open.Contains(guid))
                     {
-                        if (MaxLife(guid) == 0) dirty.Add(guid);
+                        if (MaxLife(guid) == 0) signs.Mark(guid);
                         SeeMaxLife(unit, guid);
                         var drained = DrainOne(pair.Key, unit, guid, seconds);
                         CheckFatal(pair.Key, unit, guid);
@@ -399,7 +417,7 @@ internal static class Wounds
                         }
                         catch (Exception ex) { ApocalypseHooks.Report("wound-fx", ex); }
                     }
-                    if (dirty.Remove(guid)) SyncEffect(pair.Key, unit, guid);
+                    if (!LookAtSign(pair.Key, unit, guid)) soon.Add(guid);
                 }
             }
         }
@@ -410,11 +428,13 @@ internal static class Wounds
         catch (Exception ex) { ApocalypseHooks.Report("wound-fx", ex); }
     }
 
+    // A party member that was at near-death (severe damage or deadly) in the last tick and is no longer, alive, was rescued: its wound
+    // and bleeding end (ClearAll), unless the rescue itself closed them already.
     private static void CheckRescues()
     {
         var maps = CoreGame.Flow?._inMapDatas;
         if (maps == null) return;
-        nearDeathNow.Clear();
+        rescues.Begin();
         foreach (var pair in maps)
         {
             var units = pair.Value?.GetAllPlayerUnits(false);
@@ -425,16 +445,12 @@ internal static class Wounds
                 var affecters = CoreGame.Affecters(unit);
                 if (affecters == null) continue;
                 var guid = CoreGame.GuidOf(unit);
-                if (affecters.Has(SevereDamageKey) || affecters.Has(ReviveSnapshots.DeadlyKey)) nearDeathNow.Add(guid);
-                else if (nearDeath.Contains(guid))
-                {
-                    var bleeding = affecters.Has(BleedingKey) ? affecters.GetStack(BleedingKey) : 0;
-                    if (Buffer(guid) > 0 || bleeding > 0) ClearAll(unit, "rescue");
-                }
+                if (!rescues.Look(guid, affecters.Has(SevereDamageKey) || affecters.Has(ReviveSnapshots.DeadlyKey))) continue;
+                var bleeding = affecters.Has(BleedingKey) ? affecters.GetStack(BleedingKey) : 0;
+                if (Buffer(guid) > 0 || bleeding > 0) ClearAll(unit, "rescue");
             }
         }
-        nearDeath.Clear();
-        foreach (var guid in nearDeathNow) nearDeath.Add(guid);
+        rescues.End();
     }
 
     private static readonly HashSet<Guid> soon = new();
@@ -462,10 +478,34 @@ internal static class Wounds
                     SeeMaxLife(unit, guid);
                     CheckFatal(pair.Key, unit, guid);
                 }
-                if (dirty.Remove(guid)) SyncEffect(pair.Key, unit, guid);
+                if (!LookAtSign(pair.Key, unit, guid)) later.Add(guid);
             }
         }
         soon.Clear();
+        soon.UnionWith(later);
+        later.Clear();
+    }
+
+    private static readonly HashSet<Guid> later = new();
+
+    // The queue of this handler's map just ran (before anything else of Core's tick puts new changes in it).
+    internal static void OnQueueRan(TickFlowHandler ran)
+    {
+        if (!signs.AnyWaiting || ran == null) return;
+        var handlers = CoreGame.Flow?._tickFlowHandlers;
+        if (handlers == null) return;
+        foreach (var pair in handlers)
+            if (pair.Value != null && pair.Value.Pointer == ran.Pointer) signs.Ran(pair.Key);
+    }
+
+    // Brings a marked unit's sign in step with its wound; false while an earlier change of it is still on its way.
+    private static bool LookAtSign(MapType map, UnitEntity unit, Guid guid)
+    {
+        if (!signs.IsMarked(guid)) return true;
+        var handler = CoreGame.TickHandler(map);
+        if (handler == null || !signs.MayLook(guid, !handler.HasPendingForcedEvents)) return false;
+        signs.Looked(guid, map, SyncEffect(map, unit, guid));
+        return true;
     }
 
     private static readonly HashSet<Guid> waitLogged = new();
@@ -486,7 +526,7 @@ internal static class Wounds
         var buffer = Buffer(guid);
         if (!WoundRules.LeavesFatal(buffer, life)) return;
         data.SetWoundFatal(guid, false);
-        dirty.Add(guid);
+        signs.Mark(guid);
         DelversHost.Info(FormattableString.Invariant(
             $"CORE_WOUND_FATAL unit={guid:D} event=leave to={WoundRules.Describe(Stage(guid))} life={life:0} buffer={buffer:0.0}"));
     }
@@ -521,7 +561,7 @@ internal static class Wounds
         data.SetWoundFatal(guid, true);
         if (bleeding > 0) RemoveBleeding(map, unit, bleeding);
         var after = WoundRules.TakeOver(buffer, bleeding);
-        dirty.Add(guid);
+        signs.Mark(guid);
         Set(guid, after, "fatal");
         DelversHost.Info($"CORE_WOUND_FATAL unit={guid:D} event=enter from={WoundRules.Describe(from)} life={life.ToString("0", CultureInfo.InvariantCulture)}"
             + $" max={MaxLife(guid).ToString("0", CultureInfo.InvariantCulture)} bleeding={bleeding}->0"
@@ -534,9 +574,8 @@ internal static class Wounds
     internal static void SyncNow(UnitEntity unit)
     {
         var guid = CoreGame.GuidOf(unit);
-        if (!dirty.Contains(guid) || !CoreGame.TryMapOfPartyMember(unit, out var map)) return;
-        dirty.Remove(guid);
-        SyncEffect(map, unit, guid);
+        if (!signs.IsMarked(guid) || !CoreGame.TryMapOfPartyMember(unit, out var map)) return;
+        if (!LookAtSign(map, unit, guid)) soon.Add(guid);
     }
 
     private static int DrainOne(MapType map, UnitEntity unit, Guid guid, double seconds)
@@ -557,20 +596,23 @@ internal static class Wounds
         return points;
     }
 
-    private static void SyncEffect(MapType map, UnitEntity unit, Guid guid)
+    private static bool SyncEffect(MapType map, UnitEntity unit, Guid guid)
     {
         var affecters = CoreGame.Affecters(unit);
-        if (affecters == null) return;
+        if (affecters == null) return false;
         ReviveEffects.Ensure();
+        var changed = false;
         var stacks = WoundRules.Stacks(Buffer(guid));
         var stage = Stage(guid);
         foreach (var key in new[] { WoundText.LightKey, WoundText.DeepKey, WoundText.HeavyKey, WoundText.FatalKey })
         {
             var want = key == EffectKey(stage) ? WoundRules.EffectStacks(stage, stacks) : 0;
             var have = affecters.Has(key) ? affecters.GetStack(key) : 0;
-            if (want != have)
-                CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), key, want - have, 0f, false, null).Cast<IApplyData>());
+            if (want == have) continue;
+            CoreGame.Apply(map, new AffecterApplyData(unit.Cast<IEntity>(), key, want - have, 0f, false, null).Cast<IApplyData>());
+            changed = true;
         }
+        return changed;
     }
 
     internal static string EffectKey(WoundRules.Stage stage) => stage switch

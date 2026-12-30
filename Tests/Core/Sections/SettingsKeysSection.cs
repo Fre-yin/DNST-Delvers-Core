@@ -15,7 +15,7 @@ internal static class SettingsKeysSection
         ("revive.scroll.offered", true), ("wounds.fatal.bandagecloses", false), ("wounds.fatal.fromheavyonly", true),
     };
 
-    static readonly string[] FrozenForms = { "\"founders.\" + ", "\"rules.\" + ", "\"hints.shown.\" + " };
+    static readonly string[] FrozenForms = { "\"founders.\" + ", "\"rules.\" + ", "\"hints.shown.\" + ", "\"packs.\" + " };
 
     internal static void Run()
     {
@@ -34,7 +34,7 @@ internal static class SettingsKeysSection
         Check(gone.Count == 0, "settings keys: no frozen switch is gone from the code (gone: " + string.Join(", ", gone) + ")");
         Check(flipped.Count == 0, "settings keys: no switch changed its default (changed: " + string.Join(", ", flipped) + ")");
         Check(frozen.Count == Frozen.Length, "settings keys: the frozen list holds each key once");
-        Check(FrozenForms.All(form => source.Contains(form, StringComparison.Ordinal)), "settings keys: the founder, option and hint keys keep their form");
+        Check(FrozenForms.All(form => source.Contains(form, StringComparison.Ordinal)), "settings keys: the founder, option, hint and pack keys keep their form");
         Check(source.Contains("\".enabled\"", StringComparison.Ordinal), "settings keys: a founder's key still ends in .enabled");
         Check(CoreProbeRules.KeyPrefix == "probes.", "settings keys: the probe groups keep their prefix");
     }

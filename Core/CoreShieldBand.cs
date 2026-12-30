@@ -79,7 +79,7 @@ internal sealed class CoreShieldBand
         if (blood?.Clip != null) UnityEngine.Object.Destroy(blood.Clip.gameObject);
     }
 
-    private readonly List<(TMPro.TMP_Text Original, TMPro.TMP_Text Copy)> lifted = new();
+    private readonly List<(TMP_Text Original, TMP_Text Copy)> lifted = new();
     private const string LiftedSuffix = "_DelversAboveShield";
 
     internal int Lift()
@@ -87,10 +87,10 @@ internal sealed class CoreShieldBand
         var parent = top?.Clip != null ? top.Clip.parent : null;
         if (parent == null) return 0;
         var index = top.Clip.GetSiblingIndex();
-        var found = new List<TMPro.TMP_Text>();
+        var found = new List<TMP_Text>();
         for (var i = 0; i < index && i < parent.childCount; i++)
         {
-            var texts = parent.GetChild(i).GetComponentsInChildren<TMPro.TMP_Text>(true);
+            var texts = parent.GetChild(i).GetComponentsInChildren<TMP_Text>(true);
             for (var j = 0; texts != null && j < texts.Length; j++)
             {
                 if (texts[j] == null || texts[j].name.EndsWith(LiftedSuffix, StringComparison.Ordinal)) continue;
@@ -103,7 +103,7 @@ internal sealed class CoreShieldBand
             var copyObject = UnityEngine.Object.Instantiate(original.gameObject, parent, true);
             copyObject.name = original.name + LiftedSuffix;
             copyObject.transform.SetSiblingIndex(Math.Min(top.Clip.GetSiblingIndex() + 1, parent.childCount - 1));
-            var copy = copyObject.GetComponent<TMPro.TMP_Text>();
+            var copy = copyObject.GetComponent<TMP_Text>();
             if (copy == null)
             {
                 UnityEngine.Object.Destroy(copyObject);
@@ -131,6 +131,54 @@ internal sealed class CoreShieldBand
             copy.color = original.color;
             if (copy.gameObject.activeSelf != original.gameObject.activeInHierarchy) copy.gameObject.SetActive(original.gameObject.activeInHierarchy);
         }
+    }
+
+    private int placedFrames;
+    private const int PlacedLineFrame = 3;
+    private const int PlacedLineLimit = 8;
+    private static int placedLines;
+
+    internal static void ResetLines() => placedLines = 0;
+
+    // Each frame: the copies stand where the originals stand, at their size. Since 0.4.41 the head numbers of the status window
+    // have no place of their own in the game's prefab; a layout group arranges them only after the window was filled, so a copy
+    // made at that moment would stay at the row's start. The switched off original is still arranged and leads its copy.
+    internal void FollowLifted()
+    {
+        if (lifted.Count == 0) return;
+        var shown = false;
+        foreach (var (original, copy) in lifted)
+        {
+            if (original == null || copy == null) continue;
+            shown |= original.gameObject.activeInHierarchy;
+            var from = original.rectTransform;
+            var to = copy.rectTransform;
+            var place = to.parent.InverseTransformPoint(from.position);
+            if (ShieldRules.Apart(place.x - to.localPosition.x, place.y - to.localPosition.y)) to.localPosition = place;
+            var size = from.rect.size;
+            if (!ShieldRules.Apart(size.x - to.rect.width, size.y - to.rect.height)) continue;
+            to.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, size.x);
+            to.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
+        }
+        if (!shown || placedFrames >= PlacedLineFrame || ++placedFrames < PlacedLineFrame || placedLines++ >= PlacedLineLimit) return;
+        DelversHost.Info("CORE_SHIELD_TEXTS band=" + top.Clip.name + PlacedLine());
+    }
+
+    private string PlacedLine()
+    {
+        var line = "";
+        foreach (var (original, copy) in lifted)
+        {
+            if (original == null || copy == null) continue;
+            line += " " + original.name + "=" + Box(copy.rectTransform) + "/" + Box(original.rectTransform);
+        }
+        return line;
+    }
+
+    private string Box(RectTransform rect)
+    {
+        var c = CoreShieldLayout.Corners(rect, top.Clip.parent);
+        return FormattableString.Invariant($"{c[0].x:0.#},{c[0].y:0.#},{c[2].x - c[0].x:0.#}x{c[2].y - c[0].y:0.#}");
     }
 
     private void DropLifted()
@@ -176,7 +224,7 @@ internal sealed class CoreShieldBand
         var names = new List<string>();
         for (var i = 0; i < index && i < parent.childCount; i++)
         {
-            var texts = parent.GetChild(i).GetComponentsInChildren<TMPro.TMP_Text>(true);
+            var texts = parent.GetChild(i).GetComponentsInChildren<TMP_Text>(true);
             for (var j = 0; texts != null && j < texts.Length; j++) if (texts[j] != null) names.Add(texts[j].name);
         }
         return names.Count == 0 ? "none" : string.Join("+", names);

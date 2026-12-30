@@ -103,6 +103,7 @@ internal static class ApocalypseDifficulty
         FirstHints.ResetCampaign();
         GroupAiPolicy.ResetCampaign();
         Lifebloom.ResetCampaign();
+        BandageHeal.ResetCampaign();
         EnemySkillTest.Reset();
         CorpseKeep.ResetCampaign();
         WeakBandits.ResetCampaign();

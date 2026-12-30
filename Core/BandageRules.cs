@@ -7,6 +7,10 @@ internal static class BandageRules
     internal const string AidKitItemKey = "ITEM_AidKit";
     internal const string OintmentItemKey = "ITEM_Ointment";
     internal const string WildHerbItemKey = "ITEM_WildHerb";
+    internal const string OintmentSkillKey = "SKILL_Ointment";
+    internal const string WildHerbSkillKey = "SKILL_WildHerb";
+    // The game's skill of its aid kit: Core orders it on the unit itself, the game uses it to rescue a fallen comrade.
+    internal const string AidKitSkillKey = "SKILL_AidKit";
 
     internal static Kind? KindOf(string itemKey)
     {
@@ -31,28 +35,47 @@ internal static class BandageRules
     internal static double BleedingCutShare(Kind kind)
         => kind == Kind.Kit ? 1.0 : kind == Kind.Salve ? WoundRules.SalveBleedingCut : kind == Kind.Herbal ? WoundRules.HerbalBleedingCut : 0;
 
-    internal static bool LeavesRoutineRunning(Kind kind) => kind == Kind.Salve;
+    // Whether the bandage counts as used for its heal alone at any missing health (DidNothing): only the salve. The others heal too
+    // (BandageHealRules), and are used up for it when the player puts them on (healsAlone).
+    internal static bool UsedForItsHeal(Kind kind) => kind == Kind.Salve;
 
     internal static double ShareOf(Kind kind)
         => kind == Kind.Light ? WoundRules.LightBandageShare : kind == Kind.Heavy ? WoundRules.HeavyBandageShare : WoundRules.ClosesWound;
-    // Checked before the unit takes the bandage in hand: only with an open wound, or for the two of first aid with the game's
-    // bleeding alone.
-    internal static bool AllowsUse(bool woundOpen, Kind kind, int bleedingStacks)
-        => woundOpen || (CutsBleeding(kind) && bleedingStacks > 0);
+
+    // Why a bandage may not be put on for its heal alone; null: it may, at any health, as it also heals what is lost while it runs. Only
+    // Core's four bandages heal, a fallen unit is not healed, and a bandage a stronger running heal would keep out does nothing.
+    internal const string RefusalNoHeal = "nowound";
+    internal const string RefusalFallen = "fallen";
+    internal const string RefusalStrongerHeal = "stronger-heal";
+
+    internal static string HealRefusal(bool heals, bool fallen, bool healTakesOver)
+    {
+        if (!heals) return RefusalNoHeal;
+        if (fallen) return RefusalFallen;
+        return healTakesOver ? null : RefusalStrongerHeal;
+    }
+
+    // Checked before the unit takes the bandage in hand: with an open wound, for the two of first aid with the game's bleeding alone,
+    // or for its heal alone (HealRefusal).
+    internal static bool AllowsUse(bool woundOpen, Kind kind, int bleedingStacks, bool healsAlone = false)
+        => woundOpen || healsAlone || (CutsBleeding(kind) && bleedingStacks > 0);
 
     // The game asks before the target is known: put on another unit the helper's own wounds do not count, the target is checked
     // when it is chosen (TakesOnOther).
-    internal static bool PassesGate(bool onOther, bool userWoundOpen, Kind kind, int userBleedingStacks)
-        => onOther || AllowsUse(userWoundOpen, kind, userBleedingStacks);
+    internal static bool PassesGate(bool onOther, bool userWoundOpen, Kind kind, int userBleedingStacks, bool healsAlone = false)
+        => onOther || AllowsUse(userWoundOpen, kind, userBleedingStacks, healsAlone);
 
-    internal static bool TakesOnOther(Kind? kind, bool woundOpen, int bleedingStacks, bool fallen = false)
+    internal static bool TakesOnOther(Kind? kind, bool woundOpen, int bleedingStacks, bool fallen = false, bool healsAlone = false)
         => kind == Kind.Kit && fallen ? false
-            : kind is Kind known ? AllowsUse(woundOpen, known, bleedingStacks) : woundOpen || bleedingStacks > 0;
+            : kind is Kind known ? AllowsUse(woundOpen, known, bleedingStacks, healsAlone) : woundOpen || bleedingStacks > 0;
 
+    // On a heavy wound the herbal bandage takes half of the blood loss.
     internal static double BufferAfter(WoundRules.Stage stageBefore, Kind kind, double buffer, double maxLife, bool fatalCloses)
         => TakesFatalShare(stageBefore, kind)
             ? WoundRules.FatalBandage(buffer, kind == Kind.Salve, maxLife, fatalCloses)
-            : WoundRules.Bandage(buffer, ShareOf(kind), maxLife);
+            : stageBefore == WoundRules.Stage.Heavy && kind == Kind.Herbal
+                ? Math.Max(0, buffer) * (1 - WoundRules.HerbalHeavyCut)
+                : WoundRules.Bandage(buffer, ShareOf(kind), maxLife);
 
     internal static bool TakesFatalShare(WoundRules.Stage stageBefore, Kind kind)
         => stageBefore == WoundRules.Stage.Fatal && (kind == Kind.Herbal || kind == Kind.Salve);
@@ -118,8 +141,9 @@ internal static class BandageRules
 
     internal enum HandStep { Wait, Back, Done }
 
-    internal static bool StillUsing(string taskSkill, string taskName)
-        => taskSkill == AidKitOtherSkillKey || (taskName != null && taskName.Contains("UseItem", StringComparison.Ordinal));
+    // The skill is the one the item was aimed with: any other one of the helper is no use of it.
+    internal static bool StillUsing(string taskSkill, string taskName, string aimedSkill)
+        => (taskSkill != null && taskSkill == aimedSkill) || (taskName != null && taskName.Contains("UseItem", StringComparison.Ordinal));
     internal const string AidKitOtherSkillKey = "SKILL_DelversCoreAidKitOther";
 
     internal static HandStep HandBack(bool usedUp, bool stillUsing, bool carriesKit, double sinceAim)
@@ -129,6 +153,28 @@ internal static class BandageRules
         if (stillUsing) return sinceAim >= HandWatchSeconds ? HandStep.Done : HandStep.Wait;
         return carriesKit ? HandStep.Back : HandStep.Done;
     }
+
+    // A bandage put on that did nothing: the wound had closed, it takes none of the bleeding that is left, and it does not count for its
+    // heal either (healsAlone, or the salve at any missing health). One that did a part is used up. Without a kind it is the game's ointment, whose heal also works against the bleeding.
+    // Rescues: the game's own aid kit on a unit near death, which it brings back.
+    internal static bool DidNothing(Kind? kind, bool woundOpen, int bleedingStacks, bool healthMissing, bool rescues = false, bool healsAlone = false)
+        => !rescues && !healsAlone && !woundOpen && !(bleedingStacks > 0 && (kind == null || CutsBleeding(kind.Value))) && !(healthMissing && (kind == null || UsedForItsHeal(kind.Value)));
+
+    // What becomes of a bandage that did nothing. The game takes a used item from the hand on its own time, so the bandage comes back only
+    // once the hand is empty: until then there would be two of it. One still in the hand after UnusedWaitSeconds was never taken and goes
+    // back from there. A helper that died with it in the hand has dropped it already.
+    internal enum UnusedStep { Wait, Give, FromHand, Dropped }
+
+    internal const double UnusedWaitSeconds = 1.0;
+
+    internal static UnusedStep UnusedNext(bool dead, bool inHand, bool inHandWhenUsed, double since)
+        => dead ? inHandWhenUsed ? UnusedStep.Dropped : UnusedStep.Give
+            : !inHand ? UnusedStep.Give
+            : since < UnusedWaitSeconds ? UnusedStep.Wait : UnusedStep.FromHand;
+
+    // Whether a use the game asks about is watched for breaking off. Its aid kit asks only for a rescue, and a rescue that breaks off puts
+    // the kit back into the bag by itself.
+    internal static bool WatchedFromBag(string skillKey) => skillKey != AidKitSkillKey;
 
     internal sealed class KitLedger<T>
     {

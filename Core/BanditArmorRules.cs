@@ -30,4 +30,7 @@ internal static class BanditArmorRules
     // The damage share left after a resistance (the game's formula, without a floor: a resistance below 0, e.g. from Zoltraak's
     // break of up to 30 stacks, raises the damage).
     internal static double DamageTaken(double resistance) => 100.0 / (100.0 + resistance);
+
+    // The same with the target's bonus to damage taken in percent, below 0 for a reduction, which the game stops at 99.
+    internal static double DamageTaken(double resistance, double bonus) => DamageTaken(resistance) * (1.0 + Math.Max(-99.0, bonus) / 100.0);
 }

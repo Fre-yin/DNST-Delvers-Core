@@ -205,6 +205,88 @@ internal static class LifebloomSection
                 && LifebloomRules.SecondsUntilCharges(new LifebloomRules.Charges(1, 10.5, 12), 10, 2) == 0.5
                 && LifebloomRules.SecondsUntilCharges(new LifebloomRules.Charges(0, 11, 12), 10, 2) == 13,
             "party healer: waits only for a heal free within a second, no Lifebloom above 90 %, the emergency heal may go to herself");
+        Check(GroupAiRules.MostHurt(new[] { 0.6f, 0.8f }, 0, takesCaster: false) == 1
+                && GroupAiRules.MostHurt(new[] { 0.6f, 0.8f, 0.7f }, 0, takesCaster: false) == 2
+                && GroupAiRules.MostHurt(new[] { 0.6f, 1f }, 0, takesCaster: false) == -1
+                && GroupAiRules.MostHurt(new[] { 0.6f }, 0, takesCaster: false) == -1,
+            "ally skill the caster cannot be the target of: the most hurt of the others, nobody hurt keeps the game's target");
+        Check(GroupAiRules.MostHurt(new[] { 0.6f, 0.8f }, 0, takesCaster: true) == 0
+                && GroupAiRules.MostHurt(new[] { 0.8f, 0.6f }, 0, takesCaster: true) == 1
+                && GroupAiRules.MostHurt(new[] { 1f, 1f }, 0, takesCaster: true) == 0
+                && GroupAiRules.MostHurt(System.Array.Empty<float>(), -1, takesCaster: true) == -1,
+            "ally skill the caster can be the target of: the most hurt one, the caster included");
+        Check(GroupAiRules.MostHurt(new[] { 0.1f, 0.25f, 0.2f, 0.5f }, -1, takesCaster: true, i => i is 1 or 2) == 2
+                && GroupAiRules.MostHurt(new[] { 0.25f, 0.1f }, -1, takesCaster: true, i => i == 0) == 0
+                && GroupAiRules.MostHurt(new[] { 0.5f, 0.1f }, -1, takesCaster: true, _ => false) == 1,
+            "ally skill: a critical member that still stands goes before one lying down");
+        Check(Targets("private static IEntity MostHurtInReach(").Contains("GroupAiRules.MostHurt(shares, caster, TakesCaster(s.InMap, s.Self.Unit, skill), i => FallsNext(reached[i]))", System.StringComparison.Ordinal)
+                && Targets("internal static bool TakesCaster(").Contains("skill._beforeActivationConditions", System.StringComparison.Ordinal)
+                && Targets("internal static bool TakesCaster(").Contains("(int)ExecutionConditionType.ValidTarget, (int)ExecutionCheckResult.Failed_UnvalidTarget", System.StringComparison.Ordinal)
+                && !Targets("internal static bool TakesCaster(").Contains("CheckForUseSkill", System.StringComparison.Ordinal),
+            "ally skill: whether the caster can be the target is asked of the skill's condition for the target, not of the check of the use, which lets every target pass");
+        CasterAnswers();
+        HealthyCaster();
+        Check(Targets("private static IEntity OwnTarget(").IndexOf("ValidTargetCondition.GetRequiredTargetEntityKey(skill.Key) != null) return current;", System.StringComparison.Ordinal) is > 0 and var building
+                && Targets("private static IEntity OwnTarget(").IndexOf("OwnSeed(", System.StringComparison.Ordinal) < building
+                && building < Targets("private static IEntity OwnTarget(").IndexOf("MostHurtInReach(", System.StringComparison.Ordinal),
+            "ally skill: one that needs a building keeps the game's target, the upgrades of the own seed choose as before");
+    }
+
+    static string Targets(string head) => PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiPolicyTargets.cs")), head) ?? "";
+
+    static void HealthyCaster()
+    {
+        Check(GroupAiAllySkillRules.StaysWithGame(LifebloomRules.SkillKey, onCaster: true, 1f, gameHasOther: true),
+            "ally skill: Lifebloom on its unhurt caster stays on the other unit the game chose");
+        Check(!GroupAiAllySkillRules.StaysWithGame(LifebloomRules.SkillKey, onCaster: true, 0.99f, gameHasOther: true)
+                && !GroupAiAllySkillRules.StaysWithGame(LifebloomRules.SkillKey, onCaster: true, 1f, gameHasOther: false)
+                && !GroupAiAllySkillRules.StaysWithGame(LifebloomRules.SkillKey, onCaster: false, 1f, gameHasOther: true),
+            "ally skill: a hurt caster keeps it, so does one the game chose herself, and another member in reach is not touched");
+        Check(!GroupAiAllySkillRules.StaysWithGame("SKILL_EmbracingWave", onCaster: true, 1f, gameHasOther: true)
+                && !GroupAiAllySkillRules.StaysWithGame("SKILL_GuardBarrier", onCaster: true, 1f, gameHasOther: true),
+            "ally skill: a barrier or a buff on an unhurt caster stays as it is");
+        Check(GroupAiAllySkillRules.OfAnother("mage", "healer") && !GroupAiAllySkillRules.OfAnother("Healer", "healer")
+                && !GroupAiAllySkillRules.OfAnother(null, "healer") && !GroupAiAllySkillRules.OfAnother("", "healer"),
+            "ally skill: a summon of somebody else is told from the healer's own and from a member");
+        var choice = Targets("private static IEntity OwnTarget(");
+        Check(choice.IndexOf("OfAnother(DelversSummons.OwnerOf(current), s.Guid)) current = null;", System.StringComparison.Ordinal) is > 0 and var summon
+                && summon < choice.IndexOf("return hurt == null ||", System.StringComparison.Ordinal)
+                && !GroupAiAllySkillRules.StaysWithGame(LifebloomRules.SkillKey, onCaster: true, 1f, gameHasOther: false),
+            "ally skill: the game's target is not taken over when it is a summon of somebody else, Lifebloom then chooses as before");
+        Check(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiPatches.cs")).Contains("                __result = target;\n", System.StringComparison.Ordinal),
+            "ally skill: a choice without a target reaches the game, so the healing touch does not go to that summon after all");
+        Check(Targets("private static IEntity OwnTarget(").Contains("StaysWithGame(skill.Key, hurt.Guid == s.Self.Unit.Guid, s.Self.Share, current != null && current.Guid != s.Self.Unit.Guid)", System.StringComparison.Ordinal),
+            "ally skill: the choice asks it only for a skill Core has not planned");
+    }
+
+    // The healing touch as the game has it: conditions for the user, the target, the range and the skill's use. On the caster the one for
+    // the target refuses, the range is met, and the check of the use asks only the types in UseTypes.
+    static void CasterAnswers()
+    {
+        const int target = 1, refusal = -997, fine = 1;
+        var useTypes = new[] { 0, 2, 3, 4, 6, 7, 8, 9 };
+        var touch = new[] { 0, 1, 5, 9 };
+        var asked = new List<int>();
+        int Game(int place)
+        {
+            asked.Add(touch[place]);
+            return touch[place] == target ? refusal : fine;
+        }
+        Check(touch.Where(type => useTypes.Contains(type)).All(type => Game(System.Array.IndexOf(touch, type)) == fine),
+            "ally skill: the check of the use lets the healing touch on the caster pass");
+        asked.Clear();
+        var answer = GroupAiAllySkillRules.Caster(touch, target, refusal, Game);
+        Check(answer == GroupAiAllySkillRules.Refused && asked.SequenceEqual(new[] { target })
+                && GroupAiRules.MostHurt(new[] { 0.5f, 0.8f }, 0, answer != GroupAiAllySkillRules.Refused) == 1,
+            "ally skill: only the condition for the target is asked, it refuses the caster, and the touch goes to the other hurt member");
+        Check(GroupAiAllySkillRules.Caster(touch, target, refusal, _ => fine) == GroupAiAllySkillRules.Taken
+                && GroupAiAllySkillRules.Caster(new[] { 0, 5, 9 }, target, refusal, _ => refusal) == GroupAiAllySkillRules.Unasked
+                && GroupAiAllySkillRules.Caster(System.Array.Empty<int>(), target, refusal, _ => refusal) == GroupAiAllySkillRules.Unasked,
+            "ally skill: a skill the caster can take stays free, and a missing condition is told apart from a yes");
+        Check(GroupAiRules.MostHurt(new[] { 1f }, 0, takesCaster: true) == 0 && GroupAiRules.MostHurt(new[] { 1f }, 0, takesCaster: false) == -1,
+            "ally skill: a healer with nobody else in reach no longer takes herself for the touch, hurt or not, so the hurt member further off stays its target");
+        Check(GroupAiAllySkillRules.Line("SKILL_HealingTouchAttack", answer) == "CORE_AI_ALLY_SKILL skill=SKILL_HealingTouchAttack caster=refused",
+            "ally skill: the line names the skill and the answer");
     }
 
     static void PendingHeals()

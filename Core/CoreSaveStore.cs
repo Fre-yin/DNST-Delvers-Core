@@ -24,6 +24,13 @@ internal static class CoreSaveStore
     // known (the offline tests).
     internal static Func<string, bool> KnownKey { get; set; }
 
+    // The definition of a registered tree skill, null for any other key; set by the game side.
+    internal static Func<string, DelversTreeSkill> TreeSkill { get; set; }
+
+    private static DelversTreeSkill DefinitionOf(string key) => TreeSkill?.Invoke(key);
+    private static int PriceOf(string key) => DefinitionOf(key)?.Points ?? 0;
+    private static string PrerequisiteOf(string key) => DefinitionOf(key)?.Prerequisite;
+
     private static bool Known(string key) => KnownKey == null || KnownKey(key);
 
     internal static void ResetLifecycle()
@@ -39,6 +46,7 @@ internal static class CoreSaveStore
         copyArchiveFirst = false;
         BeforeOwnSave = null;
         KnownKey = null;
+        TreeSkill = null;
         LegacyPresence = null;
         Current = null;
         CampaignPresenceBook.ResetLifecycle();
@@ -98,7 +106,7 @@ internal static class CoreSaveStore
             return text;
         }
         heldByPath[Normalize(path)] = held;
-        DelversHost.Info($"CORE_SAVE_PACK_KEYS_HELD skills={held.Skills.Count} effects={held.Effects.Count} candidateTraits={held.Candidates.Count}");
+        DelversHost.Info($"CORE_SAVE_PACK_KEYS_HELD skills={held.Skills.Count} effects={held.Effects.Count} candidateTraits={held.Candidates.Count} learned={held.Learned.Count}");
         return text;
     }
 
@@ -148,7 +156,7 @@ internal static class CoreSaveStore
             text = CoreSaveTasks.FromNative(text, tasks, out var count);
             DelversHost.Info($"CORE_SAVE_TASKS_RESTORED kept={tasks.Count} restored={count}");
         }
-        var skills = data.OwnedSkills();
+        text = RestoreTreeSkills(text, data.TreeSkills(), data.OwnedSkills(), "save", waited, out var skills);
         if (skills.Count > 0)
         {
             var waiting = new List<CoreSaveSkills.Entry>();
@@ -158,6 +166,28 @@ internal static class CoreSaveStore
         }
         text = RestorePackEffects(text, data.PackEffects(), "save", waited);
         return RestoreCandidatesAndRecords(text, data, "save", waited);
+    }
+
+    // The mods' learned tree skills back into the text (CoreSaveTreeSkills); skills are the own skills that go back with them.
+    private static string RestoreTreeSkills(string text, List<CoreSaveTreeSkills.Entry> learned, List<CoreSaveSkills.Entry> owned, string source,
+        HashSet<string> waited, out List<CoreSaveSkills.Entry> skills)
+    {
+        skills = owned;
+        if (learned.Count == 0) return text;
+        var outcome = new CoreSaveTreeSkills.Outcome();
+        text = CoreSaveTreeSkills.FromNative(text, learned, Known, PrerequisiteOf, outcome);
+        skills = CoreSaveTreeSkills.Fitted(owned, outcome, DefinitionOf);
+        waited.UnionWith(outcome.Waiting);
+        DelversHost.Info($"CORE_SAVE_TREE_SKILLS_RESTORED source={source} kept={learned.Count} restored={outcome.Restored} refused={outcome.Refused.Count} waiting={outcome.Waiting.Count}");
+        if (outcome.Broken > 0) DelversHost.Warning($"CORE_SAVE_TREE_SKILLS_BROKEN stage=read skills={outcome.Broken} reason=no-tree-or-points");
+        return text;
+    }
+
+    // A mod's skill was learned in the game: the price paid is only known now.
+    internal static void NoteTreeSkill(Guid unit, string key, string tree, int price)
+    {
+        waitedNow.Remove(CoreSavePackKeys.IdOf(unit, key));
+        Current?.SetTreeSkills(CoreSaveTreeSkills.Note(Current.TreeSkills(), unit, key, tree, price));
     }
 
     // The other packs' traits on recruit candidates and the game's records that name Delvers keys (CoreSaveCandidates,
@@ -202,7 +232,7 @@ internal static class CoreSaveStore
         var archived = ParseArchive(ArchivePath(campaign), campaign);
         var text = RestoreItemsFromArchive(json, campaign, archived);
         if (archived == null) return text;
-        var skills = PackSkillsOf(archived.OwnedSkills());
+        text = RestoreTreeSkills(text, archived.TreeSkills(), PackSkillsOf(archived.OwnedSkills()), "archive", waited, out var skills);
         if (skills.Count > 0)
         {
             var waiting = new List<CoreSaveSkills.Entry>();
@@ -323,6 +353,7 @@ internal static class CoreSaveStore
         if (!string.IsNullOrEmpty(savePath) && heldByPath.TryGetValue(Normalize(savePath), out var held))
         {
             heldByPath.Remove(Normalize(savePath));
+            Current.SetTreeSkills(CoreSaveTreeSkills.AddMissing(Current.TreeSkills(), held.Learned));
             Current.SetOwnedSkills(CoreSavePackKeys.AddMissing(Current.OwnedSkills(), held.Skills));
             Current.SetPackEffects(CoreSavePackKeys.AddMissing(Current.PackEffects(), held.Effects));
             Current.SetCandidateTraits(CoreSaveCandidates.AddMissing(Current.CandidateTraits(), held.Candidates));
@@ -407,12 +438,14 @@ internal static class CoreSaveStore
         internal List<CoreSaveResearch.Entry> Research;
         internal List<CoreSaveTasks.Entry> Tasks;
         internal List<CoreSaveSkills.Entry> Skills;
+        internal List<CoreSaveTreeSkills.Entry> LearnedBefore, Learned;
         internal List<CoreSavePackEffects.Entry> PackEffects;
         internal List<CoreSaveCandidates.Entry> Candidates;
         internal List<CoreSaveRecords.Entry> Records;
     }
 
-    private static Cuts CutOut(string contents)
+    // target: the save the text belongs to.
+    private static Cuts CutOut(string target, string contents)
     {
         // Core's own effects stay out of the game's part (CoreSaveEffects), and its own items are
         // written as their native stand-in (CoreSaveItems); an own key in a unit's item quick slot or in a
@@ -440,6 +473,13 @@ internal static class CoreSaveStore
         stripped = CoreSaveTasks.ToNative(stripped, tasks);
         if (research.Count + tasks.Count > 0)
             DelversHost.Info($"CORE_SAVE_FIRSTAID_KEPT_OUT research={research.Count} tasks={tasks.Count}");
+        blocksByPath.TryGetValue(target, out var fileBlock);
+        var learnedBefore = (savesInProgress > 0 && Current != null ? Current : CoreSaveData.ParseAny(fileBlock))?.TreeSkills();
+        var learned = new List<CoreSaveTreeSkills.Entry>();
+        var unpaid = new List<string>();
+        stripped = CoreSaveTreeSkills.ToNative(stripped, learnedBefore, PriceOf, learned, unpaid);
+        if (unpaid.Count > 0) DelversHost.Warning($"CORE_SAVE_TREE_SKILLS_BROKEN stage=write skills={unpaid.Count} reason=no-tree-or-points first={unpaid[0]}");
+        if (learned.Count > 0) DelversHost.Info("CORE_SAVE_TREE_SKILLS_KEPT_OUT skills=" + learned.Count);
         var skills = new List<CoreSaveSkills.Entry>();
         stripped = CoreSaveSkills.ToNative(stripped, skills);
         if (skills.Count > 0) DelversHost.Info("CORE_SAVE_SKILLS_KEPT_OUT skills=" + skills.Count);
@@ -455,7 +495,7 @@ internal static class CoreSaveStore
         return new Cuts
         {
             Text = stripped, Owned = owned, Units = units, Amounts = amounts, Places = places, Research = research, Tasks = tasks,
-            Skills = skills, PackEffects = packEffects, Candidates = candidates, Records = records
+            Skills = skills, LearnedBefore = learnedBefore, Learned = learned, PackEffects = packEffects, Candidates = candidates, Records = records
         };
     }
 
@@ -470,7 +510,7 @@ internal static class CoreSaveStore
         string reason;
         try
         {
-            var cuts = CutOut(contents);
+            var cuts = CutOut(Normalize(path), contents);
             var left = CoreSaveVersionCheck.Left(CoreSaveBlock.Remove(cuts.Text));
             if (left == 0 && contents.TrimEnd().EndsWith("}", StringComparison.Ordinal))
             {
@@ -490,13 +530,15 @@ internal static class CoreSaveStore
     {
         if (string.IsNullOrEmpty(contents) || !IsCampaignSaveTemp(path)) return contents;
         var target = Normalize(path.Substring(0, path.Length - TempSuffix.Length));
-        var cuts = string.Equals(lookedAt.Contents, contents, StringComparison.Ordinal) ? lookedAt.Cuts : CutOut(contents);
+        var cuts = string.Equals(lookedAt.Contents, contents, StringComparison.Ordinal) ? lookedAt.Cuts : CutOut(target, contents);
         lookedAt = default;
         var (stripped, owned, places, amounts, units) = (cuts.Text, cuts.Owned, cuts.Places, cuts.Amounts, cuts.Units);
         var (research, tasks, skills) = (cuts.Research, cuts.Tasks, cuts.Skills);
+        var (learnedBefore, learned) = (cuts.LearnedBefore, cuts.Learned);
         var (packEffects, candidates, records) = (cuts.PackEffects, cuts.Candidates, cuts.Records);
-        string block;
         var ownSave = savesInProgress > 0 && Current != null;
+        blocksByPath.TryGetValue(target, out var fileBlock);
+        string block;
         if (ownSave)
         {
             try { BeforeOwnSave?.Invoke(); }
@@ -508,6 +550,7 @@ internal static class CoreSaveStore
             Current.SetResearch(research);
             Current.SetTasks(tasks);
             Current.SetOwnedSkills(CoreSaveSkills.Carry(skills, Current.OwnedSkills(), Known, stripped, waitedNow));
+            Current.SetTreeSkills(CoreSaveTreeSkills.Carry(learned, learnedBefore, Known, stripped, waitedNow));
             Current.SetPackEffects(CoreSavePackEffects.Carry(packEffects, Current.PackEffects(), Known, stripped, waitedNow));
             Current.SetCandidateTraits(CoreSaveCandidates.Carry(candidates, Current.CandidateTraits(), Known, stripped, waitedNow));
             Current.SetRecords(records);
@@ -515,9 +558,9 @@ internal static class CoreSaveStore
         }
         else
         {
-            blocksByPath.TryGetValue(target, out block);
+            block = fileBlock;
             var known = CoreSaveData.ParseAny(block);
-            if (known == null && owned.Count == 0 && !places.Any && units.Count == 0 && research.Count == 0 && tasks.Count == 0 && skills.Count == 0
+            if (known == null && owned.Count == 0 && !places.Any && units.Count == 0 && research.Count == 0 && tasks.Count == 0 && skills.Count == 0 && learned.Count == 0
                 && packEffects.Count == 0 && candidates.Count == 0 && records.Count == 0)
                 return stripped;
             known ??= CoreSaveData.Create(Guid.Empty);
@@ -529,6 +572,7 @@ internal static class CoreSaveStore
             known.SetTasks(tasks);
             var waited = WaitedOf(target);
             known.SetOwnedSkills(CoreSaveSkills.Carry(skills, known.OwnedSkills(), Known, stripped, waited));
+            known.SetTreeSkills(CoreSaveTreeSkills.Carry(learned, learnedBefore, Known, stripped, waited));
             known.SetPackEffects(CoreSavePackEffects.Carry(packEffects, known.PackEffects(), Known, stripped, waited));
             known.SetCandidateTraits(CoreSaveCandidates.Carry(candidates, known.CandidateTraits(), Known, stripped, waited));
             known.SetRecords(records);

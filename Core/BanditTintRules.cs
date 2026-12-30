@@ -29,7 +29,9 @@ internal static class BanditTintRules
     internal const int SummonLogCap = 200;
     internal const int SkillLogCap = 400;
 
-    internal static bool IsBuilding(string key) => key == SeedBuilding || key == SprayerBuilding || key == SolarBuilding || key == SunHeartBuilding;
+    // The plants: only their green turns and they get a health bar (BanditBar). The glacier turns whole with
+    // stronger colours (GlacierPixel), every other building a bandit summons like a skill effect (SkillPixel).
+    internal static bool IsPlant(string key) => key == SeedBuilding || key == SprayerBuilding || key == SolarBuilding || key == SunHeartBuilding;
 
     internal const double WaterHueMin = 170.0;
     internal const double WaterHueMax = 270.0;
@@ -51,6 +53,28 @@ internal static class BanditTintRules
         FromHsv(hue, s, v, out var nr, out var ng, out var nb);
         return (ToByte(nr), ToByte(ng), ToByte(nb), a);
     }
+
+    // The five parts of a glacier (middle, up, down, left, right). Its ice is paler than the toad's skin, so the hue alone looks like sand:
+    // GlacierPixel makes the colours stronger and gives the white a warm touch. Only the outline, darker than GlacierDark, stays.
+    internal static bool IsGlacier(string key) => key != null && key.StartsWith("BUILDING_Glacier", StringComparison.Ordinal);
+
+    internal const double GlacierStrength = 1.5;
+    internal const double GlacierWarmth = 0.12;
+    internal const double GlacierDark = 0.2;
+
+    internal static (byte R, byte G, byte B, byte A) GlacierPixel(byte r, byte g, byte b, byte a, double hue)
+    {
+        if (a == 0) return (r, g, b, a);
+        ToHsv(r / 255.0, g / 255.0, b / 255.0, out _, out var s, out var v);
+        if (v < GlacierDark) return (r, g, b, a);
+        FromHsv(hue, Math.Min(1.0, GlacierWarmth + s * GlacierStrength), v, out var nr, out var ng, out var nb);
+        return (ToByte(nr), ToByte(ng), ToByte(nb), a);
+    }
+
+    // From the glacier's warning to its landing pass 0.7 s; the seconds of the game clock the buildings are looked at every frame.
+    internal const float ExpectSeconds = 2f;
+
+    internal static bool Expected(float now, float from) => now >= from && now - from <= ExpectSeconds;
 
     internal static bool IsBuildingVfx(int id) => id == EvolvingVfx || id == AreaVfx || id == SprayVfx;
 

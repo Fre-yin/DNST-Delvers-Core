@@ -15,9 +15,12 @@ internal static class EnemyAbilityRules
         internal string Skill { get; }
         internal double Chance { get; }
         internal int Stacks { get; }
+        // The chance grows with the dungeon floors (WoundFloorRules); Chance is that of the first one.
+        internal bool ByFloor { get; }
 
-        internal Trigger(Kind kind, string skill, double chance, int stacks = 0)
+        internal Trigger(Kind kind, string skill, double chance, int stacks = 0, bool byFloor = false)
         {
+            ByFloor = byFloor;
             Kind = kind;
             Skill = skill;
             Chance = chance;
@@ -68,7 +71,7 @@ internal static class EnemyAbilityRules
     private static Dictionary<string, Trigger> Build()
     {
         var map = new Dictionary<string, Trigger>(StringComparer.Ordinal);
-        var bleed = new Trigger(Kind.Bleed, null, WoundRules.TraitBleedChance);
+        var bleed = new Trigger(Kind.Bleed, null, WoundRules.TraitBleedChance, byFloor: true);
         foreach (var unit in BleedUnits) map["UNIT_" + unit] = bleed;
         foreach (var unit in BleedAbyssUnits) map["UNIT_Abyss" + unit] = bleed;
         Both("GoblinShaman", new Trigger(Kind.Silence, "SKILL_GoblinCurse", 1.0));
@@ -132,7 +135,8 @@ internal static class EnemyAbilityRules
 
     internal static bool UsesSerrated(Kind kind, bool attackerIsBlade) => kind == Kind.Bleed && attackerIsBlade;
 
-    internal static double ChanceOf(double? test, (double Chance, int Stacks)? serrated, Trigger trigger) => test ?? serrated?.Chance ?? trigger.Chance;
+    internal static double ChanceOf(double? test, (double Chance, int Stacks)? serrated, Trigger trigger, double floorBleed)
+        => test ?? serrated?.Chance ?? (trigger.ByFloor ? floorBleed : trigger.Chance);
 
     internal static int StacksPerProc(int? test, (double Chance, int Stacks)? serrated, Trigger trigger) => test ?? serrated?.Stacks ?? StacksOf(trigger);
 

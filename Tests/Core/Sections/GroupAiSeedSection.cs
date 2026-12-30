@@ -64,6 +64,7 @@ internal static class GroupAiSeedSection
                     == "CORE_SEED_FX_PROBE seed=s path=building/Seed components=Transform+SpriteRenderer renderer=SpriteRenderer material=Sprites-Default color=1.00,1.00,1.00,1.00 pooled=0",
             "seed: the seed's log lines");
         SeedStay();
+        SunHeart();
     }
 
     private static void SeedStay()
@@ -85,6 +86,23 @@ internal static class GroupAiSeedSection
                 && SeedStayRules.Step(true, true, false, false) == "hold"
                 && GroupAiRules.HoldsStill(SeedStayRules.HoldRule) && !GroupAiRules.HoldsStill("seed-attack"),
             "Seed stay: the closest free cell, one order, attack in reach, otherwise hold");
+        Check(SeedStayRules.WalkWaits(false, true, false) && !SeedStayRules.WalkWaits(true, true, false) && !SeedStayRules.WalkWaits(false, false, false)
+                && !SeedStayRules.WalkWaits(false, true, true),
+            "seed stay: the walk waits while the member is held in place outside the aura, never behind an order of the player");
+        Check(SeedStayRules.WalkAgain(true, false, true) && !SeedStayRules.WalkAgain(true, true, true) && !SeedStayRules.WalkAgain(true, false, false)
+                && !SeedStayRules.WalkAgain(false, false, true),
+            "seed stay: only a walk that ended because the member was held is given anew");
+        Check(SeedStayRules.WalksInCooldown(false) && !SeedStayRules.WalksInCooldown(true), "seed stay: the walk does not wait for the global cooldown, but for a skill still in use");
+        var decide = PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiPatches.cs")),
+            "private static void Postfix(DecidePlayerCombatBehaviour __instance, ref ActiveSkill_Base __result)") ?? "";
+        int At(string text) => decide.IndexOf(text, StringComparison.Ordinal);
+        Check(At("GroupAiPolicy.TryDodge(") >= 0 && At("GroupAiPolicy.TryDodge(") < At("Wounds.Stage(woundGuid)") && At("Wounds.Stage(woundGuid)") < At("GroupAiSeedStay.WalksInCooldown(__instance)")
+                && At("GroupAiSeedStay.WalksInCooldown(__instance)") < At("GroupAiRocks.StrikeInCooldown(__instance)")
+                && At("GroupAiPolicy.DecideOffGcd(cooling)") < At("else if (!GroupAiSeedStay.WalksInCooldown(__instance, cooling)") && At("else if (!GroupAiSeedStay.WalksInCooldown(__instance, cooling)") < At("GroupAiSeedStay.TryWalk(situation)"),
+            "seed stay: during the cooldown after the dodge, the bandage for a heavy wound and the healer's own heal, before a rock");
+        var walks = PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiSeedStay.cs")), "internal static bool WalksInCooldown(") ?? "";
+        Check(walks.IndexOf("Concerns(decide._owner)", StringComparison.Ordinal) is var asked and >= 0 && asked < walks.IndexOf("GroupAiSituation.Build(", StringComparison.Ordinal),
+            "seed stay: during the cooldown a healthy member is left out before its situation is read");
         Check(SeedStayRules.BurstSkill(true, true) == GroupAiHealerSeedRules.SprayerSkill
                 && SeedStayRules.BurstSkill(false, true) == "SKILL_SolarBloom"
                 && SeedStayRules.BurstSkill(false, false) == null
@@ -94,5 +112,37 @@ internal static class GroupAiSeedSection
                 && SeedStayRules.NoSeedLine("bandit", "u", 2, 1, 0, 0.27f, 9) == "CORE_AI_SEED_STAY side=bandit unit=u step=noseed seeds=2 ofSide=1 usable=0 share=0.27 tick=9"
                 && SeedStayRules.BanditBurstLine("h", "s", "SKILL_MucusSprayer", 0.2f, "self", 7) == "CORE_AI_BANDIT_SEED_BURST unit=h seed=s skill=MucusSprayer lowest=0.20 comrade=self tick=7",
             "Bandit seed burst: at the stay's entry share, the sprayer first, the solar bloom second");
+    }
+
+    // The sun heart bloom of the healer: from five enemies on, from three once the solar bloom has 20 s left.
+    private static void SunHeart()
+    {
+        static string Asked(int foes, float left, int asleep = 0, bool heals = false, bool seen = true, bool reach = true)
+            => GroupAiSunHeartRules.Refuses(heals, seen, reach, foes, asleep, left);
+        Check(Asked(5, 40f) == null && Asked(4, 40f) == "few" && Asked(5, 20.1f) == null && Asked(4, 20.1f) == "few",
+            "sun heart bloom: with more than 20 s of the solar bloom left it takes five enemies, four are too few");
+        Check(Asked(3, 20f) == null && Asked(2, 20f) == "few" && Asked(3, 21f) == "few" && Asked(3, 1f) == null && Asked(2, 1f) == "few",
+            "sun heart bloom: with 20 s or less left three enemies are enough, two are not");
+        Check(Asked(8, 40f, asleep: 1) == "asleep" && Asked(8, 5f, asleep: 1) == "asleep", "sun heart bloom: never with a sleeper in the circle");
+        Check(Asked(8, 40f, heals: true) == "heal" && Asked(8, 40f, reach: false) == "reach" && Asked(8, 40f, seen: false) == "unseen",
+            "sun heart bloom: not while somebody needs healing, out of reach or before the solar bloom is known");
+        var circle = new HashSet<(int X, int Y)> { (0, 0), (6, 0) };
+        Check(GroupAiSunHeartRules.InCircle(circle, new[] { (7, 0), (6, 0) }) && !GroupAiSunHeartRules.InCircle(circle, new[] { (7, 0), (8, 0) }),
+            "sun heart bloom: a large enemy counts with any cell in the circle");
+        Check(GroupAiSunHeartRules.LineDue(null, 0f, "few", true) && !GroupAiSunHeartRules.LineDue("few", 0.9f, "reach", true) && GroupAiSunHeartRules.LineDue("few", 0.1f, "cast", true) && GroupAiSunHeartRules.LineDue("cast", 0.1f, "cast", true) && GroupAiSunHeartRules.LineDue("few", 1f, "few", true)
+                && !GroupAiSunHeartRules.LineDue("none", 5f, "none", false) && GroupAiSunHeartRules.LineDue("few", 1f, "none", false),
+            "sun heart bloom: a line for every cast, else at most once a second and without a solar bloom only when that is new");
+        Check(GroupAiSunHeartRules.Line("u", "b", "few", 4, 0, 33f, 3, 9) == "CORE_AI_SUNHEART unit=u bloom=b result=few foes=4 asleep=0 left=33.0 need=5 distance=3 tick=9"
+                && GroupAiSunHeartRules.Line("u", null, "none", 0, 0, 0f, 0, 9).StartsWith("CORE_AI_SUNHEART unit=u bloom=- result=none ", StringComparison.Ordinal),
+            "sun heart bloom: the log line");
+        string Body(string file, string head) => PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), file)), head) ?? "";
+        var heal = Body("GroupAiPolicyHealer.cs", "private static Choice Heal(GroupAiSituation s)");
+        var damage = Body("GroupAiPolicy.cs", "private static Choice Damage(");
+        Check(heal.IndexOf("GroupAiRules.HealWaits(", StringComparison.Ordinal) is var waits and >= 0 && waits < heal.IndexOf("Damage(s, HealDamageRule", StringComparison.Ordinal)
+                && damage.Contains("slot.Key == GroupAiSunHeartRules.SkillKey && rule == HealDamageRule", StringComparison.Ordinal)
+                && Body("GroupAiPolicySunHeart.cs", "private static IEntity SunHeartTarget(").Contains("s.AnyAllyBelow(GroupAiRules.HealShare)", StringComparison.Ordinal),
+            "sun heart bloom: a damage skill of the healer alone, after every heal of hers, with the share her heals begin at");
+        Check(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiPolicyHealer.cs")).Contains("=> skill?.Key == GroupAiSunHeartRules.SkillKey || (skill?.Key == SeedSkill", StringComparison.Ordinal),
+            "sun heart bloom: it is never turned from its solar bloom to an enemy");
     }
 }

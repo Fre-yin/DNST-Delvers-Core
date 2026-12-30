@@ -21,6 +21,16 @@ internal static class GroupAiWaterRules
         return false;
     }
 
+    // Whether a cast costs the mage one of its own bubblelings. creature: what the game's skill table lists as the skill's price
+    // (CreatureKey: the wave, Glacier Drop, the toad). Water Dive lists none, yet its routine ends every bubbleling of the mage on the
+    // tile; one summoned beyond the most the mage may have makes the game end another.
+    internal static bool SpendsBubbling(string skill, string creature, int bubblings)
+        => creature == WeakBanditKitKeys.Bubbling || skill == WaterDive || (skill == WeakBanditKitKeys.SummonBubbling && bubblings >= Bubblings);
+
+    // What a support's own choice leaves alone: its bubblelings are for the wave, everything else that costs one is the damage dealer's.
+    internal static bool SkipsForSupport(TacticalRole player, string skill, string creature, int bubblings)
+        => player == TacticalRole.Support && skill != WeakBanditKitKeys.EmbracingWave && SpendsBubbling(skill, creature, bubblings);
+
     internal static Step Support(bool waveFree, bool sacrificeTarget, int bubblings, bool summonFree)
     {
         if (waveFree && sacrificeTarget && bubblings > 0) return Step.Wave;

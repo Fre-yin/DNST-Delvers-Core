@@ -30,12 +30,16 @@ internal sealed class GroupAiSituation
     {
         internal string Key = "";
         internal SkillTableData Data;
+        internal UnitEntity Owner;
         internal ActiveSkill_Base Skill;
         internal string State = "";
         // Seconds until the game's cooldown of the slot ends (State "cd"), else 0.
         internal float CooldownLeft;
 
         internal bool Free => State == "free";
+
+        // How far its owner reaches with it (GroupAiSkillRange).
+        internal int Range => GroupAiChase.SkillRange(Owner, Key);
     }
 
     internal sealed class Figure
@@ -45,6 +49,9 @@ internal sealed class GroupAiSituation
         internal float Share;
         internal Vector2Int Position;
         internal int Distance;
+        // An enemy's distance for the reach of the unit's skills: to the nearest cell the enemy holds (GroupAiFormation.NearestCell).
+        // An ally's is the same as Distance.
+        internal int Reach;
     }
 
     internal DecidePlayerCombatBehaviour Decide;
@@ -56,6 +63,8 @@ internal sealed class GroupAiSituation
     internal readonly List<Slot> Slots = new();
     internal readonly List<Figure> Allies = new();
     internal readonly List<Figure> Enemies = new();
+    // Enemies a damage dealer leaves asleep (GroupAiAsleep): no targets, only their cells are taken.
+    internal readonly List<Figure> Asleep = new();
     internal Figure Self;
     internal IEntity CombatTarget;
     internal UnitEntity Boss;
@@ -69,6 +78,16 @@ internal sealed class GroupAiSituation
     internal string SkippedSkill;
     internal string SkippedAlly;
     internal string SkippedFlag;
+    // What a mod advises the tank in this decision (TankAdvice).
+    internal DelversTankOrder Advice;
+    internal bool AdviceAsked;
+    private bool? exactRange;
+
+    // The skills need the exact range in this decision (GroupAiRules.NeedsExactRange).
+    internal bool ExactRange => exactRange ??= GroupAiRules.NeedsExactRange(Role, GroupAiOrderReach.CanWalk(Owner), GroupAiChase.HasOrder(CoreGame.GuidOf(Owner)));
+
+    // The comrades in the area looked at last (GroupAiPolicy.CheckArea).
+    internal List<Figure> InWay = new();
 
     internal Figure LowestAlly
     {
@@ -107,6 +126,16 @@ internal sealed class GroupAiSituation
         foreach (var ally in Allies)
             if (ally.Share < share) count++;
         return count;
+    }
+
+    // A member out of a fight: where it stands and its party, no enemies and no skills.
+    internal static GroupAiSituation Idle(UnitEntity owner, IInMapDataSupplier inMap, IEnumerable<UnitEntity> party)
+    {
+        var at = inMap.GetLogicalPosition(owner.Guid);
+        var s = new GroupAiSituation { InMap = inMap, Owner = owner, Guid = owner.Guid.ToString(), Self = FigureOf(inMap, owner, at) };
+        foreach (var unit in party)
+            if (unit.Guid != owner.Guid) s.Allies.Add(FigureOf(inMap, unit, at));
+        return s;
     }
 
     internal static GroupAiSituation Build(DecidePlayerCombatBehaviour decide, bool withSlots)
@@ -154,7 +183,15 @@ internal sealed class GroupAiSituation
         {
             var unit = alive[i];
             if (unit == null || unit.IsDead || unit.Faction != FactionType.Enemy || GroupAiExcluded.Has(unit.Guid.ToString())) continue;
-            s.Enemies.Add(FigureOf(inMap, unit, position));
+            var figure = FigureOf(inMap, unit, position);
+            if (GroupAiAsleep.LeavesAlone(owner, unit))
+            {
+                if (s.CombatTarget?.Guid.ToString() == figure.Guid) s.CombatTarget = null;
+                s.Asleep.Add(figure);
+                continue;
+            }
+            figure.Reach = Distance(position, GroupAiFormation.NearestCell(inMap, position, unit.Cast<IEntity>()));
+            s.Enemies.Add(figure);
             if (s.Boss == null && !CoreUnitRules.IsCoreUnit(unit.Key) && HasAffecter(unit, "AFFECTER_BossMonster")) s.Boss = unit;
             if (s.EliteOnMe == null && HasAffecter(unit, "AFFECTER_EliteMonster")
                 && CoreGame.Component<CombatInfoComponent>(unit.Cast<IEntity>())?.GetCombatTarget()?.Guid.ToString() == s.Guid)
@@ -168,6 +205,7 @@ internal sealed class GroupAiSituation
             var slot = new Slot
             {
                 Key = key,
+                Owner = owner,
                 Data = GroupAiRoles.Sheet(key)
             };
             slot.State = StateOf(decide, owner, slot, s.CombatTarget);
@@ -198,29 +236,31 @@ internal sealed class GroupAiSituation
         return strongest;
     }
 
-    private static Figure FigureOf(IInMapDataSupplier inMap, UnitEntity unit, Vector2Int from)
+    internal static Figure FigureOf(IInMapDataSupplier inMap, UnitEntity unit, Vector2Int from)
     {
         var position = inMap.GetLogicalPosition(unit.Guid);
+        var distance = Distance(from, position);
         return new Figure
         {
             Unit = unit,
             Guid = unit.Guid.ToString(),
             Share = ShareOf(unit),
             Position = position,
-            Distance = GroupAiRules.Distance(from.x, from.y, position.x, position.y)
+            Distance = distance,
+            Reach = distance
         };
     }
 
     // "free", or why the slot cannot be cast now: nodata, cd, auto (auto use off), noskill,
     // check:<the game's refusal>, err.
-    private static string StateOf(DecidePlayerCombatBehaviour decide, UnitEntity owner, Slot slot, IEntity combatTarget)
+    internal static string StateOf(DecidePlayerCombatBehaviour decide, UnitEntity owner, Slot slot, IEntity combatTarget, bool ownSwitch = false)
     {
         try
         {
             var skills = decide._skillReader;
             if (slot.Data == null) return "nodata";
             if (skills.HasCooldown(slot.Key)) return "cd";
-            if (!skills.IsSkillAutoUse(slot.Key)) return "auto";
+            if (!ownSwitch && !skills.IsSkillAutoUse(slot.Key)) return "auto";
             slot.Skill = CombatDataManager.Instance?.GetActiveSkillData(slot.Key);
             if (slot.Skill == null) return "noskill";
             var target = (slot.Data.AffectTarget is AffectTarget.SingleHostile or AffectTarget.MultipleHostile) ? combatTarget : owner.Cast<IEntity>();
@@ -235,12 +275,12 @@ internal sealed class GroupAiSituation
         }
     }
 
-    internal static string NativeStateOf(DecidePlayerCombatBehaviour decide, UnitEntity owner, string key)
+    internal static string NativeStateOf(DecidePlayerCombatBehaviour decide, UnitEntity owner, string key, bool afterGlobal = false)
     {
         try
         {
             var skills = decide._skillReader;
-            var globalCooldown = skills.HasGlobalCooldown();
+            var globalCooldown = !afterGlobal && skills.HasGlobalCooldown();
             var hasData = GroupAiRoles.Sheet(key) != null;
             var onCooldown = hasData && skills.HasCooldown(key);
             var autoUse = hasData && !onCooldown && skills.IsSkillAutoUse(key);
@@ -285,6 +325,13 @@ internal sealed class GroupAiSituation
         }
     }
 
+    // The distance to a target for the reach of a skill (Figure.Reach).
+    internal int ReachTo(IEntity target)
+    {
+        var guid = target.Guid.ToString();
+        return Enemies.Find(enemy => enemy.Guid == guid)?.Reach ?? Distance(Self.Position, PositionOf(target));
+    }
+
     internal static int Distance(Vector2Int a, Vector2Int b) => GroupAiRules.Distance(a.x, a.y, b.x, b.y);
 
     internal List<Figure> AlliesOn(List<Vector2Int> cells)
@@ -299,8 +346,15 @@ internal sealed class GroupAiSituation
     }
 
     // Party members the slot's skill would hit when cast at the position (the game's own target list).
-    internal List<Figure> AlliesInArea(Slot slot, Vector2Int position)
+    internal List<Figure> AlliesInArea(Slot slot, Vector2Int position) => InArea(slot, position, Allies, out _);
+
+    // Whether the slot's skill would hit an enemy the unit may attack, cast around itself; one it leaves asleep does not count. True when
+    // the game's list cannot be read.
+    internal bool HitsFoeAround(Slot slot) => InArea(slot, Self.Position, Enemies, out var failed).Count > 0 || failed;
+
+    private List<Figure> InArea(Slot slot, Vector2Int position, List<Figure> among, out bool failed)
     {
+        failed = false;
         var found = new List<Figure>();
         try
         {
@@ -310,18 +364,12 @@ internal sealed class GroupAiSituation
                 var entity = targets[i];
                 if (entity == null) continue;
                 var guid = entity.Guid.ToString();
-                foreach (var ally in Allies)
-                {
-                    if (ally.Guid == guid)
-                    {
-                        found.Add(ally);
-                        break;
-                    }
-                }
+                if (among.Find(figure => figure.Guid == guid) is { } hit) found.Add(hit);
             }
         }
         catch (Exception ex)
         {
+            failed = true;
             GroupAiPolicy.Warn("CORE_AI_AREA_FAILED slot=" + slot.Key + ": " + ex.Message);
         }
         return found;

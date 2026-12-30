@@ -246,12 +246,12 @@ internal static partial class WoundRules
     internal const double TraitBleedChance = 0.30;
     internal const int TraitBleedStacks = 2;
 
-    internal static Roll RollOf(double value, bool elite)
+    internal static Roll RollOf(double value, bool elite, WoundFloorRules.Chances chances)
     {
         var factor = elite ? EliteChanceFactor : 1.0;
-        var jump = JumpChance * factor;
+        var jump = chances.Jump * factor;
         if (value < jump) return Roll.Jump;
-        return value < jump + ExtraChance * factor ? Roll.Extra : Roll.None;
+        return value < jump + chances.Extra * factor ? Roll.Extra : Roll.None;
     }
 
     internal static Roll Limit(Roll roll, double secondsSinceJump)

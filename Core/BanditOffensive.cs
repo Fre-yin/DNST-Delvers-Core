@@ -126,7 +126,7 @@ internal static partial class GroupAiBandits
                     break;
                 case BanditOffensiveRules.Step.Stun:
                     var stun = s.Find(StunSkill);
-                    if (stun != null && stun.Free && stun.Data != null && GroupAiRules.InRange(target.Distance, stun.Data.Range))
+                    if (stun != null && stun.Free && stun.Data != null && GroupAiRules.InRange(target.Distance, stun.Data.Range) && !LandsInOwnArea(s, stun, entity))
                     {
                         offensiveChain[s.Guid] = (chain.Target, BanditOffensiveRules.Step.Hammer, now + GroupAiRules.GuardComboSeconds);
                         return NewChoice(stun.Key, entity, "guard-offensive-stun");

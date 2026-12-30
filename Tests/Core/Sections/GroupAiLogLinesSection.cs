@@ -39,6 +39,11 @@ internal static class GroupAiLogLinesSection
         Check(GroupAiRules.PartyRuleLine("p1", GroupAiRole.Melee, "melee-basic", "", "-", 1f, 1f, 0f, 0f, true, "InCombat", "", "-", "SKILL_ArrowRain", "a1", "ffFlag=x")
                 == "CORE_AI_RULE unit=p1 role=Melee rule=melee-basic skill=basic target=- hp=1.00 lowest=1.00 lowestUnit=- energy=0/0 gcd=1 state=InCombat slots= skipped=friendly-fire ffSkill=ArrowRain ffAlly=a1 ffFlag=x",
             "party rule line: the basic attack as skill=basic, a skipped friendly-fire skill at the end");
+        var passed = GroupAiRules.PassedText("SKILL_Slay", "reach", 4, 1) + "+" + GroupAiRules.PassedText("SKILL_DestructiveSplit", "reserve");
+        Check(passed == "Slay:reach(4>1)+DestructiveSplit:reserve"
+                && GroupAiRules.PartyRuleLine("p1", GroupAiRole.Melee, "melee-basic", "", "-", 1f, 1f, 0f, 0f, false, "InCombat", "", "-", null, null, null, passed)
+                    .EndsWith(" slots= passed=" + passed, StringComparison.Ordinal),
+            "party rule line: the basic attack names the free skills it left out and why");
         Check(GroupAiRules.OffGcdRuleLine("p1", "heal-lifebloom", "SKILL_DelversLifebloom", "t2", "l2")
                 == "CORE_AI_RULE unit=p1 role=Heal rule=heal-lifebloom skill=DelversLifebloom target=t2 lowestUnit=l2 gcd=1 offgcd=1",
             "party rule line outside the global cooldown: the second format of CORE_AI_RULE");

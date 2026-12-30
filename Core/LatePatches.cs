@@ -7,6 +7,7 @@ internal static class LatePatches
     internal static void TryAll(string at)
     {
         FalconCritInstall.TryInstall(at);
+        PackEffectDamageInstall.TryInstall(at);
         TargetSortGuard.TryInstall(at);
         BanditCampFootprintInstall.TryInstall(at);
         SummonLimit.TryInstall(at);

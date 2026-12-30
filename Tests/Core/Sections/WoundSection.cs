@@ -11,6 +11,244 @@ internal static class WoundSection
         LethalRecovery();
         HitAndLying();
         WoundTexts();
+        SignFollowsWound();
+        NewWoundAfterRescue();
+        SignWiring();
+        FloorChances();
+        FloorWiring();
+    }
+
+    private sealed class SignModel
+    {
+        internal readonly WoundSignQueue<int> Signs = new();
+        internal readonly Guid Unit = Guid.NewGuid();
+        internal readonly Dictionary<string, int> Shown = new();
+        internal string Stage;
+        internal int Stacks;
+        internal int Map = 1;
+        private readonly List<(int Map, string Key, int Change)> queue = new();
+
+        internal void Wound(string stage, int stacks)
+        {
+            (Stage, Stacks) = (stage, stacks);
+            Signs.Mark(Unit);
+        }
+
+        internal bool Look()
+        {
+            if (!Signs.MayLook(Unit, queue.All(change => change.Map != Map))) return false;
+            var changed = false;
+            foreach (var key in new[] { "light", "deep", "heavy", "fatal" })
+            {
+                var want = key == Stage ? Stacks : 0;
+                var have = Shown.TryGetValue(key, out var stacks) ? stacks : 0;
+                if (want == have) continue;
+                queue.Add((Map, key, want - have));
+                changed = true;
+            }
+            Signs.Looked(Unit, Map, changed);
+            return true;
+        }
+
+        internal void Run(int map)
+        {
+            foreach (var (_, key, change) in queue.Where(change => change.Map == map))
+            {
+                var after = (Shown.TryGetValue(key, out var stacks) ? stacks : 0) + change;
+                if (after < 1) Shown.Remove(key);
+                else Shown[key] = after;
+            }
+            queue.RemoveAll(change => change.Map == map);
+        }
+
+        internal void Tick(int map)
+        {
+            Run(map);
+            Signs.Ran(map);
+            Look();
+        }
+
+        internal void Lose() => queue.Clear();
+        internal string Bar => string.Join(",", Shown.Select(pair => pair.Key + pair.Value));
+    }
+
+    static void SignFollowsWound()
+    {
+        foreach (var stage in new[] { "light", "deep", "heavy", "fatal" })
+        {
+            var game = new SignModel();
+            game.Wound(stage, 5);
+            game.Tick(1);
+            game.Tick(1);
+            var before = game.Bar;
+            game.Wound(stage, 7);
+            game.Tick(1);
+            game.Wound(null, 0);
+            game.Tick(0);
+            var early = game.Bar;
+            game.Tick(1);
+            game.Tick(0);
+            game.Tick(1);
+            Check(before == stage + "5" && early == stage + "5" && game.Bar == "" && !game.Signs.AnyMarked && !game.Signs.AnyWaiting,
+                "wound sign: hit and closed in one tick leaves no sign, " + stage);
+            game.Wound(stage, 3);
+            game.Look();
+            game.Wound(null, 0);
+            game.Look();
+            game.Tick(0);
+            game.Tick(1);
+            game.Tick(1);
+            Check(game.Bar == "" && !game.Signs.AnyMarked, "wound sign: closed before the sign came up, " + stage);
+        }
+        var change = new SignModel();
+        change.Wound("light", 6);
+        change.Tick(1);
+        change.Wound("deep", 9);
+        change.Tick(0);
+        change.Wound("heavy", 20);
+        change.Tick(0);
+        for (var i = 0; i < 3; i++) change.Tick(1);
+        Check(change.Bar == "heavy20" && !change.Signs.AnyMarked, "wound sign: several stages in a row show only the last one with its count");
+
+        var lost = new SignModel();
+        lost.Wound("light", 4);
+        lost.Tick(1);
+        lost.Lose();
+        lost.Map = 2;
+        var again = lost.Signs.IsMarked(lost.Unit) && lost.Look();
+        lost.Tick(2);
+        Check(again && lost.Bar == "light4" && !lost.Signs.AnyMarked, "wound sign: a lost change is sent again");
+
+        var pause = new SignModel();
+        pause.Wound("light", 4);
+        pause.Look();
+        var blocked = !pause.Look();
+        pause.Run(1);
+        Check(blocked && pause.Look() && pause.Bar == "light4" && !pause.Signs.AnyMarked, "wound sign: looked at in a pause once the queue is empty");
+
+        var left = new SignModel();
+        left.Shown["light"] = 2;
+        left.Signs.Mark(left.Unit);
+        left.Tick(1);
+        left.Tick(1);
+        Check(left.Bar == "" && !left.Signs.AnyMarked, "wound sign: a sign without a wound goes with the first look");
+    }
+
+    static void FloorChances()
+    {
+        Check(WoundFloorRules.LevelOf(0, 0) == 1 && WoundFloorRules.LevelOf(0, 4) == 5 && WoundFloorRules.LevelOf(1, 0) == 6
+                && WoundFloorRules.LevelOf(1, 2) == 8 && WoundFloorRules.LevelOf(1, 4) == 10 && WoundFloorRules.LevelOf(6, 0) == 11
+                && WoundFloorRules.LevelOf(6, 1) == 12 && WoundFloorRules.LevelOf(6, 19) == 12,
+            "wound floor: forest 1 to 5, burrow 6 to 10, abyss 11, from its second floor 12; the game counts its floors from 0");
+        Check(new[] { (-1, -1), (-1, 0), (0, -1), (1, -1), (2, -1), (2, 0), (3, 0), (4, 0), (5, 0), (7, 0), (8, 0), (9, 0) }
+                .All(at => WoundFloorRules.LevelOf(at.Item1, at.Item2) == WoundFloorRules.Outside),
+            "wound floor: safe floors and every other region count as outside");
+
+        var today = WoundFloorRules.Of(WoundFloorRules.Outside);
+        var one = WoundFloorRules.Of(1);
+        Check(one.Bleed == 0.30 && one.Extra == 0.12 && one.Jump == 0.03 && today.Bleed == one.Bleed && today.Extra == one.Extra && today.Jump == one.Jump,
+            "wound floor: the first floor and everywhere outside keep 30, 12 and 3 percent exactly");
+        Check(Near(5, 0.373, 0.167, 0.074) && Near(8, 0.427, 0.203, 0.106) && Near(10, 0.464, 0.226, 0.128)
+                && Near(12, 0.500, 0.250, 0.150) && Near(30, 0.500, 0.250, 0.150),
+            "wound floor: 5, 8 and 10 lie on the even steps, 12 has 50, 25 and 15 percent and nothing grows beyond");
+        Check(Enumerable.Range(1, 11).All(n => Math.Abs(WoundFloorRules.Of(n + 1).Bleed - WoundFloorRules.Of(n).Bleed - 0.20 / 11) < 1e-9
+                && Math.Abs(WoundFloorRules.Of(n + 1).Extra - WoundFloorRules.Of(n).Extra - 0.13 / 11) < 1e-9
+                && Math.Abs(WoundFloorRules.Of(n + 1).Jump - WoundFloorRules.Of(n).Jump - 0.12 / 11) < 1e-9),
+            "wound floor: every floor adds the same step");
+
+        var last = WoundFloorRules.Of(12);
+        Check(WoundRules.RollOf(0.2999, true, last) == WoundRules.Roll.Jump && WoundRules.RollOf(0.3001, true, last) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.7999, true, last) == WoundRules.Roll.Extra && WoundRules.RollOf(0.8001, true, last) == WoundRules.Roll.None
+                && WoundRules.RollOf(0.1499, false, last) == WoundRules.Roll.Jump && WoundRules.RollOf(0.3999, false, last) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.4001, false, last) == WoundRules.Roll.None,
+            "wound floor: on the last count an elite jumps at 30, cuts deep at 50 and does nothing at 20 percent, others 15, 25 and 60");
+        Check(Enumerable.Range(0, 31).Select(WoundFloorRules.Of).All(chances => (chances.Jump + chances.Extra) * WoundRules.EliteChanceFactor < 1
+                && WoundRules.RollOf(WoundFloorRules.ExtraRollValue(chances), false, chances) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(WoundFloorRules.ExtraRollValue(chances), true, chances) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.99, true, chances) == WoundRules.Roll.None && WoundRules.RollOf(0.0, false, chances) == WoundRules.Roll.Jump),
+            "wound floor: on every count the elite sum stays below one and the test values for none, extra and jump hold");
+
+        Check(EnemyAbilityRules.TryGet("UNIT_GreyRat", out var rat) && rat.ByFloor && EnemyAbilityRules.TryGet("UNIT_AbyssGreyRat", out var abyssRat) && abyssRat.ByFloor
+                && EnemyAbilityRules.TryGet("UNIT_SporeInsect", out var spore) && !spore.ByFloor
+                && EnemyAbilityRules.TryGet("UNIT_GoblinShaman", out var shaman) && !shaman.ByFloor && !EnemyAbilityRules.BanditBleedOf(null, null).ByFloor,
+            "wound floor: the bleeding of the common enemies grows, that of the bandits, silence and sleep do not");
+        Check(WoundFloorRules.Line(1, 2, 8, false) == "CORE_WOUND_FLOOR region=1 floor=2 level=8 bleed=0.427 cut=0.203 jump=0.106 source=game"
+                && WoundFloorRules.Line(2, -1, 0, false).EndsWith("level=0 bleed=0.300 cut=0.120 jump=0.030 source=outside", StringComparison.Ordinal)
+                && WoundFloorRules.Line(0, 0, 12, true).EndsWith("level=12 bleed=0.500 cut=0.250 jump=0.150 source=test", StringComparison.Ordinal),
+            "wound floor: the log line names the floor, the count and the three chances");
+
+        static bool Near(int level, double bleed, double extra, double jump)
+        {
+            var chances = WoundFloorRules.Of(level);
+            return Math.Abs(chances.Bleed - bleed) < 0.0006 && Math.Abs(chances.Extra - extra) < 0.0006 && Math.Abs(chances.Jump - jump) < 0.0006;
+        }
+    }
+
+    static void FloorWiring()
+    {
+        var core = Path.Combine(SourceTree.Current.Root, "Core");
+        var floor = File.ReadAllText(Path.Combine(core, "WoundFloor.cs"));
+        var wounds = File.ReadAllText(Path.Combine(core, "Wounds.cs"));
+        Check(floor.Contains("map == MapType.Dungeon && TryRead(", StringComparison.Ordinal) && floor.Contains("forced ?? LevelOn(map)", StringComparison.Ordinal)
+                && wounds.Contains("WoundFloor.ResetCampaign();", StringComparison.Ordinal) && wounds.Contains("WoundFloorRules.Of(level)", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "EnemyAbilities.cs")).Contains("WoundFloor.ChancesOn(map).Bleed", StringComparison.Ordinal),
+            "wound floor: a fight in the settlement takes the first values, both rolls ask the floor, a load clears the test value");
+    }
+
+    static void NewWoundAfterRescue()
+    {
+        var unit = Guid.NewGuid();
+        bool Look(WoundRescues watch, bool down)
+        {
+            watch.Begin();
+            var clears = watch.Look(unit, down);
+            watch.End();
+            return clears;
+        }
+        var watch = new WoundRescues();
+        Check(!Look(watch, false) && !Look(watch, true) && Look(watch, false) && !Look(watch, false),
+            "rescue: the wound of a unit that left near death closes once");
+        Look(watch, true);
+        watch.Closed(unit);
+        Check(!Look(watch, false) && !Look(watch, false), "rescue: a wound taken after an aid kit closed the old one stays open");
+        Look(watch, true);
+        watch.Closed(unit);
+        Check(!Look(watch, true) && !Look(watch, false), "rescue: also when the rescue takes effect only after the next look");
+        Look(watch, true);
+        watch.Closed(unit);
+        Look(watch, false);
+        Look(watch, true);
+        Check(Look(watch, false), "rescue: the next time down counts anew");
+        Look(watch, true);
+        watch.Closed(unit);
+        for (var i = 0; i < WoundRescues.LooksKept; i++) Look(watch, true);
+        Check(Look(watch, false), "rescue: one that stays near death long after the kit counts again");
+        var wounds = File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "Wounds.cs"));
+        Check((PatchPlanSection.MethodBody(wounds, "internal static void ClearAll(") ?? "").Contains("rescues.Closed(guid);", StringComparison.Ordinal),
+            "rescue: whatever closes the whole wound is noted");
+    }
+
+    static void SignWiring()
+    {
+        var core = Path.Combine(SourceTree.Current.Root, "Core");
+        var wounds = File.ReadAllText(Path.Combine(core, "Wounds.cs")).Replace("\r\n", "\n");
+        var patches = File.ReadAllText(Path.Combine(core, "GroupAiBanditPatches.cs"));
+        string Body(string head)
+        {
+            var from = wounds.IndexOf(head, StringComparison.Ordinal);
+            var to = from < 0 ? -1 : wounds.IndexOf("\n    }", from, StringComparison.Ordinal);
+            return to < 0 ? "" : wounds[from..to];
+        }
+        Check(wounds.Split("SyncEffect(").Length == 3 && Body("private static bool LookAtSign(").Contains("signs.Looked(guid, map, SyncEffect(map, unit, guid));", StringComparison.Ordinal),
+            "wound sign: only the look behind the queue changes it");
+        Check(patches.IndexOf("Wounds.OnQueueRan(__instance);", StringComparison.Ordinal) is > 0 and var ran
+                && ran < patches.IndexOf("GroupAiBandits.OnGameTick();", StringComparison.Ordinal),
+            "wound sign: the queue counts as run before anything else of the tick");
+        Check(Body("internal static void OnLoaded()").Contains("MarkParty();", StringComparison.Ordinal)
+                && Body("internal static void ClearAll(").Contains("signs.Mark(guid);\n        SyncNow(unit);", StringComparison.Ordinal),
+            "wound sign: compared after a load and after every rescue");
+        Check(Body("internal static void OnDeath(").Contains("signs.IsWaiting(guid)", StringComparison.Ordinal),
+            "wound sign: one still on its way does not land on the corpse");
     }
 
     static void HitAndLying()
@@ -58,17 +296,18 @@ internal static class WoundSection
                 && !WoundRules.BlocksHeadRegeneration(WoundRules.Stage.Deep, 12.5, 50, false)
                 && !WoundRules.BlocksHeadRegeneration(WoundRules.Stage.None, 0, 50, false),
             "wound: with an empty body the head stops regenerating; the reset at head 0, the portal, a full body and a closed wound pass");
-        Check(WoundRules.RollOf(0.0, false) == WoundRules.Roll.Jump && WoundRules.RollOf(0.0299, false) == WoundRules.Roll.Jump
-                && WoundRules.RollOf(0.03, false) == WoundRules.Roll.Extra && WoundRules.RollOf(0.1499, false) == WoundRules.Roll.Extra
-                && WoundRules.RollOf(0.15, false) == WoundRules.Roll.None && WoundRules.RollOf(0.999, false) == WoundRules.Roll.None,
+        var floorOne = WoundFloorRules.Of(WoundFloorRules.First);
+        Check(WoundRules.RollOf(0.0, false, floorOne) == WoundRules.Roll.Jump && WoundRules.RollOf(0.0299, false, floorOne) == WoundRules.Roll.Jump
+                && WoundRules.RollOf(0.03, false, floorOne) == WoundRules.Roll.Extra && WoundRules.RollOf(0.1499, false, floorOne) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.15, false, floorOne) == WoundRules.Roll.None && WoundRules.RollOf(0.999, false, floorOne) == WoundRules.Roll.None,
             "wound roll: 3 % jump, 12 % deep cut, 85 % nothing");
-        Check(WoundRules.RollOf(0.0599, true) == WoundRules.Roll.Jump && WoundRules.RollOf(0.06, true) == WoundRules.Roll.Extra
-                && WoundRules.RollOf(0.2999, true) == WoundRules.Roll.Extra && WoundRules.RollOf(0.30, true) == WoundRules.Roll.None
+        Check(WoundRules.RollOf(0.0599, true, floorOne) == WoundRules.Roll.Jump && WoundRules.RollOf(0.06, true, floorOne) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.2999, true, floorOne) == WoundRules.Roll.Extra && WoundRules.RollOf(0.30, true, floorOne) == WoundRules.Roll.None
                 && (WoundRules.JumpChance + WoundRules.ExtraChance) * WoundRules.EliteChanceFactor < 1,
             "wound roll: bosses and elites roll with twice the chances (6 % jump, 24 % deep cut)");
-        Check(WoundRules.RollOf(WoundRules.JumpChance * WoundRules.EliteChanceFactor + 0.0001, false) == WoundRules.Roll.Extra
-                && WoundRules.RollOf(WoundRules.JumpChance * WoundRules.EliteChanceFactor + 0.0001, true) == WoundRules.Roll.Extra
-                && WoundRules.RollOf(0.99, true) == WoundRules.Roll.None,
+        Check(WoundRules.RollOf(WoundRules.JumpChance * WoundRules.EliteChanceFactor + 0.0001, false, floorOne) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(WoundRules.JumpChance * WoundRules.EliteChanceFactor + 0.0001, true, floorOne) == WoundRules.Roll.Extra
+                && WoundRules.RollOf(0.99, true, floorOne) == WoundRules.Roll.None,
             "wound roll: the test values for extra and none hold for normal and elite attackers");
         Check(WoundRules.Limit(WoundRules.Roll.Jump, 10) == WoundRules.Roll.Extra && WoundRules.Limit(WoundRules.Roll.Jump, 30) == WoundRules.Roll.Jump
                 && WoundRules.Limit(WoundRules.Roll.Jump, double.PositiveInfinity) == WoundRules.Roll.Jump

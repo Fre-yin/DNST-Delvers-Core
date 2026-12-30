@@ -15,6 +15,7 @@ namespace DungeonSettlersDelvers.Core;
 // The party's fight begins together, not when the game notices each member on its own, with the group AI on and a formation in place
 // (GroupAiFormation's look): on a foe in sight or a hit on a member in combat (GroupAiFightStartRules), every member whose gate is open
 // enters combat through the game's own way, a CombatStateApplyData, once per start. Off the fight the game's state stays as it is.
+// A member on a task of the player's that combat would end is left out until the task is over (GroupAiPlayerAction.CombatWouldEnd).
 // NoteTarget: the combat target of a party member follows Core's choice in DecideTarget, not the game's.
 internal static class GroupAiFightStart
 {
@@ -44,7 +45,8 @@ internal static class GroupAiFightStart
         var members = 0;
         foreach (var unit in outside)
         {
-            if (!GroupAiGate.OpenFor(unit) || GroupAiExcluded.Has(unit.Guid.ToString()) || !started.Add(CoreGame.GuidOf(unit))) continue;
+            var key = unit.Guid.ToString();
+            if (!GroupAiGate.OpenFor(unit) || GroupAiExcluded.Has(key) || GroupAiPlayerAction.CombatWouldEnd(key) || !started.Add(CoreGame.GuidOf(unit))) continue;
             CoreGame.Apply(MapType.Dungeon, new CombatStateApplyData(unit.Cast<IEntity>(), CombatState.InCombat, false).Cast<IApplyData>());
             members++;
         }

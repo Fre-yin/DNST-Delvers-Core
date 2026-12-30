@@ -134,6 +134,8 @@ internal static class ShieldRules
     internal static bool Overlaps(float aMinX, float aMinY, float aMaxX, float aMaxY, float bMinX, float bMinY, float bMaxX, float bMaxY)
         => aMinX < bMaxX && bMinX < aMaxX && aMinY < bMaxY && bMinY < aMaxY;
 
+    internal static bool Apart(float dx, float dy) => Math.Abs(dx) > 0.01f || Math.Abs(dy) > 0.01f;
+
     internal static (bool On, float Trough, float Length, float Period) WaveSettings(bool boss, double? on, double? trough, double? length, double? period)
         => (BanditBossBarRules.ViewOn(on),
             trough is double tr && !double.IsNaN(tr) ? (float)Math.Clamp(tr, 0.0, 1.0) : boss ? BossWaveTrough : PartyWaveTrough,

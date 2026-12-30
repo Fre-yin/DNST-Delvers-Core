@@ -223,6 +223,18 @@ internal static class WeakBanditsSection
                 && WeakBanditSpawnRules.PatrolPercent(null) == 25 && WeakBanditSpawnRules.PatrolPercent(500) == 100 && WeakBanditSpawnRules.PatrolPercent(-1) == 0,
             "weak patrols: only in the forest on the levels 1 to 3, by their own chance");
         Check(WeakBanditSpawnRules.PatrolLine(0, 2, new[] { "a", "b" }) == "CORE_WEAKBANDIT_PATROL region=0 phase=2 units=a,b", "weak patrols: the line names them");
+        int[] Kept(int bandits, params int[] kinds) => PatrolRoomRules.Kept(kinds, CoreUnitRules.SubFactionNpc, bandits);
+        Check(Kept(3, 2, 2, 2) is { Length: 0 } && Kept(2, 2, 4, 2, 5).SequenceEqual(new[] { 4, 5 }),
+            "patrol rooms: the bandits' entries go, the kinds of the others stay in their order");
+        Check(Kept(0, 2) == null && Kept(2, 2, 2, 2) == null && Kept(0, 4, 5) == null && Kept(0) == null && Kept(1, 4) == null && PatrolRoomRules.Kept(null, 2, 1) == null,
+            "patrol rooms: an NPC of the game's, a room without bandits and an empty list keep the game's choice");
+        var queued = new[] { "a", "b", "a" };
+        Check(PatrolRoomRules.RoomOf(queued, 2) == "a" && PatrolRoomRules.RoomOf(queued, 1) == "b" && PatrolRoomRules.RoomOf(queued, 0) == "a"
+                && PatrolRoomRules.RoomOf(queued, 3) == null && PatrolRoomRules.RoomOf(queued, 4) == null && PatrolRoomRules.RoomOf(null, 0) == null,
+            "patrol rooms: the room asked for is the last one taken from the queue");
+        Check(PatrolRoomRules.Line(0, 2, "r", 3, 2, new int[0]) == "CORE_PATROL_BANDIT_ROOM region=0 phase=2 room=r bandits=3 dead=2 kept=-"
+                && PatrolRoomRules.Line(0, 1, "r", 1, 0, new[] { 4, 5 }).EndsWith(" kept=4,5", StringComparison.Ordinal),
+            "patrol rooms: the line names room, bandits, dead ones and what stays");
         Check(WeakBanditRules.CoinsJustDropped(10.5f, 10f, 3) && !WeakBanditRules.CoinsJustDropped(11f, 10f, 3) && !WeakBanditRules.CoinsJustDropped(10.5f, 10f, 40)
                 && !WeakBanditRules.CoinsJustDropped(10f, null, 0) && !WeakBanditRules.CoinsJustDropped(9f, 10f, 0),
             "weak coins: bandits of a group falling in one blow leave one stack, another group its own");
@@ -231,6 +243,11 @@ internal static class WeakBanditsSection
             "bandit summons: the water mage's two summons, of every kind of mage");
         Check(BanditSummonRules.Holds(false, false) && !BanditSummonRules.Holds(true, false) && !BanditSummonRules.Holds(false, true),
             "bandit summons: held only with mage and summon out of a fight");
+        Check(BanditSummonRules.Wakes(true, false, true) && !BanditSummonRules.Wakes(true, true, true) && !BanditSummonRules.Wakes(false, false, true)
+                && !BanditSummonRules.Wakes(true, false, false),
+            "bandit summons: they enter their mage's fight, not one the game would take them out of at once");
+        Check(BanditSummonRules.WakeLine("s", "UNIT_BubbleToad", "m", 7) == "CORE_SUMMON_WAKE summon=s key=UNIT_BubbleToad owner=m tick=7",
+            "bandit summons: the line of one that enters the fight");
         Check(BanditSummonRules.KeepsCell((5, 5), (6, 7)) && BanditSummonRules.KeepsCell((5, 5), (3, 3)) && !BanditSummonRules.KeepsCell((5, 5), (8, 5)),
             "bandit summons: a place stays while the mage is near it, no new order for a small step");
         var plain = WeakBanditSpawnRules.KeysOf(2, new[] { "Spear", "Guard" });

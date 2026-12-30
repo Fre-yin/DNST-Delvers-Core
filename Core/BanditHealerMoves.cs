@@ -42,7 +42,7 @@ internal static partial class GroupAiBandits
             if (tile.HasValue)
             {
                 kiteSince[s.Guid] = now;
-                if (GroupAiBanditMoves.TryOrder(s.Unit, tile.Value, "kite"))
+                if (GroupAiBanditMoves.TryOrder(s.Unit, tile.Value, "kite", s.InMap))
                 {
                     kiteSkips.Remove(s.Guid);
                     return NewChoice("", null, "kite");
@@ -91,8 +91,8 @@ internal static partial class GroupAiBandits
         var (steps, passFoes, minFoe) = GroupAiRules.HealPathLimits(mode);
         var occupied = Occupied(s);
         var cell = EscapeRules.Approach(s.Self.Position.x, s.Self.Position.y, lowest.Position.x, lowest.Position.y, reach, FoesOf(s), steps,
-            passFoes, minFoe, (x, y) => !occupied.Contains((x, y)) && Walkable(s, x, y), FightSeed(s), closer: true);
-        if (cell == null || !GroupAiBanditMoves.TryOrder(s.Unit, new Vector2Int(cell.X, cell.Y), "healpath")) return null;
+            passFoes, minFoe, (x, y) => !occupied.Contains((x, y)) && StepsOn(s, x, y), FightSeed(s), closer: true);
+        if (cell == null || !GroupAiBanditMoves.TryOrder(s.Unit, new Vector2Int(cell.X, cell.Y), "healpath", s.InMap)) return null;
         StartHealPath(s, lowest, cell.X, cell.Y, cell.Steps, reach);
         Log(string.Format(CultureInfo.InvariantCulture, "CORE_AI_BANDIT_HEALPATH unit={0} target={1} share={2:0.00} mode={3} from={4},{5} to={6},{7} steps={8} distance={9} tick={10}",
             s.Guid, lowest.Guid, lowest.Share, mode, s.Self.Position.x, s.Self.Position.y, cell.X, cell.Y, cell.Steps, lowest.Distance, Tick()));
@@ -113,6 +113,7 @@ internal static partial class GroupAiBandits
     {
         var now = GameNow();
         if (healPaths.TryGetValue(s.Guid, out var running)) EndHealPath(s.Guid, running, "replaced", s.Self.Position.x, s.Self.Position.y, now);
+        arrivals.Remove(s.Guid);
         healPaths[s.Guid] = new HealPathRun
         {
             Target = target.Unit, TargetGuid = target.Guid, ToX = toX, ToY = toY,
@@ -129,7 +130,9 @@ internal static partial class GroupAiBandits
             var gone = run.Target == null || run.Target.IsDead || IsDowned(run.Target);
             var distance = gone ? int.MaxValue : GroupAiSituation.Distance(at, CoreGame.Position(run.Target));
             var now = GameNow();
-            var result = GroupAiRules.HealPathResult(at.x == run.ToX && at.y == run.ToY, distance, run.Reach, gone,
+            // As the order itself counts it, which ends one cell before a longer way's last one: else such a way would read as aborted.
+            var there = GroupAiRules.MoveArrived(GroupAiRules.Distance(at.x, at.y, run.ToX, run.ToY), GroupAiRules.Distance(run.FromX, run.FromY, run.ToX, run.ToY));
+            var result = GroupAiRules.HealPathResult(there, distance, run.Reach, gone,
                 !gone && GroupAiSituation.ShareOf(run.Target) >= healBelow, GroupAiMoveWatch.Holds(unit), (float)(now - run.Start));
             if (result != null) EndHealPath(guid, run, result, at.x, at.y, now, tick);
         }
@@ -143,8 +146,62 @@ internal static partial class GroupAiBandits
     private static void EndHealPath(string guid, HealPathRun run, string result, int x, int y, double now, long tick = -1)
     {
         healPaths.Remove(guid);
+        if (result is "arrived" or "inrange") arrivals[guid] = new Arrival { Target = run.TargetGuid };
         Log(GroupAiRules.HealPathEndLine(guid, run.TargetGuid, result, run.Steps, GroupAiRules.Distance(run.FromX, run.FromY, x, y),
             (float)(now - run.Start), tick < 0 ? Tick() : tick));
+    }
+
+    // The comrade at the end of a heal path, per herbalist, until its one heal is given or left out.
+    private sealed class Arrival
+    {
+        internal string Target;
+        // Since when she stands there: her first decision after the walk.
+        internal double Since = double.NaN;
+    }
+
+    private static readonly Dictionary<string, Arrival> arrivals = new(StringComparer.Ordinal);
+
+    // One Lifebloom for the comrade she walked to, before the vines and the step away (GroupAiRules.AtHealPathEnd). Null without such
+    // a walk or when the heal is left out.
+    private static Choice HealAtPathEnd(Situation s)
+    {
+        // She decides as soon as the walk is over, which may be before the tick that notes its end.
+        CheckHealPath(s.Guid, s.Unit, Tick());
+        if (!arrivals.TryGetValue(s.Guid, out var arrival)) return null;
+        var now = GameNow();
+        if (double.IsNaN(arrival.Since)) arrival.Since = now;
+        var ally = s.Allies.Find(a => a.Guid == arrival.Target);
+        var slot = s.Find(LifebloomSkill);
+        var gone = ally == null || IsDowned(ally.Unit) || slot?.Data == null;
+        var step = GroupAiRules.AtHealPathEnd(new GroupAiRules.HealArrival
+        {
+            Gone = gone,
+            Over = !gone && !GroupAiRules.HealerHeals(ally.Share, healBelow),
+            Taunted = s.Taunter != null,
+            Held = GroupAiMoveWatch.IsHeld(s.Unit),
+            Adjacent = s.Hostiles.Exists(h => h.Distance <= 1 && s.Downed?.Contains(h) != true),
+            InReach = !gone && ally.Distance <= slot.Data.Range,
+            Useful = !gone && LifebloomUseful(ally),
+            Free = slot?.Free == true,
+            Cooling = slot?.State == "cd",
+            SecondsLeft = Math.Max(slot?.CooldownLeft ?? 0f, Lifebloom.SecondsUntilCharges(CoreGame.GuidOf(s.Unit), 1)),
+            Waited = Math.Max(0, now - arrival.Since)
+        });
+        if (step == GroupAiRules.ArrivalWait) return Hold();
+        if (step == GroupAiRules.ArrivalHeal)
+        {
+            arrivals.Remove(s.Guid);
+            return SingleAlly(s, LifebloomSkill, ally, GroupAiRules.PathHealRule, withRange: true, exact: true);
+        }
+        DropArrival(s, step);
+        return null;
+    }
+
+    private static void DropArrival(Situation s, string why)
+    {
+        if (!arrivals.Remove(s.Guid, out var arrival)) return;
+        Log(GroupAiRules.HealPathSkipLine(s.Guid, arrival.Target, why, s.Find(LifebloomSkill)?.State ?? "-",
+            double.IsNaN(arrival.Since) ? 0 : Math.Max(0, GameNow() - arrival.Since), Tick()));
     }
 
     private static readonly Dictionary<string, double> supportSince = new(StringComparer.Ordinal);
@@ -176,10 +233,10 @@ internal static partial class GroupAiBandits
         if (GroupAiSituation.Distance(s.Self.Position, at) <= reach) return null;
         var occupied = Occupied(s);
         var cell = EscapeRules.Approach(s.Self.Position.x, s.Self.Position.y, at.x, at.y, reach, FoesOf(s), GroupAiRules.HealPathNormalSteps,
-            0, GroupAiRules.SupportMinFoeDistance, (x, y) => !occupied.Contains((x, y)) && Walkable(s, x, y), FightSeed(s), closer: true);
+            0, GroupAiRules.SupportMinFoeDistance, (x, y) => !occupied.Contains((x, y)) && StepsOn(s, x, y), FightSeed(s), closer: true);
         if (cell == null) return null;
         if (!execute) return NewChoice("", null, "healer-regroup");
-        if (!GroupAiBanditMoves.TryOrder(s.Unit, new Vector2Int(cell.X, cell.Y), "support")) return null;
+        if (!GroupAiBanditMoves.TryOrder(s.Unit, new Vector2Int(cell.X, cell.Y), "support", s.InMap)) return null;
         supportSince[s.Guid] = now;
         Log(string.Format(CultureInfo.InvariantCulture, "CORE_AI_BANDIT_SUPPORT unit={0} target={1} from={2},{3} to={4},{5} steps={6} tick={7}",
             s.Guid, targetGuid ?? "centre", s.Self.Position.x, s.Self.Position.y, cell.X, cell.Y, cell.Steps, Tick()));
@@ -242,7 +299,7 @@ internal static partial class GroupAiBandits
         var healTargets = hurt.ConvertAll(a => (a.Position.x, a.Position.y));
         var occupied = Occupied(s);
         var pick = EscapeRules.Choose(s.Self.Position.x, s.Self.Position.y, foes, friends, (int)reach, maxStep,
-            (x, y) => !occupied.Contains((x, y)) && Walkable(s, x, y), FightSeed(s), healTargets);
+            (x, y) => !occupied.Contains((x, y)) && StepsOn(s, x, y), FightSeed(s), healTargets);
         if (pick == null) return null;
         var tile = new Vector2Int(pick.X, pick.Y);
         Log(string.Format(CultureInfo.InvariantCulture,
@@ -252,12 +309,14 @@ internal static partial class GroupAiBandits
         return tile;
     }
 
+    // A cell to walk to: the way neither ends in another bandit's announced area nor leads through one.
+    private static bool StepsOn(Situation s, int x, int y) => Walkable(s, x, y) && !GroupAiZones.WayCrosses(s.Unit, new Vector2Int(x, y));
+
     private static bool Walkable(Situation s, int x, int y)
     {
         try
         {
-            var tile = new Vector2Int(x, y);
-            return s.InMap.GetNearMovablePosition(tile) == tile;
+            return GroupAiGround.Takes(s.InMap, x, y);
         }
         catch (Exception)
         {

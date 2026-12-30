@@ -55,6 +55,8 @@ internal static partial class GroupAiBandits
     {
         var test = TestSeed(s);
         if (test != null) return test;
+        var arrival = HealAtPathEnd(s);
+        if (arrival != null) return arrival;
         var formation = Formation(s);
         if (formation != null) return formation;
         var closest = s.ClosestHostile;
@@ -134,7 +136,7 @@ internal static partial class GroupAiBandits
         {
             var escape = !taunted && !GroupAiMoveWatch.IsHeld(s.Unit) && GroupAiReachRules.KiteAllowed(s.Hostiles.Count - DownedAmongHostiles(s)) ? KiteTile(s, closest) : null;
             var action = GroupAiRules.GuardedAction(taunted, taunted && closest.Guid == s.Taunter.Guid, escape.HasValue);
-            if (action == "run" && GroupAiBanditMoves.TryOrder(s.Unit, escape.Value, "kite"))
+            if (action == "run" && GroupAiBanditMoves.TryOrder(s.Unit, escape.Value, "kite", s.InMap))
             {
                 kiteSince[s.Guid] = GameClock.Now;
                 return NewChoice("", null, "healer-escape");

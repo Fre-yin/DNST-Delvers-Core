@@ -34,16 +34,46 @@ internal static class GroupAiChaseRules
     internal static string Hold(GroupAiRole role, bool targetIsFoe, int skillRange, int fromMiddle, int chaseCells, bool inReach, bool ordered)
         => ordered ? null : Hold(role, targetIsFoe, skillRange, fromMiddle, chaseCells, inReach);
 
+    // The target of a player's order: an attack task the player handed the member, on an enemy or a hostile building; null for anything else.
     internal static string OrderTarget(bool directOrder, bool attackTask, bool targetIsFoe, string target)
         => directOrder && attackTask && targetIsFoe && !string.IsNullOrEmpty(target) ? target : null;
 
+    // A member's order after one step: a new attack order replaces it; a walk, an item or a heal in the fight leaves it, before the fight
+    // it ends it. The target's death ends it, and so does the end of a fight the member fought since the order.
     internal static PlayerOrder NextOrder(PlayerOrder current, bool newOrder, string newTarget, bool targetGone, bool inCombat, bool fightOver)
     {
-        if (newOrder) return newTarget == null ? null : new PlayerOrder { Target = newTarget };
+        if (newOrder) return newTarget != null ? new PlayerOrder { Target = newTarget } : current != null && (inCombat || current.Fought) ? current : null;
         if (current == null || targetGone || (fightOver && current.Fought)) return null;
         if (inCombat) current.Fought = true;
         return current;
     }
+
+    // The enemy a member goes for before any choice of the group AI: the one the player ordered it at, as long as it is among the enemies.
+    // Only an enemy's taunt comes before it. Null leaves the choice as it is.
+    internal static string OrderedFirst(PlayerOrder order, bool forced, IEnumerable<string> foes)
+        => order != null && !forced && foes.Contains(order.Target) ? order.Target : null;
+
+    // Whether an add comes before the boss as the target: never when the player ordered the boss.
+    internal static bool AddFirst(string target, string boss, bool ordered) => target == boss && !ordered;
+
+    // Whether the group AI may use a skill on this enemy by itself: on any while no order of the player stands, else on the one the order
+    // leads to only.
+    internal static bool MayAim(string lead, string foe) => lead == null || lead == foe;
+
+    // The one switch for what a tank does for others without leaving its target, a taunt around itself and a mod's skill on itself: whether
+    // it goes on while an order of the player stands.
+    internal static readonly bool HelpsUnderOrder = true;
+
+    internal static bool HelpsInPlace(bool ordered, bool underOrder) => !ordered || underOrder;
+
+    // Whether a member goes for the building the player ordered it at: not under a taunt, and not while it does not get there and strikes
+    // an enemy meanwhile.
+    internal static bool StrikesBuilding(bool forced, bool turns) => !forced && !turns;
+
+    // Without the group AI: whether a skill goes back to the ordered enemy, or to the one struck meanwhile.
+    internal static bool BackToOrdered(bool building, bool planned, bool strikesBeside) => building || (!planned && !strikesBeside);
+
+    internal static bool LooksAtOrder(bool groupAi, bool inFormation) => groupAi || inFormation;
 
     internal static bool Ordered(PlayerOrder order, string target) => order != null && target != null && order.Target == target;
 
@@ -105,6 +135,9 @@ internal sealed class PlayerOrder
 {
     internal string Target = "";
     internal bool Fought;
+    internal readonly OrderReach Reach = new();
+    // Given while Core did not steer the party (GroupAiStance.CoreSteers).
+    internal bool OnlyNoted;
 }
 
 internal sealed class CastRefusal
@@ -129,30 +162,47 @@ internal sealed class CastWatch
 // out when the order passes, so a second order of Core in the same tick is never read as the player's, and a pointer the game
 // frees and hands out again for a player's task is no longer known as Core's. At most Cap kept; the oldest goes first. A pointer
 // whose order never passed (its unit died first, the game dropped the event) goes after MaxAgeSeconds of game time, so a pointer the
-// game hands out again later is never Core's; an order passes in the next tick.
+// game hands out again later is never Core's; an order passes in the next tick. The game carries out the order that passed last, so one
+// of Core that waits behind an order of the player for the same unit must not pass any more (Displace).
 internal sealed class OwnTasks
 {
     internal const int Cap = 16;
     internal const float MaxAgeSeconds = 1f;
-    private readonly List<(IntPtr Task, float At)> pointers = new();
+    private readonly List<(IntPtr Task, string Unit, float At, bool Displaced)> pointers = new();
 
     internal int Count => pointers.Count;
 
-    internal void Add(IntPtr task, float now)
+    internal void Add(IntPtr task, string unit, float now)
     {
         if (task == IntPtr.Zero) return;
         pointers.RemoveAll(entry => entry.Task == task);
         if (pointers.Count >= Cap) pointers.RemoveAt(0);
-        pointers.Add((task, now));
+        pointers.Add((task, unit, now, false));
     }
 
-    internal bool Take(IntPtr task, float now)
+    // The player's order of the unit passes: what Core sent it before and has not passed yet gives way. True when there was one.
+    internal bool Displace(string unit)
     {
+        var any = false;
+        for (var i = 0; i < pointers.Count; i++)
+        {
+            if (pointers[i].Unit != unit) continue;
+            pointers[i] = (pointers[i].Task, unit, pointers[i].At, true);
+            any = true;
+        }
+        return any;
+    }
+
+    // displaced: an order of the player for the same unit passed since it was sent.
+    internal bool Take(IntPtr task, float now, out bool displaced)
+    {
+        displaced = false;
         if (pointers.Count == 0) return false;
         pointers.RemoveAll(entry => now < entry.At || now - entry.At > MaxAgeSeconds);
         if (task == IntPtr.Zero) return false;
         var index = pointers.FindIndex(entry => entry.Task == task);
         if (index < 0) return false;
+        displaced = pointers[index].Displaced;
         pointers.RemoveAt(index);
         return true;
     }

@@ -12,7 +12,33 @@ internal static class ApiSurfaceSection
         ReaderFindsWhatItShould();
         ReaderReportsWhatItCannotRead();
         SurfaceMatchesTheList();
+        PacksAskForACoreThatFits();
     }
+
+    static readonly Version LastWithoutTheirApi = new(0, 5, 7);
+    const string CoreRange = "(?:BepInExPluginId, \"|delvers-core)>=([0-9.]+)[\"']";
+
+    static void PacksAskForACoreThatFits()
+    {
+        Check(RangeFits("0.5.7", "0.5.6") && !RangeFits("0.5.8", "0.5.7") && RangeFits("0.5.8", "0.5.8") && RangeFits("0.6.1", "0.6.0") && !RangeFits("0.5.8", "0.5.9"),
+            "core range: a pack asks for a Core that has its API and is not newer than Core itself");
+        var core = FindCoreSourceDirectory();
+        var root = core == null ? null : Path.GetDirectoryName(core)!;
+        var plugin = root == null ? "" : Path.Combine(root, "Adapters", "BepInEx", "Core", "CorePlugin.cs");
+        var version = File.Exists(plugin) ? Regex.Match(File.ReadAllText(plugin), "Delvers: Core\", \"([0-9.]+)\"") : Match.Empty;
+        Check(version.Success, "core range: Core's own version can be read");
+        if (!version.Success) return;
+        foreach (var place in new[] { "Adapters/BepInEx/Frieren/FrierenPlugin.cs", "Adapters/BepInEx/ShieldTree/ShieldTreePlugin.cs", "Build-Release.ps1" })
+        {
+            var path = Path.Combine(root!, place);
+            var range = File.Exists(path) ? Regex.Match(File.ReadAllText(path), CoreRange) : Match.Empty;
+            if (!range.Success && (!File.Exists(path) || place.EndsWith(".ps1", StringComparison.Ordinal))) continue;
+            Check(range.Success && RangeFits(version.Groups[1].Value, range.Groups[1].Value), "core range: " + place + " fits Core " + version.Groups[1].Value);
+        }
+    }
+
+    static bool RangeFits(string core, string asked)
+        => Version.Parse(asked) <= Version.Parse(core) && (Version.Parse(core) <= LastWithoutTheirApi || Version.Parse(asked) > LastWithoutTheirApi);
 
     static void ReaderFindsWhatItShould()
     {
@@ -123,11 +149,19 @@ public static partial class Probe
     internal sealed class Skipped { public void Run() { } }
 }
 public delegate void Handler(Probe sender, int count);
+public sealed class Derived : Base
+{
+    public Derived(int size) : base(size) { }
+    public Derived() : this(Size(1)) => Start();
+}
 internal static class NotExposed { public static void Run() { } }
 ";
 
     static readonly string[] Expected =
     {
+        "Derived | sealed class",
+        "Derived.ctor()",
+        "Derived.ctor(int)",
         "Handler(Probe, int) : void | delegate",
         "Probe | static class",
         "Probe.Add<T>(List<T>, T) : void | static",
@@ -255,6 +289,8 @@ sealed class PublicApiReader
         }
         var where = rest.IndexOf(" where ", StringComparison.Ordinal);
         if (where >= 0) rest = rest.Substring(0, where);
+        var handedOn = Regex.Match(rest, @"\)\s*:\s*(?:base|this)\s*\(");
+        if (handedOn.Success) rest = rest.Substring(0, handedOn.Index + 1);
         if (rest.EndsWith(")", StringComparison.Ordinal)) ReadMethod(rest, Shown(modifiers), owner);
         else ReadValue(rest, Shown(modifiers).ToList(), declaration, owner);
     }

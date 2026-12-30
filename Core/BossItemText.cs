@@ -24,8 +24,8 @@ internal static class BossItemText
         "Les coups des attaques et compétences infligent en plus 30 % de leurs dégâts sous forme de [AFFECTER_Bleeding]. 20 % des dégâts de ce saignement soignent le porteur, jusqu'à 30 PV par seconde.",
         "Treffer mit Angriffen und Fertigkeiten verursachen zusätzlich 30 % ihres Schadens als [AFFECTER_Bleeding]. 20 % des Blutungsschadens heilen den Träger, höchstens 30 Leben pro Sekunde.",
         "Удары атаками и навыками дополнительно наносят 30% своего урона в виде эффекта «[AFFECTER_Bleeding]». 20% урона от этого кровотечения исцеляют владельца, не более 30 здоровья в секунду.",
-        "攻击和技能命中时额外造成其伤害30%的[AFFECTER_Bleeding]伤害。该出血伤害的20%会治疗持有者，每秒最多30点生命。",
-        "攻擊和技能命中時額外造成其傷害30%的[AFFECTER_Bleeding]傷害。該出血傷害的20%會治療持有者，每秒最多30點生命。",
+        "攻击和技能命中时额外造成其伤害30%的[AFFECTER_Bleeding]伤害。该出血伤害的20%会治疗持有者，每秒最多30点生命值。",
+        "攻擊和技能命中時額外造成其傷害30%的[AFFECTER_Bleeding]傷害。該出血傷害的20%會治療持有者，每秒最多30點生命值。",
         "攻撃とスキルの命中時、ダメージの30%を追加で[AFFECTER_Bleeding]ダメージとして与える。この出血ダメージの20%だけ装備者を回復する（毎秒最大30）。",
         "Los golpes de ataques y habilidades infligen además un 30 % de su daño como [AFFECTER_Bleeding]. El 20 % del daño de ese sangrado cura al portador, hasta 30 de salud por segundo.",
         "Os acertos de ataques e habilidades causam adicionalmente 30% do seu dano como [AFFECTER_Bleeding]. 20% do dano desse sangramento cura o portador, até 30 de vida por segundo.");

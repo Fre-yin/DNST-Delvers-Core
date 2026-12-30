@@ -25,6 +25,9 @@ internal static class GroupAiMoveWatch
         internal string Task = "-";
         internal bool Own;
         internal bool Seen;
+        internal bool Crosses;
+        // The unit waits for orders, as of the last tick.
+        internal bool OnHold;
         internal string By = "-";
         internal bool Probed;
         internal int Waits;
@@ -35,6 +38,9 @@ internal static class GroupAiMoveWatch
 
     private static readonly Dictionary<string, Order> orders = new(StringComparer.Ordinal);
     private static readonly HashSet<string> lastUnmoved = new(StringComparer.Ordinal);
+    // Units whose last order ended because they were held in place: its reason and when.
+    private static readonly Dictionary<string, (string Reason, float At)> lastHeld = new(StringComparer.Ordinal);
+    private static readonly GroupAiRefusedCells refusedCells = new();
     private static readonly OwnTasks ownTasks = new();
     private static long lastTick = -1;
     private static int logLines;
@@ -44,12 +50,14 @@ internal static class GroupAiMoveWatch
     {
         orders.Clear();
         lastUnmoved.Clear();
+        lastHeld.Clear();
+        refusedCells.Clear();
         ownTasks.Clear();
         lastTick = -1;
         logLines = warnings = 0;
     }
 
-    internal static void Start(UnitEntity unit, bool player, MapType map, Vector2Int to, string reason, string path, IntPtr task)
+    internal static void Start(UnitEntity unit, bool player, MapType map, Vector2Int to, string reason, string path, IntPtr task, bool crosses = false)
     {
         var inMap = CoreGame.InMapOf(map);
         if (unit == null || inMap == null) return;
@@ -58,7 +66,8 @@ internal static class GroupAiMoveWatch
         var tick = Tick();
         if (orders.TryGetValue(guid, out var open)) Finish(open, from, "replaced", tick);
         // Only a party member's order passes the game's DirectOrder; the bandits' go another way and would crowd the party's out.
-        if (player) ownTasks.Add(task, GameClock.Now);
+        if (player) ownTasks.Add(task, guid, GameClock.Now);
+        lastHeld.Remove(guid);
         var startDistance = GroupAiRules.Distance(from.x, from.y, to.x, to.y);
         orders[guid] = new Order
         {
@@ -72,13 +81,18 @@ internal static class GroupAiMoveWatch
             Reason = string.IsNullOrEmpty(reason) ? "-" : reason,
             Path = path,
             TaskPointer = task,
+            Crosses = crosses,
+            OnHold = GroupAiGate.WaitsForOrder(unit),
             Tick = tick,
             LastTick = tick,
             Deadline = GroupAiRules.MoveDeadlineTicks(startDistance)
         };
     }
 
-    internal static bool TakeOwnTask(IntPtr task) => ownTasks.Take(task, GameClock.Now);
+    internal static bool TakeOwnTask(IntPtr task, out bool displaced) => ownTasks.Take(task, GameClock.Now, out displaced);
+
+    // The player ordered the unit (OwnTasks.Displace).
+    internal static void Displace(string unit) => ownTasks.Displace(unit);
 
     internal static bool Holds(UnitEntity unit, bool count = false)
     {
@@ -104,7 +118,26 @@ internal static class GroupAiMoveWatch
         return o != null && o.Moved == 0 && Tick() - o.Tick >= GroupAiRules.MoveProbeTicks;
     }
 
+    // The unit is on its way by an order of this reason; one that has not moved it off its cell is no way.
+    internal static bool OnWay(UnitEntity unit, string reason) => Open(unit) is { } o && o.Reason == reason && !Unmoved(unit);
+
     internal static bool LastUnmoved(string guid) => guid != null && lastUnmoved.Contains(guid);
+
+    // When the unit was held in place on its last order, if that had this reason; null otherwise.
+    internal static float? LastHeld(string guid, string reason)
+        => guid != null && lastHeld.TryGetValue(guid, out var last) && last.Reason == reason ? last.At : null;
+
+    // Whether the game gave up a walk of the unit to this cell a moment ago, from where it still stands.
+    internal static bool Refuses(string guid, Vector2Int from, int x, int y) => refusedCells.Refuses(guid, (from.x, from.y), (x, y), GameClock.Now);
+
+    // Where the unit is on its way by an order of Core, and why; null without one.
+    internal static (Vector2Int To, string Reason)? Goal(UnitEntity unit) => Open(unit) is { } o ? (o.To, o.Reason) : null;
+
+    // The unit's brain walks by Core's order now, and that walk minds the areas of its own side.
+    internal static bool RunsOwn(UnitEntity unit) => Open(unit) is { Seen: true, Crosses: false };
+
+    // The walk of this reason was cut short by an area of the own side: it is given anew like one the unit was held in place on.
+    internal static void HeldUp(UnitEntity unit, string reason) => lastHeld[unit.Guid.ToString()] = (reason, GameClock.Now);
 
     internal static void End(UnitEntity unit, string result)
     {
@@ -141,6 +174,7 @@ internal static class GroupAiMoveWatch
                 result = "failed";
                 if (warnings++ < GroupAiRules.WarningCap) DelversHost.Warning("CORE_AI_MOVE_WATCH_FAILED unit=" + o.Guid + ": " + ex.Message);
             }
+            if (result == null && StopsHere(o)) result = GroupAiHoldRules.Result;
             if (result == null) continue;
             Finish(o, at, result, tick);
             (done ??= new List<string>()).Add(pair.Key);
@@ -148,6 +182,26 @@ internal static class GroupAiMoveWatch
         if (done != null)
             foreach (var key in done) orders.Remove(key);
     }
+
+    // The player tells the member to wait while it walks for Core: the walk ends where it is, once (GroupAiHoldRules). Its next order is not
+    // held up by the one that ended.
+    private static bool StopsHere(Order o)
+    {
+        if (!o.Player) return false;
+        var waited = o.OnHold;
+        o.OnHold = GroupAiGate.WaitsForOrder(o.Unit);
+        if (!GroupAiHoldRules.Begins(waited, o.OnHold)) return false;
+        var guid = CoreGame.GuidOf(o.Unit);
+        if (!GroupAiHoldRules.Ends(o.Reason, !string.IsNullOrEmpty(CoreGame.SummonerGuid(o.Unit.Cast<IEntity>())), GroupAiFormation.WalksByOrder(guid), GroupAiChase.HasOrder(guid))
+            || GroupAiZones.StopAt(o.Unit, o.Map) is not { } at) return false;
+        GroupAiFormation.WalkEnded(guid);
+        GroupAiRoleMoves.WalkEnded(guid);
+        GroupAiPolicy.Log(GroupAiHoldRules.Line(o.Guid, o.Reason, (at.x, at.y), (o.To.x, o.To.y), Tick()));
+        return true;
+    }
+
+    // A task of Core that is no walk to follow: only the game's DirectOrder has to know it as Core's.
+    internal static void NoteOwnTask(IntPtr task, string unit) => ownTasks.Add(task, unit, GameClock.Now);
 
     private static Order Open(UnitEntity unit)
     {
@@ -183,8 +237,10 @@ internal static class GroupAiMoveWatch
 
     private static void Finish(Order o, Vector2Int at, string result, long tick)
     {
-        if (result == "arrived" || result == "held" || o.Moved > 0) lastUnmoved.Remove(o.Guid);
+        if (result is "arrived" or "held" or GroupAiHoldRules.Result || o.Moved > 0) lastUnmoved.Remove(o.Guid);
         else lastUnmoved.Add(o.Guid);
+        if (result == "held") lastHeld[o.Guid] = (o.Reason, GameClock.Now);
+        if (GroupAiRefusedCells.GivenUp(result, o.Moved, o.By)) refusedCells.Note(o.Guid, (o.From.x, o.From.y), (o.To.x, o.To.y), GameClock.Now);
         if (logLines++ >= LogCap) return;
         DelversHost.Info(GroupAiRules.MoveDoneLine(o.Player, o.Guid, o.From.x, o.From.y, o.To.x, o.To.y, at.x, at.y,
             result, o.Reason, o.Path, o.Moved, tick - o.Tick, o.Task, o.Own, o.By, o.Waits, o.Stops, o.SlowestSpeed, tick));
@@ -196,9 +252,12 @@ internal static class GroupAiMoveWatch
         return brain != null ? brain.GetTask() : null;
     }
 
-    private static string NameOf(Il2CppSystem.Object task) => task != null ? task.GetIl2CppType().Name : "none";
+    private static string NameOf(Il2CppSystem.Object task) => task != null ? task.GetIl2CppType().Name : GroupAiRefusedCells.NoTask;
 
     internal static bool IsHeld(UnitEntity unit) => unit != null && Held(unit);
+
+    // Stunned: it can do nothing at all, while a rooted unit still strikes beside it.
+    internal static bool IsStunned(UnitEntity unit) => CoreGame.Affecters(unit)?.HasCategory(AffecterCategory.Stun) == true;
 
     internal static string HeldWhy(UnitEntity unit)
     {

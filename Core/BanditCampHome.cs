@@ -62,6 +62,7 @@ internal static class BanditCampHome
             var cell = inMap.GetLogicalPosition(unit.Guid);
             var at = (cell.x, cell.y);
             if (!BanditCampHomeRules.WalksHome(false, fought.Contains(guid), ordered.Contains(guid), at, home, box.Value)) continue;
+            if (GroupAiZones.MustWait(unit, new Vector2Int(home.X, home.Y))) continue;
             ordered.Add(guid);
             fought.Remove(guid);
             if (!GroupAiBanditMoves.TryOrder(unit, new Vector2Int(home.X, home.Y), "camp-home")) continue;

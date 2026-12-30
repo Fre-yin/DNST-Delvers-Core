@@ -44,6 +44,7 @@ internal static class CoreProbeRulesSection
         EveryMarkedClassIsAPatchClass();
         TheProbeClassesOfEachFile();
         TheCommandsGroupKeepsThePlayersOrder();
+        TheMenuShowsCoresOption();
         TheHudGroupReadsItsFlag();
         TheWoundGroupReadsItsFlag();
         TheShellFollowsTheRules();
@@ -295,21 +296,39 @@ internal static class CoreProbeRulesSection
         }
     }
 
+    static void TheMenuShowsCoresOption()
+    {
+        var option = Source(FindCoreSourceDirectory(), "UseOnOther.cs");
+        Check(option != null, "use on another character: its file stands in Core's sources");
+        if (option == null) return;
+        Check(option.Contains("[HarmonyPatch(typeof(InteractionUtil), nameof(InteractionUtil.GetInteractionText))]", StringComparison.Ordinal)
+                && option.Contains("if (UseOnOther.IsOurs(interaction)) __result = TextKeyExtensions.GetText(BandageText.UseOnOtherKey);", StringComparison.Ordinal)
+                && !option.Contains("\"GetInteractionTextKey\"", StringComparison.Ordinal),
+            "use on another character: the menu's own text call gives the finished text of Core's row");
+    }
+
     static void TheCommandsGroupKeepsThePlayersOrder()
     {
         var core = FindCoreSourceDirectory();
         var source = Source(core, "GroupAiOrderSource.cs");
         var patches = Source(core, "GroupAiPatches.cs");
         var stance = Source(core, "GroupAiStance.cs");
-        Check(source != null && patches != null && stance != null, "commands group: the order source, the patches and the stance stand in Core's sources");
-        if (source == null || patches == null || stance == null) return;
+        var order = Source(core, "GroupAiPlayerOrder.cs");
+        Check(source != null && patches != null && stance != null && order != null, "commands group: the order source, the patches, the order and the stance stand in Core's sources");
+        if (source == null || patches == null || stance == null || order == null) return;
         var take = PatchPlanSection.MethodBody(source, "internal static string Take(IntPtr task)") ?? "";
         Check(Regex.IsMatch(source, @"private static bool Active => CoreProbes\.Commands && GroupAiSettings\.Enabled;")
                 && Regex.IsMatch(take, @"^\{\s*if \(!Active\) return null;")
                 && !source.Contains("Diagnostic", StringComparison.Ordinal),
             "commands group: the order source is active only with the group on and the group AI on, and Take reads that first");
-        Check(Regex.IsMatch(patches, @"GroupAiStance\.NotePlayerOrder\(unit, task\.GetIl2CppType\(\)\.Name, GroupAiOrderSource\.Take\(task\.Pointer\)\)"),
+        var taken = PatchPlanSection.MethodBody(order, "internal static void Take(UnitEntity unit, TaskBase task, string via)") ?? "";
+        Check(patches.Contains("GroupAiPlayerOrder.Take(unit, task, GroupAiOrderSource.Take(task.Pointer))", StringComparison.Ordinal)
+                && taken.Contains("GroupAiStance.NotePlayerOrder(unit, task.GetIl2CppType().Name, via)", StringComparison.Ordinal),
             "commands group: the direct order patch still passes a player's order to the stance, with the order source's tag when there is one");
+        var click = PatchPlanSection.MethodBody(order, "internal static void TakeClick(IEntity user, TaskGroup clicked)") ?? "";
+        Check(click.Contains("ClickedRunning(", StringComparison.Ordinal) && click.Contains("Take(unit, runs.Cast<TaskBase>(), GroupAiPlayerActionRules.AlreadyRunning)", StringComparison.Ordinal)
+                && new[] { "GroupAiPlayerAction.Note(unit, task)", "GroupAiChase.NoteOrder(unit, task)", "GroupAiFormation.OnPlayerOrder(unit, task)" }.All(step => taken.Contains(step, StringComparison.Ordinal)),
+            "player order: a click on running work goes the same way as an order the game passes on");
         var note = PatchPlanSection.MethodBody(stance, "internal static void NotePlayerOrder(") ?? "";
         Check(note.Contains("LastPlayerOrder = GameClock.Now", StringComparison.Ordinal) && note.Contains("StanceOrderLine(", StringComparison.Ordinal)
                 && !note.Contains("CoreProbes", StringComparison.Ordinal) && note.Contains("via ?? \"-\"", StringComparison.Ordinal),
@@ -414,10 +433,11 @@ internal static class CoreProbeRulesSection
         var scan = PatchPlanSection.MethodBody(tint.Code, "private static void Scan(") ?? "";
         Check(Regex.IsMatch(scan, @"if \(CoreProbes\.Tint\)\s*ProbeHuds\(") && CountOf(scan, "ProbeHuds(") == 1,
             "tint probes: Scan reads the HUD probe only while the group Tint is on");
-        Check(Regex.IsMatch(scan, @"if \(CoreProbes\.Tint\)\s*\{[^{}]*BanditTintProbe\.Building\(") && CountOf(scan, "BanditTintProbe.Building(") == 1,
+        var buildings = PatchPlanSection.MethodBody(tint.Code, "private static void ScanBuildings(") ?? "";
+        Check(Regex.IsMatch(buildings, @"if \(CoreProbes\.Tint && [^{}]*\)\s*\{[^{}]*BanditTintProbe\.Building\(") && CountOf(buildings, "BanditTintProbe.Building(") == 1,
             "tint probes: Scan calls the building probe only while the group Tint is on");
         Check(!tint.Code.Contains("BanditTintProbe.Diagnostic", StringComparison.Ordinal)
-                && scan.Contains("BanditBar.OnTracked(", StringComparison.Ordinal) && scan.Contains("Track(top, id, null)", StringComparison.Ordinal),
+                && scan.Contains("ScanBuildings();", StringComparison.Ordinal) && buildings.Contains("BanditBar.OnTracked(", StringComparison.Ordinal) && buildings.Contains("Track(top, id, null, ", StringComparison.Ordinal),
             "tint probes: the tint and the building bars hang on the scan, not on the probe switch");
         var probe = CoreFile("BanditTintProbe.cs");
         var wrong = new List<string>();
@@ -611,6 +631,10 @@ internal static class CoreProbeRulesSection
         Check(patch.Contains("BandageContent.IconFor(key)", StringComparison.Ordinal) && patch.Contains("BandageContent.ProbeIcon(__instance)", StringComparison.Ordinal)
                 && patch.Contains("CoreAssets.BandageIcon(key)", StringComparison.Ordinal) && !patch.Contains("CoreProbes", StringComparison.Ordinal),
             "bandage icon: the icon patch still gives the bandages' icons and calls the probe, and reads no flag itself");
+        var offers = PatchPlanSection.MethodBody(content.Code, "internal static void AddToMerchants(") ?? "";
+        Check(offers.Contains("offer.Chance, offer.Min, offer.Max, -10f, 10f", StringComparison.Ordinal) && offers.Contains("offer.Chance, offer.Min, offer.Max, -25f, 25f", StringComparison.Ordinal)
+                && !content.Code.Contains("ApocalypseRules", StringComparison.Ordinal) && !content.Code.Contains("(HerbalKey, ", StringComparison.Ordinal) && content.Code.Contains("(HeavyKey, 60f, 1, 2)", StringComparison.Ordinal),
+            "bandages at merchants: light and heavy ones in every campaign, with the same chances, amounts and discounts whatever its rules");
     }
 
     static void TheBodyBloodLinesAskTheGroupWound()

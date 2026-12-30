@@ -239,6 +239,17 @@ internal static class BossItemSection
                 && BossEffectRules.RangeWithBonus(0, true, true) == 0
                 && named.SequenceEqual(bowSkills.Where(s => s.Expected > s.Range && !s.Key.EndsWith("FireAttack", StringComparison.Ordinal) && !withoutClass.Contains(s.Key)).Select(s => s.Key)),
             "boss effects: Falcon Eyes gives +2 range to the bearer's bow attacks only, Rapid Fire and Blast Fire included, never to Quick Dash, Head Aim, a staff's shot or another tree's skill; the tooltip names exactly those the game can cast");
+        string Falcon(string from, string to)
+        {
+            var source = File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "FalconEyes.cs"));
+            var at = source.IndexOf(from, StringComparison.Ordinal);
+            return at < 0 ? "" : source[at..source.IndexOf(to, at, StringComparison.Ordinal)];
+        }
+        var choice = Falcon("internal static class FalconOwnerDecideSkill", "internal static class FalconOwnerUseSkill");
+        Check(BossEffectRules.ExtendsChoice(true, "SKILL_BasicBowAttack") && !BossEffectRules.ExtendsChoice(true, GroupAiRules.RainSkill) && BossEffectRules.ExtendsChoice(false, GroupAiRules.RainSkill)
+                && choice.Contains("chooses: true", StringComparison.Ordinal) && choice.Contains("Finalizer(", StringComparison.Ordinal) && choice.Contains("FalconEyes.Pop();", StringComparison.Ordinal)
+                && Falcon("internal static int Range(ActiveSkill_Base skill, int range)", "internal static int ExtendedRange(").Contains("ExtendsChoice(chooses, skill.Key)", StringComparison.Ordinal),
+            "boss effects: the game chooses the bearer's next automatic skill with Falcon Eyes' range too, the arrow rain alone by the range of the table");
         Check(WithBonus(bowSkills.First(s => s.Key == "SKILL_AnkleBreak"), true) == 3,
             "boss effects: Falcon Eyes gives AnkleBreak (bow tree, hit type melee) range 1->3 on purpose, a short range skill");
         var tableRange = bowSkills.First(s => s.Key == "SKILL_BasicBowAttack").Range;

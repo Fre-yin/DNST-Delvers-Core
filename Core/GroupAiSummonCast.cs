@@ -23,7 +23,8 @@ namespace DungeonSettlersDelvers.Core;
 // the first bubbleling came and every later one stood on the same spot and was never cast. The summon goes the
 // way a bandage does (GroupAiBandageUse): an ActCombatBehaviourTask with the cell (GridTargetSelector.SpecificGrid), enqueued as
 // DirectOrderRequested plus ForceTickCombatBehaviour. Core's own task is known by its pointer, so GroupAiDirectOrderPatch does not
-// count it as a player's order. The damage mage's Glacier Drop and Water Dive go the same way on its focus' tile (CastAt). Out of a
+// count it as a player's order. The damage mage's Glacier Drop and Water Dive go the same way on its focus' tile (CastAt), and a
+// support's seed on a free cell beside a critical member (GroupAiPolicySeedCell). Out of a
 // fight (CastIdle) the game's own use check decides first (cooldown, energy), and the energy keeps the damage reserve. At most one
 // per mage every RetrySeconds.
 internal static class GroupAiSummonCast
@@ -38,7 +39,10 @@ internal static class GroupAiSummonCast
         lastCast.Clear();
     }
 
-    internal static bool TakeOwnTask(IntPtr task) => own.Take(task, GameClock.Now);
+    internal static bool TakeOwnTask(IntPtr task, out bool displaced) => own.Take(task, GameClock.Now, out displaced);
+
+    // The player ordered the unit (OwnTasks.Displace).
+    internal static void Displace(string unit) => own.Displace(unit);
 
     internal static bool Cast(GroupAiSituation s, string skillKey)
     {
@@ -100,15 +104,33 @@ internal static class GroupAiSummonCast
         return skill != null && s.InMap.GetGrid(cell) != null && Enqueue(s.Owner, s.Guid, s.InMap, handler, skill, cell, now);
     }
 
-    private static bool Enqueue(UnitEntity owner, string guid, IInMapDataSupplier inMap, TickFlowHandler handler, ActiveSkill_Base skill, Vector2Int cell,
-        float now)
+    // A skill on a member of the party out of a fight (GroupAiFillUp), one cast.
+    internal static bool CastOn(UnitEntity owner, string skillKey, UnitEntity target)
     {
-        var entity = owner.Cast<IEntity>();
-        var task = new ActCombatBehaviourTask(skill, GridSelector.SpecificGrid(inMap.GetGrid(cell)).Cast<ICombatTargetSelector>(), null, entity);
-        own.Add(task.Pointer, GameClock.Now);
+        if (owner == null || target == null || GroupAiPlayerHand.Steers(owner)) return false;
+        if (!CoreGame.TryMapOfUnit(owner, out var map) || CoreGame.TickHandler(map) is not { } handler) return false;
+        var skill = CombatDataManager.Instance?.GetActiveSkillData(skillKey);
+        if (skill == null) return false;
+        var to = target.Cast<IEntity>();
+        Send(handler, owner.Cast<IEntity>(), owner.Guid.ToString(),
+            new ActCombatBehaviourTask(skill, EntityTargetSelector.SpecificTarget(to).Cast<ICombatTargetSelector>(), null, to), GameClock.Now);
+        return true;
+    }
+
+    private static void Send(TickFlowHandler handler, IEntity entity, string guid, ActCombatBehaviourTask task, float now)
+    {
+        own.Add(task.Pointer, guid, now);
         handler.EnqueueEvent(new DirectOrderRequested(entity, task.Cast<TaskBase>()).Cast<IEventData>());
         handler.EnqueueEvent(new ForceTickCombatBehaviour(entity).Cast<IEventData>());
         lastCast[guid] = now;
+    }
+
+    private static bool Enqueue(UnitEntity owner, string guid, IInMapDataSupplier inMap, TickFlowHandler handler, ActiveSkill_Base skill, Vector2Int cell,
+        float now)
+    {
+        if (GroupAiPlayerHand.Steers(owner)) return false;
+        var entity = owner.Cast<IEntity>();
+        Send(handler, entity, guid, new ActCombatBehaviourTask(skill, GridSelector.SpecificGrid(inMap.GetGrid(cell)).Cast<ICombatTargetSelector>(), null, entity), now);
         GroupAiPolicy.Log($"CORE_AI_SUMMON_CAST unit={guid} skill={skill.Key} cell={cell.x},{cell.y} tick={CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0}");
         return true;
     }

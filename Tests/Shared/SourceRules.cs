@@ -13,12 +13,13 @@ internal static class SourceFolders
 {
     internal const string Core = "Core";
     internal const string Frieren = "Frieren";
+    internal const string ShieldTree = "ShieldTree";
     internal const string Adapters = "Adapters";
     internal const string SelfTest = "SelfTest";
     internal const string ProjectRules = "ProjectRules.cs";
 
-    internal static readonly string[] Directories = { Core, Frieren, Adapters, SelfTest };
-    internal static readonly string[] All = { Core, Frieren, Adapters, SelfTest, ProjectRules };
+    internal static readonly string[] Directories = { Core, Frieren, ShieldTree, Adapters, SelfTest };
+    internal static readonly string[] All = { Core, Frieren, ShieldTree, Adapters, SelfTest, ProjectRules };
 }
 
 internal static class SourceRules

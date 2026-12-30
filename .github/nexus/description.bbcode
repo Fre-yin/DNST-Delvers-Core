@@ -36,23 +36,43 @@ Back up your saves first. Then extract the ZIP into the Dungeon Settlers game fo
 
 Moving from MelonLoader: remove the old Core DLLs from Mods/ and UserLibs/ first.
 
-[size=4][b]New in 0.5.7[/b][/size]
+[size=4][b]New in 0.5.8[/b][/size]
 
-After a game update, Core no longer stays off automatically. At the start it checks itself whether everything still fits, and then loads.
+All bandages now heal, over 12 seconds and as a percentage of the whole health: Light Bandage 15%, Heavy Bandage 25%, Herbal Bandage 40%, Salve Bandage 60% and at least 400.
 
-On a new game version a note appears once in the title screen. Each save is copied before it is overwritten for the first time.
+Herbal Bandage: it now halves a heavy bleeding instead of stopping it.
 
-If something does not fit, Core stays off as before.
+Bandages can be used at any time, even without bleeding.
 
-If a new game version stores saves differently, Core turns saving off and tells you. Your save stays unchanged.
+Merchants also carry light and heavy bandages when wounds are turned off.
 
-Core's items also come back when a campaign's archive is missing or damaged, as long as its copy is still there.
+Group AI: without bleeding, it uses bandages only below 75% health and only if no healer can restore it.
 
-Fixed: bandages can be put on other characters again when the helper has no wound. On a target without a wound, the bandage stays in the bag and the game says so.
+Gathering: when you send characters to resources, the formation no longer calls them back. They take the nearest one first and stop when their bag is full.
 
-Knows Extended Hotbar 1.0.6.
+Eating and sleeping: the formation no longer calls your characters back while they do this, as long as there is no fight.
 
-Core API 1.15.0. Tested: 1982 Core checks, in game on DS_B.0.4.42.
+With group AI or Tac, stunned or rooted characters remember your order and carry it out afterwards.
+
+With group AI or Tac, an enemy you clicked stays the target until it is defeated, you give another order or the fight ends.
+
+Hold Position now stops characters at once when the formation or the group AI has sent them.
+
+When you place a character yourself during a fight, it stays there as long as it can reach an enemy from that spot. This does not apply to the main tank.
+
+Roles: the bonus stays even when you turn Tac off.
+
+AI: Group AI and Tac are refined. Tank, damage and healing work together better.
+
+Bleeding: The deeper the floor, the more often hits open wounds.
+
+Summoned creatures now attack together with their master.
+
+Better visual clarity for bandits with the Glacier spell.
+
+Many small bugs fixed.
+
+Core API 1.41.0. Tested: 3170 Core checks, in game on DS_B.0.4.42.
 
 [size=4][b]Reporting problems[/b][/size]
 

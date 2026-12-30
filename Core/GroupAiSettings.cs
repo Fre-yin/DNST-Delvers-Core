@@ -31,6 +31,7 @@ internal static class GroupAiSettings
     {
         testOverride = null;
         lastLocked = null;
+        GroupAiRocks.ResetLifecycle();
         GroupAiPolicy.ResetCampaign();
     }
 

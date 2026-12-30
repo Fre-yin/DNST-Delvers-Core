@@ -188,7 +188,6 @@ internal static class CoreTextRules
         ["Mods"] = new[] { "fr", "de", "es", "pt-BR" },
         ["Neutral"] = new[] { "de", "es" },
         ["Roles"] = new[] { "es" },
-        ["Silence"] = new[] { "fr" },
         ["Support"] = new[] { "de" },
         ["Tank"] = new[] { "fr", "de" },
         ["Serrated Blade"] = new[] { "ko", "fr", "de", "ru", "zh-Hans", "zh-Hant", "ja", "es", "pt-BR" },

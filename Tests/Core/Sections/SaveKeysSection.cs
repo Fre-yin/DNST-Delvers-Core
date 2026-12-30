@@ -6,11 +6,12 @@ internal static class SaveKeysSection
 {
     static readonly string[] Frozen =
     {
-        "active", "apocalypse", "at", "autoUse", "body", "box", "camp", "campaign", "candidateTraits", "casts", "combat", "cooldown", "count", "duration", "extra", "flip",
+        "active", "apocalypse", "at", "autoUse", "bandageHeals", "body", "box", "camp", "campaign", "candidateTraits", "casts", "combat", "cooldown", "count", "duration", "extra", "flip",
         "formationOff", "formationSleep", "formationTempo", "formations", "holder", "homes", "hotbarSlots", "index",
-        "itemAmounts", "itemSlots", "items", "k", "key", "kind", "leader", "lifebloom", "list", "m", "management", "n", "name", "next", "of", "on", "ownSkills", "ownUnits", "packEffects", "places", "profile", "queue",
+        "itemAmounts", "itemSlots", "items", "k", "key", "kind", "leader", "left", "lifebloom", "list", "m", "management", "n", "name", "next", "of", "on", "ownSkills", "order", "ownUnits", "packEffects", "passive", "places", "price", "profile", "queue",
+        "rate",
         "pr", "pv", "px", "records", "remaining", "research", "revives", "roles", "roomFeatures", "s", "seed", "sets", "sickness", "slot", "snapshot", "storageItems", "summons", "tasks", "text",
-        "total", "undressed", "unit", "units", "version", "wagon", "wake", "wound", "woundfatal", "x", "y"
+        "total", "tree", "treeSkills", "undressed", "unit", "units", "version", "wagon", "wake", "wound", "woundfatal", "x", "y"
     };
 
     internal static void Run()

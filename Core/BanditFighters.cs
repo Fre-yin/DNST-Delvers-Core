@@ -78,7 +78,7 @@ internal static partial class GroupAiBandits
         if (charge != null && charge.Free && charge.Data != null && intended != null)
         {
             var distance = GroupAiSituation.Distance(s.Self.Position, s.PositionOf(intended));
-            if (distance >= MeleeReach && GroupAiRules.InRange(distance, charge.Data.Range))
+            if (distance >= MeleeReach && GroupAiRules.InRange(distance, charge.Data.Range) && !LandsInOwnArea(s, charge, intended))
             {
                 return NewChoice(charge.Key, intended, "guard-stuncharge");
             }

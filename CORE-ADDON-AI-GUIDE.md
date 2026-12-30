@@ -14,12 +14,12 @@ Source review: 22 December 2026.
 
 | Source | Package version | Core API version | Status |
 | --- | --- | --- | --- |
-| Release reviewed for this guide | 0.5.7 | 1.15.0 | Current release, game version DS_B.0.4.42 |
+| Release reviewed for this guide | 0.5.8 | 1.41.0 | Current release, game version DS_B.0.4.42 |
 | Last release for DS_B.0.4.41 | 0.5.5 | 1.15.0 | For users who stay on that game version |
 | Last release for DS_B.0.4.29 | 0.5.3 | 1.12.0 | For users who stay on that game version |
 | Last MelonLoader release | 0.4.1 | 1.4.0 | Baseline for users who have not updated |
 
-Package versions and API versions are different. Inspect the exact release used by the addon. Do not assume that an interface is available in the user's installed release because a newer one has it. Use `SupportsApi` for the compatibility decision, with the matching `MinimumApiVersionFor...` constant where one exists. `ApiVersion` is a readonly field from 0.5.0 on; in 0.4.1 it was a constant that the compiler copies into your addon, so it cannot identify the installed runtime there.
+Package versions and API versions are different. Inspect the exact release used by the addon. Do not assume that an interface is available in the user's installed release because a newer one has it. Use `SupportsApi` for the compatibility decision, with the matching `MinimumApiVersionFor...` constant where one exists. The new interfaces for custom skill trees, shields and tanks are still preliminary and may change. This covers `DelversTreeSkill`, `DelversEffect`, `DelversGroundEffect`, `DelversHitResult`, every type whose name starts with `DelversSkill` or `DelversTank`, and every member of `DelversCoreRuntime` added after API 1.15.0. It does not cover `MayTaunt` or members whose name ends in `ForTest`. `ApiVersion` is a readonly field from 0.5.0 on; in 0.4.1 it was a constant that the compiler copies into your addon, so it cannot identify the installed runtime there.
 
 ## Instructions for AI assistants
 
@@ -58,7 +58,7 @@ This is an API request, not a claim that these methods already exist.
 
 For example, a Sceptre addon might request registration of a weapon and its basic attack, a primary Sceptre tree and a secondary Devout tree. The request should describe equipment restrictions, skill learning and save behavior. It should not assume that a method named `RegisterWeapon` already exists.
 
-## Public integration in 0.5.7
+## Public integration in 0.5.8
 
 Namespace: `DungeonSettlersDelvers.Core`. The minimum API version of each group is available as a constant on `DelversCoreRuntime`, for example `MinimumApiVersionForMenuPages`.
 
@@ -79,6 +79,7 @@ Namespace: `DungeonSettlersDelvers.Core`. The minimum API version of each group 
 | `WoundStatus(unit)` | Read Core's bleeding wound of a party member. | 1.8.0 |
 | `CurrentCampaignGuid()`, `IsCurrentCampaignTest()` | The loaded campaign's GUID (format "D", `null` outside a campaign) and whether it is a test campaign. | 1.9.0 |
 | `SettingsFilePath()` | The settings file of the running game copy. How the copy's identity follows from the game folder is described in `CORE-ADDON-LEITFADEN.md`, so a tool can find the file before the game starts. | 1.10.0 |
+| `MayTaunt(unit, foe)` | Whether a basic attack that taunts whom it hits may do so on this enemy. False only for a second tank while another one holds the enemies. | 1.41.0 |
 | `IsSaveAllowed`, `SaveBlockReason` | Inspect Core's save guard. | 1.0.0 |
 | `DelversSummons.SummonerGuid(entity)` | The summoner of a summoned unit or building, read safely. | 0.5.0 |
 | `DelversLogPrivacy.Mask(text)` | Mask user folder paths before writing them to a shared log. | 0.5.0 |
@@ -135,7 +136,7 @@ Core's adapter owns Core initialization and host binding. An addon must not call
 
 ## Content interfaces that still need work
 
-Core 0.5.7 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
+Core 0.5.8 exposes no general public registration API for custom skills, skill trees, weapons, basic attacks, items, icons or localization. Existing addons register some content directly in native tables. That is version specific addon code, not a general Core content API.
 
 There are useful internal examples:
 
@@ -174,4 +175,4 @@ Before a release, test each supported loader with a fresh campaign and an existi
 
 Provide the Core package and API versions, loader version, relevant public types, a short reproduction and the desired result. Attach only the necessary sanitized log excerpt (`DelversLogPrivacy.Mask` helps). State whether the issue is a missing Core hook, an addon implementation problem or an unverified hypothesis. For a missing hook, use the issue template "Request a Core hook".
 
-This guide was checked against the source of Core 0.5.7. It does not certify a third party addon or replace its build and game tests.
+This guide was checked against the source of Core 0.5.8. It does not certify a third party addon or replace its build and game tests.

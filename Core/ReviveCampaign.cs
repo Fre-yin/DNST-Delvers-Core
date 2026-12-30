@@ -33,6 +33,8 @@ internal static class ReviveCampaign
         ReviveSicknessBars.ResetCampaign();
         ReviveSicknessHudPatch.ResetScene();
         Wounds.ResetCampaign();
+        ShieldFlight.ResetCampaign();
+        GroundEffects.ResetCampaign();
     }
 
     // The game has finished loading a save: the units exist. The sickness comes back first, so
@@ -42,19 +44,19 @@ internal static class ReviveCampaign
         Guard("restore", ReviveSickness.Restore);
         ApocalypseHooks.Run("wound-load", Wounds.OnLoaded);
         Guard("lifebloom-load", Lifebloom.OnLoaded);
+        Guard("bandage-heal-load", BandageHeal.OnLoaded);
         Guard("boss-effects", BossItems.RestoreEffects);
+        Guard("ground-effects", GroundEffects.OnLoaded);
         Guard("bandit-difficulty", BanditDifficulty.RestoreLoaded);
         Guard("formation-sleep", TacticalFormationSleep.OnLoaded);
         Guard("loaded", () => { ReviveSnapshots.TakeAll("load"); });
         Guard("price", ReviveScroll.ApplyPrice);
-        ApocalypseHooks.Run("wound-bandage-merchants", BandageContent.ApplyMerchantChances);
         StartClock();
     }
 
     internal static void OnNewCampaign()
     {
         Guard("price", ReviveScroll.ApplyPrice);
-        ApocalypseHooks.Run("wound-bandage-merchants", BandageContent.ApplyMerchantChances);
         StartClock();
     }
 
@@ -65,6 +67,7 @@ internal static class ReviveCampaign
         Guard("save", () => { ReviveSnapshots.TakeAll("save"); });
         Guard("sickness-save", ReviveSickness.SyncToSave);
         Guard("lifebloom-save", Lifebloom.SyncToSave);
+        Guard("bandage-heal-save", BandageHeal.SyncToSave);
         StartClock();
     }
 
@@ -107,6 +110,8 @@ internal static class ReviveCampaign
                 ApocalypseHooks.Run("wound-tick", Wounds.Tick);
                 Guard("wound-tooltip", WoundTooltip.Refresh);
                 ApocalypseHooks.Run("lifebloom-tick", Lifebloom.Tick);
+                Guard("skill-upkeep", SkillUpkeepClock.Tick);
+                Guard("second-shield", SecondShield.Tick);
                 Guard("hints", FirstHints.Tick);
                 Guard("wound-probe", WoundProbe.Clock);
             }

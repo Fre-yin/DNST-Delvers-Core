@@ -55,6 +55,7 @@ internal static class CoreShieldWave
                 Paint(band, band.Under, t);
                 Paint(band, band.Top, t);
                 Paint(band, band.Blood, t);
+                band.FollowLifted();
             }
             catch (Exception ex) { WaveFailed(band, ex); }
         }

@@ -55,7 +55,7 @@ namespace DungeonSettlersDelvers.Core;
 
 internal static class FalconEyes
 {
-    private static readonly Stack<IEntity> owners = new();
+    private static readonly Stack<(IEntity Owner, bool Chooses)> owners = new();
     private static readonly HashSet<string> rangeLogged = new(StringComparer.Ordinal);
 
     internal static void ResetLifecycle()
@@ -63,9 +63,11 @@ internal static class FalconEyes
         owners.Clear();
         rangeLogged.Clear();
         FalconCritInstall.ResetLifecycle();
+        PackEffectDamageInstall.ResetLifecycle();
     }
 
-    internal static void Push(IEntity owner) => owners.Push(owner);
+    // chooses: the game is choosing the member's next skill (BossEffectRules.ExtendsChoice).
+    internal static void Push(IEntity owner, bool chooses = false) => owners.Push((owner, chooses));
 
     internal static void Pop()
     {
@@ -77,10 +79,11 @@ internal static class FalconEyes
     internal static int Range(ActiveSkill_Base skill, int range)
     {
         if (owners.Count == 0 || skill == null) return range;
-        return ExtendedRange(owners.Peek(), skill.Data, range);
+        var (owner, chooses) = owners.Peek();
+        return BossEffectRules.ExtendsChoice(chooses, skill.Key) ? ExtendedRange(owner, skill.Data, range) : range;
     }
 
-    private static int ExtendedRange(IEntity owner, SkillTableData data, int range)
+    internal static int ExtendedRange(IEntity owner, SkillTableData data, int range)
     {
         if (owner == null || data == null || !BossEffects.Wears(owner, BossItemRules.BowKey)) return range;
         var holds = CoreGame.Component<SkillComponent>(owner)?.HasSkill(data.Key) == true;
@@ -97,7 +100,7 @@ internal static class FalconEyes
     // only when the bearer's skill has a bonus at all. The distance is the one the game measures: to the target entity
     // (GetDistanceWithEnemy), else to the target cell.
     // The game's own range of a skill for its user (since 0.4.38 the table range less Close Aim); the calculator holds no state.
-    private static readonly SkillRangeCalculator Calculator = new();
+    internal static readonly SkillRangeCalculator Calculator = new();
 
     internal static bool InExtendedCastRange(SkillExecutionContext context, IInMapDataSupplier inMap, int correction)
     {
@@ -220,7 +223,7 @@ internal static class FalconCritInstall
         DelversHost.Info(LatePatchGate.Line(Name, at, gate.State));
     }
 
-    private static bool CombatDataReady()
+    internal static bool CombatDataReady()
     {
         try
         {
@@ -276,6 +279,20 @@ internal static class FalconOwnerDecidePlayer
     }
 
     private static void Prefix(DecidePlayerCombatBehaviour __instance) => FalconEyes.Push(FalconEyes.OwnerOf(__instance.EntityBrain));
+
+    private static Exception Finalizer(Exception __exception)
+    {
+        FalconEyes.Pop();
+        return __exception;
+    }
+}
+
+// The choice of its next automatic skill belongs to it: without the bonus there a skill on automatic is never chosen from beyond the
+// range of the table, though it would hit. The finalizer runs after every postfix, so what Core puts in place of a choice sees the same.
+[HarmonyPatch(typeof(DecidePlayerCombatBehaviour), "DecideSkill")]
+internal static class FalconOwnerDecideSkill
+{
+    private static void Prefix(DecidePlayerCombatBehaviour __instance) => FalconEyes.Push(FalconEyes.OwnerOf(__instance.EntityBrain), chooses: true);
 
     private static Exception Finalizer(Exception __exception)
     {

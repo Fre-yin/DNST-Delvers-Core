@@ -26,7 +26,7 @@ internal static class GroupAiFormationIdleActionPatch
         shut.Clear();
     }
 
-    private static bool Holds(UnitEntity unit) => GroupAiFormation.StaysStill(unit) || TacticalFormationTest.Holds(unit);
+    private static bool Holds(UnitEntity unit) => GroupAiFormation.StaysStill(unit) || TacticalFormationTest.Holds(unit) || GroupAiHandPlace.Waits(unit);
 
     internal static void LiftReleased()
     {

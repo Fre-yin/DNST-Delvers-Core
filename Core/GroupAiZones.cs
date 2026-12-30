@@ -24,6 +24,8 @@ internal static partial class GroupAiZones
     private static readonly GroupAiZoneRules.Book book = new();
     private static readonly Dictionary<string, (string Text, float At)> lastArea = new(StringComparer.Ordinal);
 
+    private static readonly HashSet<string> waited = new(StringComparer.Ordinal);
+
     private const float AreaLogSeconds = 2f;
 
     private static int logLines;
@@ -34,7 +36,12 @@ internal static partial class GroupAiZones
         book.Reset();
         dodged.Clear();
         dodges.Clear();
+        steppingFrom.Clear();
+        waited.Clear();
+        turnedFrom.Clear();
+        lastWayLook = 0;
         lastArea.Clear();
+        GroupAiAreaWait.Reset();
         logLines = warnings = 0;
     }
 
@@ -125,11 +132,69 @@ internal static partial class GroupAiZones
 
     internal static void Clear(string caster, string skill) => book.Clear(caster, skill);
 
-    internal static bool OrderMove(UnitEntity unit, Vector2Int to, string reason)
-        => unit != null && CoreGame.TryMapOfUnit(unit, out var map) && OrderMove(unit, map, to, reason);
-
-    private static bool OrderMove(UnitEntity unit, MapType map, Vector2Int to, string reason)
+    // The side whose announced areas the unit minds; null for none.
+    internal static string SideOf(UnitEntity unit)
     {
+        if (unit == null) return null;
+        if (unit.Faction == FactionType.Player) return Players;
+        if (unit.Faction != FactionType.Enemy || !CoreUnitRules.IsCoreUnit(unit.Key)) return null;
+        var guid = unit.Guid.ToString();
+        return GroupAiZoneRules.BanditMinds(true, GroupAiExcluded.Has(guid), GroupAiBandits.HeedsTaunt(guid), GroupAiMoveWatch.IsHeld(unit)) ? Bandits : null;
+    }
+
+    // Whether a walk of a party member or a bandit to the cell waits: it ends in an announced area of another member that still runs, or leads through it.
+    // The member stays outside and is sent once the area is over. CORE_AI_ZONE_WAIT once per member, area and cell.
+    internal static bool MustWait(UnitEntity unit, Vector2Int to)
+    {
+        if (ZoneOnWay(unit, to) is not { } zone) return false;
+        NoteWait(unit.Guid.ToString(), CoreGame.Position(unit), to, zone);
+        return true;
+    }
+
+    // The same question for the choice of a cell, without a line in the log.
+    internal static bool WayCrosses(UnitEntity unit, Vector2Int to) => ZoneOnWay(unit, to) != null;
+
+    private static GroupAiZoneRules.Zone ZoneOnWay(UnitEntity unit, Vector2Int to)
+    {
+        if (book.Zones.Count == 0 || SideOf(unit) is not { } side) return null;
+        var at = CoreGame.Position(unit);
+        var guid = unit.Guid.ToString();
+        return book.OnWay(side, guid, (at.x, at.y), (to.x, to.y), GameClock.Now) ?? TurnedZone(side, guid, to) ?? AsideZone(unit, side, guid, at, to);
+    }
+
+    // The same for the game's own walk to an enemy, up to the skill's reach.
+    internal static bool AttackMustWait(UnitEntity unit, Vector2Int at, Vector2Int foe, int range)
+    {
+        if (SideOf(unit) is not { } side) return false;
+        var guid = unit.Guid.ToString();
+        if (book.OnAttackWay(side, guid, (at.x, at.y), (foe.x, foe.y), range, GameClock.Now) is not { } zone) return false;
+        NoteWait(guid, at, foe, zone);
+        return true;
+    }
+
+    internal static bool Any => book.Zones.Count > 0;
+
+    private static void NoteWait(string guid, Vector2Int at, Vector2Int to, GroupAiZoneRules.Zone zone)
+    {
+        if (waited.Add(guid + "|" + zone.Id.ToString(CultureInfo.InvariantCulture) + "|" + to.x.ToString(CultureInfo.InvariantCulture) + "," + to.y.ToString(CultureInfo.InvariantCulture)))
+            Log($"CORE_AI_ZONE_WAIT unit={guid} at={at.x},{at.y} to={to.x},{to.y} zone={zone.Caster}|{GroupAiRules.Short(zone.Skill)} until={zone.Until.ToString("0.0", CultureInfo.InvariantCulture)}{SideText(zone.Side)}");
+    }
+
+    private static string SideText(string side) => side == Bandits ? " side=" + side : "";
+
+    // Whether an announced area of another member of the side still runs on the cell.
+    internal static bool InOwnZone(string self, int x, int y, string side = Players) => book.OwnZone(side, self, x, y, GameClock.Now) != null;
+
+    // intoZone: a walk that does not wait for an area of the own side, as the tank's when it can protect from nowhere else.
+    internal static bool OrderMove(UnitEntity unit, Vector2Int to, string reason, bool intoZone = false)
+        => unit != null && CoreGame.TryMapOfUnit(unit, out var map) && OrderMove(unit, map, to, reason, intoZone);
+
+    private static bool OrderMove(UnitEntity unit, MapType map, Vector2Int to, string reason, bool intoZone = false)
+    {
+        // A member the player steers is sent nowhere (GroupAiPlayerHandRules.MayWalk).
+        if (!GroupAiPlayerHand.MayWalk(unit, reason)) return false;
+        if (!intoZone && GroupAiZoneRules.WaitsForZone(reason) && MustWait(unit, to)) return false;
+        if (GroupAiAreaWait.Holds(unit, to, reason)) return false;
         var handler = CoreGame.TickHandler(map);
         if (handler == null) return false;
         var player = unit.Faction == FactionType.Player;
@@ -138,8 +203,22 @@ internal static partial class GroupAiZones
         handler.EnqueueEvent(player
             ? new DirectOrderRequested(entity, task).Cast<IEventData>()
             : new UnitOrderRequested(entity, task).Cast<IEventData>());
-        GroupAiMoveWatch.Start(unit, player, map, to, reason, player ? "direct" : "npc", task.Pointer);
+        GroupAiMoveWatch.Start(unit, player, map, to, reason, player ? "direct" : "npc", task.Pointer,
+            GroupAiZoneRules.MayCross(reason, intoZone, GroupAiFormation.CarriesOrder));
+        GroupAiAreaWait.NoteSent(unit, reason);
         return true;
+    }
+
+    // Ends the walk of a party unit where it stands, by an order to its own cell that counts as Core's and that nothing waits for. Null when
+    // it could not be sent.
+    internal static Vector2Int? StopAt(UnitEntity unit, MapType map)
+    {
+        if (CoreGame.TickHandler(map) is not { } handler || CoreGame.InMapOf(map) is not { } inMap) return null;
+        var at = inMap.GetLogicalPosition(unit.Guid);
+        var task = new MoveTask(at);
+        GroupAiMoveWatch.NoteOwnTask(task.Pointer, unit.Guid.ToString());
+        handler.EnqueueEvent(new DirectOrderRequested(unit.Cast<IEntity>(), task).Cast<IEventData>());
+        return at;
     }
 
     private static void Log(string line)

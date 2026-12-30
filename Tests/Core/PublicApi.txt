@@ -2,7 +2,7 @@
 # A line reads "Type.Member(parameter types) : return type | modifiers"; a property or field has no parentheses.
 # This list records what is public now. It does not say what stays. When a public member is added, removed or changed,
 # this list changes in the same commit (ApiSurfaceSection compares it with the sources of Core).
-# Core API 1.15.0, checksum 3EDA4BA8 (SHA256 of the member lines below joined by line feeds, first 8 hex digits). Both change with the list.
+# Core API 1.41.0, checksum 7E136B5F (SHA256 of the member lines below joined by line feeds, first 8 hex digits). Both change with the list.
 AfterCampaignLoadedHandler(CampaignDataContainer) : void | delegate
 AfterUnitProfileDeserializeHandler(UnitProfileComponent) : void | delegate
 BeforeComponentsDeserializeHandler(ComponentSaveList, IEntity) : void | delegate
@@ -12,6 +12,14 @@ CampaignPresence.IsValidCampaign(string) : bool | static
 CampaignPresence.LegacyMarkerName(string, string = null) : string | static
 CampaignPresence.Mark(string, string, string, string) : bool | static
 CampaignPresence.Seen(string, string, string = null) : bool | static
+DelversChannelRoutine | sealed class
+DelversChannelRoutine.Current : IExecutionData | get
+DelversChannelRoutine.Dispose() : void
+DelversChannelRoutine.MoveNext() : bool
+DelversChannelRoutine.Reset() : void
+DelversChannelRoutine.TryCreate(IEnumerable<IExecutionData>, out ExecutionDataRoutine) : bool | static
+DelversChannelRoutine.ctor()
+DelversChannelRoutine.ctor(IntPtr)
 DelversCoreRuntime | static class
 DelversCoreRuntime.ApiVersion : string | static, readonly
 DelversCoreRuntime.ApocalypseSlowForTest(string) : string | static
@@ -21,6 +29,7 @@ DelversCoreRuntime.AuditNativeFounders() : void | static
 DelversCoreRuntime.BanditCampForTest(string) : bool | static
 DelversCoreRuntime.BanditsActive() : bool | static
 DelversCoreRuntime.BepInExPluginId : string | const
+DelversCoreRuntime.BreakSkill(IEntity) : bool | static
 DelversCoreRuntime.CampProbeReconForTest() : string | static
 DelversCoreRuntime.CampSeedScanForTest(int, int) : string | static
 DelversCoreRuntime.CampSeedScanStatusForTest() : string | static
@@ -36,6 +45,8 @@ DelversCoreRuntime.CurrentCampaignGuid() : string | static
 DelversCoreRuntime.EnemyAbilityStatus(string) : string | static
 DelversCoreRuntime.EquipmentMarkerSummaryForTest() : string | static
 DelversCoreRuntime.ExcludeFromGroupAiForTest(string, bool) : bool | static
+DelversCoreRuntime.FinishOnTarget(IEntity, IEntity, float) : void | static
+DelversCoreRuntime.FlyWornShield(IEntity, IEntity, float) : bool | static
 DelversCoreRuntime.ForgetTestCampaign(string) : bool | static
 DelversCoreRuntime.FormationAddForTest(string) : bool | static
 DelversCoreRuntime.FormationAddSummonForTest(string, string) : bool | static
@@ -60,11 +71,14 @@ DelversCoreRuntime.FormationSwitchForTest(string, bool) : bool | static
 DelversCoreRuntime.FormationTempoForTest(bool) : bool | static
 DelversCoreRuntime.FormationTempoStatusForTest() : string | static
 DelversCoreRuntime.FormationTestForTest() : bool | static
+DelversCoreRuntime.GameSeconds : float | static, get
 DelversCoreRuntime.GetFixedTraits(string) : IReadOnlyList<string> | static
+DelversCoreRuntime.GoesByItself(IEntity, IEntity) : bool | static
 DelversCoreRuntime.GrantLifebloomForTest(string) : bool | static
 DelversCoreRuntime.GroupAiBanditStatus() : string | static
 DelversCoreRuntime.GroupAiResetWindow() : bool | static
 DelversCoreRuntime.GroupAiStatus() : string | static
+DelversCoreRuntime.HealStep(IEntity, float) : IExecutionData | static
 DelversCoreRuntime.HintsStatus() : string | static
 DelversCoreRuntime.Initialize(Harmony, string) : void | static
 DelversCoreRuntime.InjectReviveFailureForTest(string) : bool | static
@@ -75,12 +89,15 @@ DelversCoreRuntime.IsReady : bool | static, get
 DelversCoreRuntime.IsReviveRunning() : bool | static
 DelversCoreRuntime.IsSaveAllowed : bool | static, get
 DelversCoreRuntime.IsTestCampaign(string) : bool | static
+DelversCoreRuntime.LandsInOwnArea(IEntity, int, int) : bool | static
 DelversCoreRuntime.LastReviveResult() : string | static
+DelversCoreRuntime.LeaveTarget(IEntity) : void | static
 DelversCoreRuntime.LifebloomHealedForTest() : string | static
 DelversCoreRuntime.LifebloomStatus(string) : string | static
 DelversCoreRuntime.LoaderProfile : string | static, get
 DelversCoreRuntime.MarkNextNewCampaignAsTest() : bool | static
 DelversCoreRuntime.MarkTestCampaign(string) : bool | static
+DelversCoreRuntime.MayTaunt(IEntity, IEntity) : bool | static
 DelversCoreRuntime.MelonAssemblyName : string | const
 DelversCoreRuntime.MinimumApiVersionForCampaignGuid : string | const
 DelversCoreRuntime.MinimumApiVersionForFixedTraits : string | const
@@ -91,16 +108,33 @@ DelversCoreRuntime.MinimumApiVersionForRevive : string | const
 DelversCoreRuntime.MinimumApiVersionForSaveKeyRenames : string | const
 DelversCoreRuntime.MinimumApiVersionForSettingsCopy : string | const
 DelversCoreRuntime.MinimumApiVersionForTestCampaigns : string | const
+DelversCoreRuntime.MinimumApiVersionForTreeSkills : string | const
 DelversCoreRuntime.MinimumApiVersionForUniqueCandidatePredicates : string | const
 DelversCoreRuntime.MinimumApiVersionForWounds : string | const
+DelversCoreRuntime.MoveStep(IEntity, Vector2Int, float) : IExecutionData | static
 DelversCoreRuntime.OpenMenu(string = null) : void | static
+DelversCoreRuntime.PackSwitch(string, string, bool = false) : bool | static
+DelversCoreRuntime.PlaceGroundEffect(string, IEntity) : bool | static
 DelversCoreRuntime.PlantBanditSeedForTest(string, string = null, bool = false) : string | static
 DelversCoreRuntime.PlayWoundFxForTest(string, string) : string | static
+DelversCoreRuntime.ReadyEarly(IEntity, string, IEntity, float) : void | static
+DelversCoreRuntime.RegisterBasicAttackHits(string, Action<DelversSkillHit>) : IDisposable | static
+DelversCoreRuntime.RegisterBasicTaunt(string, Func<IEntity, bool>) : IDisposable | static
+DelversCoreRuntime.RegisterEffect(string, DelversEffect) : IDisposable | static
 DelversCoreRuntime.RegisterFixedTraits(string, string, IEnumerable<string>) : IDisposable | static
+DelversCoreRuntime.RegisterGroundEffect(string, DelversGroundEffect) : IDisposable | static
 DelversCoreRuntime.RegisterLoadIntegration(string, BeforeComponentsDeserializeHandler = null, BeforeUnitProfileDeserializeHandler = null, AfterUnitProfileDeserializeHandler = null, AfterCampaignLoadedHandler = null) : IDisposable | static
 DelversCoreRuntime.RegisterMenuPage(string, string, Func<IEnumerable<IReadOnlyDictionary<string, object>>>) : IDisposable | static
 DelversCoreRuntime.RegisterRecruitmentIntegration(string, Action<RecruitHelper>, Func<bool>) : IDisposable | static
 DelversCoreRuntime.RegisterSaveKeyRenames(string, IReadOnlyDictionary<string, string>) : IDisposable | static
+DelversCoreRuntime.RegisterSecondShield(string, string, DelversTreeSkill, DelversSkillEffect) : IDisposable | static
+DelversCoreRuntime.RegisterSkillHits(string, IEnumerable<string>, Action<DelversSkillHit>) : IDisposable | static
+DelversCoreRuntime.RegisterSkillReach(string, IEnumerable<string>, Func<IEntity, IEntity, IInMapDataSupplier, bool>) : IDisposable | static
+DelversCoreRuntime.RegisterSkillStarts(string, Action<DelversSkillStart>) : IDisposable | static
+DelversCoreRuntime.RegisterSkillUpkeep(string, IEnumerable<string>, Action<DelversSkillUpkeep>) : IDisposable | static
+DelversCoreRuntime.RegisterTankSkills(string, IEnumerable<string>, Func<DelversTankView, DelversTankOrder>) : IDisposable | static
+DelversCoreRuntime.RegisterTauntSkills(string, IEnumerable<string>) : IDisposable | static
+DelversCoreRuntime.RegisterTreeSkill(string, DelversTreeSkill, DelversSkillEffect = null) : IDisposable | static
 DelversCoreRuntime.RegisterUniqueCandidatePredicate(string, Func<RecruitCandidateData, bool>) : IDisposable | static
 DelversCoreRuntime.ResetHintsForTest() : bool | static
 DelversCoreRuntime.RevivalPanicEffectKey : string | const
@@ -111,6 +145,7 @@ DelversCoreRuntime.RevivalSicknessEffectKey : string | const
 DelversCoreRuntime.ReviveSnapshot(string) : string[] | static
 DelversCoreRuntime.ReviveStartHealthShare : double | const
 DelversCoreRuntime.RevivesLeft(string) : int | static
+DelversCoreRuntime.RunSteps(string, IEntity, IEntity, IEnumerable<IExecutionData>) : bool | static
 DelversCoreRuntime.SaveBlockReason : string | static, get
 DelversCoreRuntime.SetApocalypseForTest(string, bool, bool) : bool | static
 DelversCoreRuntime.SetBanditProtectForTest(bool) : bool | static
@@ -124,10 +159,13 @@ DelversCoreRuntime.SetEnemyAbilityStacksForTest(string, int) : bool | static
 DelversCoreRuntime.SetFounderOffersForced(string, bool) : bool | static
 DelversCoreRuntime.SetGroupAiForTest(bool) : bool | static
 DelversCoreRuntime.SetHintsForTest(bool) : bool | static
+DelversCoreRuntime.SetPackSwitch(string, string, bool) : void | static
 DelversCoreRuntime.SetRecruitmentFree(string, bool) : bool | static
 DelversCoreRuntime.SetRevivalSicknessDaysForTest(string, double) : bool | static
 DelversCoreRuntime.SetRevivesLeftForTest(string, int) : bool | static
+DelversCoreRuntime.SetRocksWithoutGroupAiForTest(bool) : bool | static
 DelversCoreRuntime.SetShiftForTest(bool) : bool | static
+DelversCoreRuntime.SetWoundFloorForTest(int) : bool | static
 DelversCoreRuntime.SetWoundForTest(string, int) : bool | static
 DelversCoreRuntime.SetWoundFxModeForTest(string) : bool | static
 DelversCoreRuntime.SetWoundRollForTest(string, string) : bool | static
@@ -135,6 +173,7 @@ DelversCoreRuntime.SettingsFilePath() : string | static
 DelversCoreRuntime.ShowHintForTest(string) : bool | static
 DelversCoreRuntime.Shutdown(string) : void | static
 DelversCoreRuntime.SicknessBarsShownByCore : bool | const
+DelversCoreRuntime.SilenceEffectKey : string | const
 DelversCoreRuntime.SlowUiProbeForTest() : string | static
 DelversCoreRuntime.StartRevive(string) : string | static
 DelversCoreRuntime.SupportedBuilds : string | static, readonly
@@ -145,6 +184,29 @@ DelversCoreRuntime.UniquenessEnforced(string) : bool | static
 DelversCoreRuntime.UseEnemySkillForTest(string, string, string = null) : string | static
 DelversCoreRuntime.WoundDrainTotalForTest(string) : double | static
 DelversCoreRuntime.WoundStatus(string) : string | static
+DelversEffect | sealed class
+DelversEffect.DamageTakenFactor : float | get, set
+DelversEffect.Descriptions : IReadOnlyDictionary<string, string> | get, set
+DelversEffect.HasDuration : bool | get, set
+DelversEffect.HealTakenFactor : float | get, set
+DelversEffect.IconFallback : string | get, set
+DelversEffect.IconFile : string | get, set
+DelversEffect.Key : string | get, set
+DelversEffect.MaxStack : int | get, set
+DelversEffect.Names : IReadOnlyDictionary<string, string> | get, set
+DelversEffect.Positive : bool | get, set
+DelversEffect.StatsPerStack : IReadOnlyDictionary<string, float> | get, set
+DelversEffect.Values : float[] | get, set
+DelversGroundEffect | sealed class
+DelversGroundEffect.Cells : IReadOnlyList<(int X, int Y)> | get, set
+DelversGroundEffect.Effect : string | get, set
+DelversGroundEffect.Picture : string | get, set
+DelversGroundEffect.Seconds : float | get, set
+DelversHitResult | enum
+DelversHitResult.Blocked | enum value
+DelversHitResult.Hit | enum value
+DelversHitResult.Immune | enum value
+DelversHitResult.Missed | enum value
 DelversHost | static class
 DelversHost.Bind(IDelversHostServices) : void | static
 DelversHost.Error(string) : void | static
@@ -166,8 +228,104 @@ DelversMenuRows.Toggle(Func<string>, Func<bool>, Action<bool>, Func<bool> = null
 DelversMenuRows.Toggle(string, Func<bool>, Action<bool>, Func<bool> = null, Func<bool> = null) : IReadOnlyDictionary<string, object> | static
 DelversNativeList | static class
 DelversNativeList.AddValue<T>(Il2CppSystem.Collections.Generic.List<T>, T) : void | static
+DelversSkillCast | sealed class
+DelversSkillCast.Map : IInMapDataSupplier | get
+DelversSkillCast.Target : IEntity | get
+DelversSkillCast.User : IEntity | get
+DelversSkillCast.Values : float[] | get
+DelversSkillEffect(DelversSkillCast) : IEnumerable<IExecutionData> | delegate
+DelversSkillHit | sealed class
+DelversSkillHit.Damage : float | get
+DelversSkillHit.Result : DelversHitResult | get
+DelversSkillHit.Skill : string | get
+DelversSkillHit.Target : IEntity | get
+DelversSkillHit.User : IEntity | get
+DelversSkillStart | sealed class
+DelversSkillStart.BasicAttack : bool | get
+DelversSkillStart.ByPlayer : bool | get
+DelversSkillStart.Map : IInMapDataSupplier | get
+DelversSkillStart.Skill : string | get
+DelversSkillStart.Target : IEntity | get
+DelversSkillStart.User : IEntity | get
+DelversSkillUpkeep | sealed class
+DelversSkillUpkeep.Health : float | get
+DelversSkillUpkeep.MaxHealth : float | get
+DelversSkillUpkeep.Seconds : float | get
+DelversSkillUpkeep.Skill : string | get
+DelversSkillUpkeep.Unit : IEntity | get
 DelversSummons | static class
 DelversSummons.SummonerGuid(IEntity) : string | static
+DelversTankFoe | sealed class
+DelversTankFoe.Distance : int | get
+DelversTankFoe.Fights : bool | get
+DelversTankFoe.Health : float | get
+DelversTankFoe.Id : string | get
+DelversTankFoe.IsCaster : bool | get
+DelversTankFoe.IsCasting : bool | get
+DelversTankFoe.IsHealer : bool | get
+DelversTankFoe.IsRanged : bool | get
+DelversTankFoe.MaxHealth : float | get
+DelversTankFoe.PhysicalDamageTaken : float | get
+DelversTankFoe.TargetId : string | get
+DelversTankFoe.Unit : IEntity | get
+DelversTankFoe.X : int | get
+DelversTankFoe.Y : int | get
+DelversTankMember | sealed class
+DelversTankMember.HealthShare : float | get
+DelversTankMember.Id : string | get
+DelversTankMember.Unit : IEntity | get
+DelversTankMember.X : int | get
+DelversTankMember.Y : int | get
+DelversTankOrder | sealed class
+DelversTankOrder.Rank : DelversTankOrderRank | get, set
+DelversTankOrder.Reason : string | get, set
+DelversTankOrder.Skill : string | get, set
+DelversTankOrder.Target : IEntity | get, set
+DelversTankOrder.TurnsSeveral : bool | get, set
+DelversTankOrderRank | enum
+DelversTankOrderRank.Attack | enum value
+DelversTankOrderRank.First | enum value
+DelversTankOrderRank.Rescue | enum value
+DelversTankView | sealed class
+DelversTankView.CanUse(string, IEntity = null, bool = false) : bool
+DelversTankView.FocusId : string | get
+DelversTankView.Foes : IReadOnlyList<DelversTankFoe> | get
+DelversTankView.InFight : bool | get
+DelversTankView.IsAutomatic(string) : bool
+DelversTankView.IsDamageDealer : bool | get
+DelversTankView.Map : IInMapDataSupplier | get
+DelversTankView.Members : IReadOnlyList<DelversTankMember> | get
+DelversTankView.OrderedId : string | get
+DelversTankView.Strength : float | get
+DelversTankView.Tank : DelversTankMember | get
+DelversTankView.UnreachedId : string | get
+DelversTreeSkill | sealed class
+DelversTreeSkill.AutoUse : bool | get, set
+DelversTreeSkill.BasicAttack : bool | get, set
+DelversTreeSkill.Column : int | get, set
+DelversTreeSkill.Cooldown : float | get, set
+DelversTreeSkill.Descriptions : IReadOnlyDictionary<string, string> | get, set
+DelversTreeSkill.DurabilityCost : int | get, set
+DelversTreeSkill.DurabilitySlot : string | get, set
+DelversTreeSkill.EndDelay : float? | get, set
+DelversTreeSkill.Energy : int | get, set
+DelversTreeSkill.FixedCooldown : bool | get, set
+DelversTreeSkill.IconFile : string | get, set
+DelversTreeSkill.Key : string | get, set
+DelversTreeSkill.Level : int | get, set
+DelversTreeSkill.Names : IReadOnlyDictionary<string, string> | get, set
+DelversTreeSkill.Passive : bool | get, set
+DelversTreeSkill.Points : int | get, set
+DelversTreeSkill.Prerequisite : string | get, set
+DelversTreeSkill.Range : int | get, set
+DelversTreeSkill.RequiredEquipment : string | get, set
+DelversTreeSkill.Row : int | get, set
+DelversTreeSkill.StartDelay : float? | get, set
+DelversTreeSkill.Template : string | get, set
+DelversTreeSkill.Tree : string | get, set
+DelversTreeSkill.Unstoppable : bool | get, set
+DelversTreeSkill.Values : float[] | get, set
+DelversTreeSkill.Visual : string | get, set
 IDelversHostServices | interface
 IDelversHostServices.Error(string) : void
 IDelversHostServices.Info(string) : void

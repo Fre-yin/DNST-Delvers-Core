@@ -14,8 +14,6 @@ internal static class BandageContent
     private const string SkillTemplateKey = "SKILL_Ointment";
     private const float PutOnSeconds = 2f;
 
-    private static readonly float[] SalveHeal = { 80f / 3f, 800f };
-
     private static readonly (string Item, float Chance, int Min, int Max)[] GuildOffers =
     {
         (LightKey, 100f, 2, 4),
@@ -29,15 +27,6 @@ internal static class BandageContent
         ("TRADEPOOL_FesteringBurrowMerchant", LightKey, 40f, 1, 2),
         ("TRADEPOOL_FesteringBurrowMerchant", HeavyKey, 20f, 1, 1)
     };
-
-    private static readonly List<(CoreMerchantPools.Offer Offer, string Item, int Slot)> placed = new();
-    private static TradePoolSheet pools;
-
-    internal static void ResetLifecycle()
-    {
-        placed.Clear();
-        pools = null;
-    }
 
     private static bool iconProbed;
 
@@ -132,26 +121,26 @@ internal static class BandageContent
             DelversHost.Warning("CORE_BANDAGE_TEMPLATE_MISSING key=" + SkillTemplateKey);
             return;
         }
-        AddSkill(sheet, t, LightSkillKey, null);
-        AddSkill(sheet, t, HeavySkillKey, null);
-        AddSkill(sheet, t, HerbalSkillKey, null);
-        AddSkill(sheet, t, SalveSkillKey, new Il2CppStructArray<float>(SalveHeal));
+        AddSkill(sheet, t, LightSkillKey);
+        AddSkill(sheet, t, HeavySkillKey);
+        AddSkill(sheet, t, HerbalSkillKey);
+        AddSkill(sheet, t, SalveSkillKey);
         var other = sheet.GetData(GroupAiBandageRules.AidKitSkillKey);
         if (other == null)
         {
             DelversHost.Warning("CORE_BANDAGE_TEMPLATE_MISSING key=" + GroupAiBandageRules.AidKitSkillKey);
             return;
         }
-        AddSkill(sheet, t, LightOtherSkillKey, null, other);
-        AddSkill(sheet, t, HeavyOtherSkillKey, null, other);
-        AddSkill(sheet, t, HerbalOtherSkillKey, null, other);
-        AddSkill(sheet, t, SalveOtherSkillKey, new Il2CppStructArray<float>(SalveHeal), other);
-        AddSkill(sheet, t, AidKitOtherSkillKey, null, other);
-        AddSkill(sheet, t, OintmentOtherSkillKey, null, other);
-        AddSkill(sheet, t, WildHerbOtherSkillKey, null, other);
+        AddSkill(sheet, t, LightOtherSkillKey, other);
+        AddSkill(sheet, t, HeavyOtherSkillKey, other);
+        AddSkill(sheet, t, HerbalOtherSkillKey, other);
+        AddSkill(sheet, t, SalveOtherSkillKey, other);
+        AddSkill(sheet, t, AidKitOtherSkillKey, other);
+        AddSkill(sheet, t, OintmentOtherSkillKey, other);
+        AddSkill(sheet, t, WildHerbOtherSkillKey, other);
     }
 
-    private static void AddSkill(SkillSheet sheet, SkillTableData t, string key, Il2CppStructArray<float> floatValues, SkillTableData aim = null)
+    private static void AddSkill(SkillSheet sheet, SkillTableData t, string key, SkillTableData aim = null)
     {
         aim ??= t;
         if (sheet._skillTable.ContainsKey(key)) return;
@@ -162,7 +151,7 @@ internal static class BandageContent
             DevComment_SkillFloatValues = t.DevComment_SkillFloatValues,
             SkillType = t.SkillType,
             IsBasicAttackSkill = false,
-            FloatValues = floatValues ?? t.FloatValues,
+            FloatValues = t.FloatValues,
             DamageType = t.DamageType,
             HitType = t.HitType,
             TargetType = aim.TargetType,
@@ -204,36 +193,18 @@ internal static class BandageContent
         return skill;
     }
 
+    // The merchants offer light and heavy bandages in every campaign, with wounds or without.
     internal static void AddToMerchants(TradePoolSheet sheet)
     {
         var table = sheet?._farmingTable;
         if (table == null) return;
-        pools = sheet;
-        placed.Clear();
+        var entries = 0;
         foreach (var guild in CoreMerchantPools.GuildPools(table))
             foreach (var offer in GuildOffers)
-                Place(table, new CoreMerchantPools.Offer(guild, offer.Chance, offer.Min, offer.Max, -10f, 10f), offer.Item);
+                if (CoreMerchantPools.Insert(table, offer.Item, new CoreMerchantPools.Offer(guild, offer.Chance, offer.Min, offer.Max, -10f, 10f)) >= 0) entries++;
         foreach (var offer in DungeonOffers)
-            Place(table, new CoreMerchantPools.Offer(offer.Pool, offer.Chance, offer.Min, offer.Max, -25f, 25f), offer.Item);
-        DelversHost.Info("CORE_BANDAGE_MERCHANTS entries=" + placed.Count);
-        ApplyMerchantChances();
-    }
-
-    private static void Place(Il2CppSystem.Collections.Generic.Dictionary<string, TradePoolTableData> table,
-        CoreMerchantPools.Offer offer, string item)
-    {
-        var slot = CoreMerchantPools.Insert(table, item, offer, 0f);
-        if (slot >= 0) placed.Add((offer, item, slot));
-    }
-
-    internal static void ApplyMerchantChances()
-    {
-        var table = pools?._farmingTable;
-        if (table == null) return;
-        var offered = ApocalypseRules.Wounds;
-        foreach (var entry in placed)
-            CoreMerchantPools.SetChance(table, entry.Offer.Pool, entry.Slot, offered ? entry.Offer.Chance : 0f);
-        DelversHost.Info("CORE_BANDAGE_MERCHANTS offered=" + (offered ? "true" : "false") + " entries=" + placed.Count);
+            if (CoreMerchantPools.Insert(table, offer.Item, new CoreMerchantPools.Offer(offer.Pool, offer.Chance, offer.Min, offer.Max, -25f, 25f)) >= 0) entries++;
+        DelversHost.Info("CORE_BANDAGE_MERCHANTS entries=" + entries);
     }
 }
 

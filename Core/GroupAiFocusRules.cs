@@ -10,15 +10,20 @@ internal static partial class GroupAiRules
 
     internal const string EnemyHeal = "heal", EnemyRanged = "ranged", EnemyMelee = "melee", EnemyGuard = "guard";
 
-    internal static string EnemyRoleFrom(string coreRole, bool healsAllies, bool shield, int maxRange)
+    // The range is that of its basic attack: a skill it charges, flees or throws with makes no enemy a ranged one.
+    internal static string EnemyRoleFrom(string coreRole, bool healsAllies, bool shield, int basicRange)
         => coreRole switch
         {
             "healer" => EnemyHeal,
             "archer" => EnemyRanged,
             "blade" => EnemyMelee,
             "guard" => EnemyGuard,
-            _ => healsAllies ? EnemyHeal : shield ? EnemyGuard : maxRange > 1 ? EnemyRanged : EnemyMelee
+            _ => healsAllies ? EnemyHeal : shield ? EnemyGuard : basicRange > 1 ? EnemyRanged : EnemyMelee
         };
+
+    // Whether an enemy fights from afar for a tank. The order of targets goes by the range of its basic attack; here one that hits
+    // in melee over two cells, as with a chain, is none.
+    internal static bool FightsFromAfar(string enemyRole, bool meleeAttack) => enemyRole == EnemyRanged && !meleeAttack;
 
     internal static bool HealsAllies(int affectTarget, string skillKey)
         => (affectTarget == 7 || affectTarget == 8) && skillKey != null
@@ -63,6 +68,35 @@ internal static partial class GroupAiRules
         }
         return best?.Guid;
     }
+
+    // Whether a damage dealer strikes an enemy beside it with a skill that does not reach its chosen target. An order of the player and an
+    // enemy's taunt keep the target, the healer keeps its own too, and a tank while it is after an attacker of somebody else (hunts).
+    internal static bool StrikesBeside(GroupAiRole role, bool ordered, bool forced, bool hunts = false)
+        => (role is GroupAiRole.Melee or GroupAiRole.Ranged or GroupAiRole.Caster || (role == GroupAiRole.Shield && !hunts)) && !ordered && !forced;
+
+    // The enemy in the skill's reach it strikes then: the one its role goes for, else by the same order as every other choice; a boss that
+    // waits for its adds only when nothing else is in reach.
+    internal static string BesidePick(IReadOnlyList<FocusCandidate> foes, string goesFor, string waitingBoss, long fightSeed)
+    {
+        var near = new List<FocusCandidate>();
+        foreach (var foe in foes)
+        {
+            if (!foe.Reachable) continue;
+            if (foe.Guid == goesFor) return foe.Guid;
+            near.Add(foe);
+        }
+        return FocusPick(near.FindAll(foe => foe.Guid != waitingBoss), fightSeed) ?? FocusPick(near, fightSeed);
+    }
+
+    internal const string GridReason = "grid";
+
+    // Whether the enemy in the tactical grid a member goes for is the target of its attacks too. chosen: it goes for one there. keepsPlace: the
+    // formation leads it. inSeed: it stays in a seed and strikes what it reaches from there. refused: it did not get to that enemy.
+    internal static bool TakesGridFoe(bool damageRole, bool chosen, bool keepsPlace, bool inSeed, bool refused)
+        => damageRole && chosen && keepsPlace && !inSeed && !refused;
+
+    // Whether a skill stays on its target although the member goes for another enemy: the skill reaches the one and not the other.
+    internal static bool KeepsBeside(bool basicAttack, bool reachesTarget, bool reachesOther) => !basicAttack && reachesTarget && !reachesOther;
 
     private static bool FocusBefore(FocusCandidate a, int aTie, FocusCandidate b, int bTie)
     {

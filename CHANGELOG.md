@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.8: 30.12.2026
+
+- Verbände heilen jetzt alle, über 12 Sekunden und in Prozent vom ganzen Leben: Leichter Verband 15 %, Schwerer Verband 25 %, Kräuterverband 40 %, Salbenverband 60 % und mindestens 400.
+- Kräuterverband: Eine schwere Blutung halbiert er jetzt, statt sie zu stillen.
+- Verbände lassen sich jederzeit benutzen, auch ohne Blutung.
+- Händler führen leichte und schwere Verbände auch, wenn Wunden ausgeschaltet sind.
+- Gruppen KI: Ohne Blutung nimmt sie Verbände erst unter 75 % Leben und nur, wenn kein Heiler auffüllen kann.
+- Sammeln: Schickst du Figuren zu Ressourcen, holt die Formation sie nicht mehr zurück. Sie nehmen die nächste zuerst und hören auf, wenn die Tasche voll ist.
+- Essen und Schlafen: Die Formation holt deine Figuren dabei nicht mehr zurück, solange kein Kampf ist.
+- Mit Gruppen KI oder Tac merken sich betäubte oder festgehaltene Figuren deinen Befehl und führen ihn danach aus.
+- Mit Gruppen KI oder Tac bleibt ein angeklickter Gegner das Ziel, bis er besiegt ist, du etwas anderes befiehlst oder der Kampf endet.
+- Position halten stoppt Figuren jetzt sofort, wenn die Formation oder die Gruppen KI sie losgeschickt hat.
+- Stellst du eine Figur im Kampf selbst hin, bleibt sie dort, solange sie von da aus einen Gegner erreicht. Das gilt nicht für den Haupttank.
+- Rollen: Der Bonus bleibt, auch wenn du Tac ausschaltest.
+- KI: Gruppen KI und Tac sind verfeinert. Tank, Schaden und Heilung spielen besser zusammen.
+- Blutung: Je tiefer die Ebene, desto öfter reißen Treffer Wunden auf.
+- Beschworene Kreaturen greifen nun samt ihrem Meister an.
+- Bessere Visual Clarity bei Banditen mit dem Spell Gletscher.
+- Viele kleine Fehler behoben.
+- Geprüft: 3170 Prüfungen für Core und 134 für Frieren ohne Buildwarnungen. Im Spiel unter BepInEx auf DS_B.0.4.42, zusammen mit Frieren 0.5.3 und Extended Hotbar 1.0.6.
+
 ## 0.5.7: 24.12.2026
 
 - Nach einem Spielupdate bleibt Core nicht mehr automatisch aus. Beim Start prüft es selbst, ob alles noch passt, und lädt dann.

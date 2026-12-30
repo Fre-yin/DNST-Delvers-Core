@@ -6,6 +6,7 @@ internal static class GroupAiAftercare
     private static float nextLook;
     private static readonly Dictionary<Guid, float> lastCombat = new();
     private static readonly Dictionary<Guid, string> lastLogged = new();
+    private static readonly HashSet<Guid> leftToHeal = new();
     private static float started = -1f;
     private static int used;
 
@@ -14,12 +15,14 @@ internal static class GroupAiAftercare
         nextLook = 0f;
         lastCombat.Clear();
         lastLogged.Clear();
+        leftToHeal.Clear();
         started = -1f;
         used = 0;
     }
 
     internal static void OnGameTick()
     {
+        if (leftToHeal.Count > 0) leftToHeal.RemoveWhere(guid => !Wounds.IsOpen(guid));
         if (!Wounds.AnyOpen && started < 0f) return;
         var now = GameClock.Now;
         if (now < nextLook) return;
@@ -58,9 +61,36 @@ internal static class GroupAiAftercare
         if (lastCombat.TryGetValue(guid, out var at) && !GroupAiAftercareRules.Quiet(now, at)) return false;
         var key = guid.ToString("D");
         if (!GroupAiGate.OpenFor(unit) || GroupAiStance.PlayerQuiet(key) || GroupAiBandageUse.CoolingDown(key)) return false;
+        // On its way to its place in the formation it dresses the wound once it is there.
+        if (GroupAiMoveWatch.OnWay(unit, GroupAiPlayerHandRules.FormationWalk)) return false;
         var affecters = CoreGame.Affecters(unit);
         return affecters == null || (!affecters.Has(SevereDamageKey) && !affecters.Has(Wounds.BedSleepKey));
     }
+
+    private static string Pick(UnitEntity unit, Guid guid, WoundRules.Stage stage, double buffer, Dictionary<string, (ItemHolder First, int Count)> bag,
+        string[] slotKinds, bool fromBag)
+        => Closes(unit, stage, buffer) || HealCloses(unit, guid, stage, buffer) ? null : GroupAiAftercareRules.Pick(stage, buffer, Wounds.MaxLife(guid), GroupAiSituation.HasAffecter(unit, Wounds.BleedingKey),
+            kind => GroupAiBandageRules.Ready(kind, slotKinds, bag.TryGetValue(kind, out var found) ? found.Count : 0, fromBag));
+
+    private static bool Closes(UnitEntity unit, WoundRules.Stage stage, double buffer)
+        => GroupAiBandageRules.ClosesByItself(stage, buffer, GroupAiSituation.HasAffecter(unit, Wounds.BleedingKey));
+
+    private static bool HealCloses(UnitEntity unit, Guid guid, WoundRules.Stage stage, double buffer)
+        => GroupAiAftercareRules.HealCloses(stage, buffer, Wounds.MaxLife(guid), MissingLife(unit), BandageHeal.HealLeft(guid),
+            GroupAiSituation.HasAffecter(unit, Wounds.BleedingKey));
+
+    private static double MissingLife(UnitEntity unit)
+    {
+        var (life, max) = Bandages.LifeOf(unit);
+        return max - life;
+    }
+
+    // Whether the unit's open wound is dressed next, now or once what holds the unit up is over: its bandage is on the way or being put on,
+    // or it is free to and has a bandage for it.
+    internal static bool Dresses(UnitEntity unit, Guid guid)
+        => GroupAiSettings.Enabled && Wounds.IsOpen(guid) && (GroupAiBandageUse.Puts(unit, GroupAiFormation.TaskOf(unit)) || (GroupAiGate.OpenFor(unit)
+            && Pick(unit, guid, Wounds.Stage(guid), Wounds.Buffer(guid), GroupAiBandageUse.Bag(unit.Cast<IEntity>()),
+                GroupAiBandageSlots.Kinds(unit, guid.ToString("D")), CoreSettings.GroupAiBandagesFromBag) != null));
 
     private static bool TryDress(UnitEntity unit, Guid guid, WoundRules.Stage stage, double buffer, float now)
     {
@@ -69,14 +99,18 @@ internal static class GroupAiAftercare
         var bag = GroupAiBandageUse.Bag(entity);
         var fromBag = CoreSettings.GroupAiBandagesFromBag;
         var slotKinds = GroupAiBandageSlots.Kinds(unit, key);
-        var stacks = GroupAiSituation.HasAffecter(unit, Wounds.BleedingKey);
-        var item = GroupAiAftercareRules.Pick(stage, buffer, Wounds.MaxLife(guid), stacks,
-            kind => GroupAiBandageRules.Ready(kind, slotKinds, bag.TryGetValue(kind, out var found) ? found.Count : 0, fromBag));
+        var item = Pick(unit, guid, stage, buffer, bag, slotKinds, fromBag);
         var tick = CoreGame.Flow?._campaignData?.TimeData?.Tick ?? 0;
         var pool = GroupAiBandageUse.Pool(unit);
         if (item == null)
         {
-            var none = GroupAiBandageRules.NoneReason(bag.Values.Sum(found => found.Count), fromBag);
+            if (HealCloses(unit, guid, stage, buffer))
+            {
+                if (leftToHeal.Add(guid))
+                    GroupAiPolicy.Log(GroupAiAftercareRules.HealingLine(key, WoundRules.Describe(stage), buffer, pool, BandageHeal.HealLeft(guid), MissingLife(unit), tick));
+                return false;
+            }
+            var none = Closes(unit, stage, buffer) ? GroupAiBandageRules.Closing : GroupAiBandageRules.NoneReason(bag.Values.Sum(found => found.Count), fromBag);
             if (lastLogged.TryGetValue(guid, out var last) && last == none) return false;
             lastLogged[guid] = none;
             GroupAiPolicy.Log(GroupAiAftercareRules.Line(key, null, WoundRules.Describe(stage), buffer, pool, none, null, tick));

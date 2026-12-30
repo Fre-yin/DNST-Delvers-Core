@@ -186,6 +186,7 @@ internal static partial class GroupAiBandits
     {
         kits.Clear();
         holdSince.Clear();
+        ResetOwnAreas();
         buffUntil.Clear();
         healers.Clear();
         ironCladFight.Clear();
@@ -226,6 +227,7 @@ internal static partial class GroupAiBandits
         tickSkipped.Clear();
         coneLogged.Clear();
         healPaths.Clear();
+        arrivals.Clear();
         finishDownedAlways = CoreSettings.FinishDownedAlways;
         spareDownedInCone = CoreSettings.SpareDownedInCone;
         areaIgnoresDowned = CoreSettings.AreaIgnoresDowned;
@@ -247,6 +249,7 @@ internal static partial class GroupAiBandits
     {
         combatSince.Remove(guid);
         offensiveFightStart.Remove(guid);
+        arrivals.Remove(guid);
         BanditGroupWake.Forget(guid);
     }
 
@@ -291,6 +294,7 @@ internal static partial class GroupAiBandits
                 Kit.FireMage => FireMage(s),
                 _ => null
             }) ?? Basic(s, "bandit-basic");
+            if (choice.Rule != GroupAiRules.HoldRule) DropArrival(s, choice.Rule);
             if (spareDownedInCone) choice = SpareDownedInCone(s, choice);
             if (GroupAiRules.DropsSkill(BasicOnlyNow(), choice.Skill)) choice = Basic(s, GroupAiRules.BasicOnlyRule);
             choice = HoldBackBasic(s, choice, comboMoment);
@@ -337,17 +341,17 @@ internal static partial class GroupAiBandits
         if (formationSince.TryGetValue(s.Guid, out var last) && !GameClockRules.Elapsed(now, last, FormationSeconds)) return null;
         var tile = new Vector2Int(s.Guard.Position.x + behind * Math.Sign(s.Guard.Position.x - closest.Position.x),
             s.Guard.Position.y + behind * Math.Sign(s.Guard.Position.y - closest.Position.y));
-        if (tile == s.Self.Position || tile == s.Guard.Position) return null;
+        if (tile == s.Self.Position || tile == s.Guard.Position || GroupAiZones.MustWait(s.Unit, tile)) return null;
         try
         {
-            if (s.InMap.GetNearMovablePosition(tile) != tile) return null;
+            if (!GroupAiGround.Takes(s.InMap, tile.x, tile.y)) return null;
         }
         catch (Exception)
         {
             return null;
         }
         formationSince[s.Guid] = now;
-        if (!GroupAiBanditMoves.TryOrder(s.Unit, tile, "formation")) return null;
+        if (!GroupAiBanditMoves.TryOrder(s.Unit, tile, "formation", s.InMap)) return null;
         return NewChoice("", null, "formation");
     }
 
@@ -365,7 +369,7 @@ internal static partial class GroupAiBandits
             Vector2Int at;
             if (slot.Data.TargetType == TargetType.SelfTarget)
             {
-                if (BuffRunning(s, slot)) continue;
+                if (BuffRunning(s, slot) || PassesAround(s, slot, waitingOn)) continue;
                 target = s.Self.Unit.Cast<IEntity>();
                 at = s.Self.Position;
             }
@@ -374,7 +378,7 @@ internal static partial class GroupAiBandits
                 if (intended == null) continue;
                 target = intended;
                 at = s.PositionOf(intended);
-                if (!GroupAiRules.InRange(GroupAiSituation.Distance(s.Self.Position, at), slot.Data.Range)) continue;
+                if (!GroupAiRules.InRange(GroupAiSituation.Distance(s.Self.Position, at), slot.Data.Range) || PassesAtTarget(s, slot)) continue;
             }
             if (areaIgnoresDowned ? AreaLoses(s, slot, at, order) : HitsDowned(s, slot, at)) continue;
             if (GroupAiRules.CanHitAllies((int)slot.Data.AffectTarget))
@@ -418,7 +422,7 @@ internal static partial class GroupAiBandits
             if (slot.Data.TargetType == TargetType.SelfTarget)
             {
                 target = s.Self.Unit.Cast<IEntity>();
-                hasTarget = inRange = true;
+                hasTarget = inRange = !DropsAround(s, slot);
             }
             else
             {

@@ -162,6 +162,19 @@ internal static class CoreUnitMovePatch
                 ApocalypseHooks.Report("unit-move", ex);
             }
         }
+        try
+        {
+            // A bandit or a member the group AI leads stands before a running area of its own side.
+            if (GroupAiZoneLock.StandsBeforeOwn(__instance._owner?.TryCast<UnitEntity>()))
+            {
+                __result = false;
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            ApocalypseHooks.Report("unit-move", ex);
+        }
         if (!CoreUnits.Active) return true;
         try
         {

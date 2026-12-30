@@ -8,6 +8,7 @@ internal static class GroupAiBandagesSection
         QuickSlotBandages();
         ShiftTwins();
         KitOnOtherWatch();
+        UnusedComesBack();
         Aftercare();
         Formation();
         Priority();
@@ -97,13 +98,26 @@ internal static class GroupAiBandagesSection
             => GroupAiAftercareRules.Pick(stage, buffer, life, stacks, kind => Array.IndexOf(ready, kind) >= 0);
         var all = new[] { "aidkit", "salve", "herbal", "heavy", "light" };
         Check(Care(WoundRules.Stage.Light, 20, false, all) == "light" && Care(WoundRules.Stage.Deep, 21, false, all) == "heavy"
-                && Care(WoundRules.Stage.Deep, 40, false, all) == "heavy" && Care(WoundRules.Stage.Heavy, 41, false, all) == "herbal"
+                && Care(WoundRules.Stage.Deep, 40, false, all) == "heavy" && Care(WoundRules.Stage.Deep, 41, false, all) == "herbal"
                 && Care(WoundRules.Stage.Light, 20, false, "salve", "herbal") == "herbal" && Care(WoundRules.Stage.Heavy, 60, false, "light") == "light",
             "aftercare: the smallest bandage that covers the blood loss (light to 10 %, heavy to 20 % of the whole health), then the next");
         Check(Care(WoundRules.Stage.Fatal, 300, false, all) == "aidkit" && Care(WoundRules.Stage.Fatal, 300, false, "herbal", "salve") == "salve"
                 && Care(WoundRules.Stage.Light, 5, true, all) == "herbal" && Care(WoundRules.Stage.Light, 5, true, "light") == "light"
                 && Care(WoundRules.Stage.Light, 5, false) == null && GroupAiAftercareRules.Pick(WoundRules.Stage.Light, 5, 0, false, _ => true) == "herbal",
             "aftercare: a lethal wound wants the aid kit, else the salve; running stacks a bandage of first aid; no health known, the two of first aid");
+        Check(Care(WoundRules.Stage.Heavy, 60, false, all) == "salve" && Care(WoundRules.Stage.Heavy, 60, true, all) == "salve"
+                && Care(WoundRules.Stage.Heavy, 60, false, "light", "heavy", "herbal") == "herbal" && Care(WoundRules.Stage.Heavy, 60, true, "heavy", "herbal") == "herbal"
+                && Care(WoundRules.Stage.Heavy, 60, false, "light", "heavy") == "heavy" && Care(WoundRules.Stage.Heavy, 60, false, "aidkit") == null,
+            "aftercare: a heavy wound wants the salve, which closes it, else the herbal bandage");
+        var lost = 90.0;
+        var used = new List<string>();
+        while (lost > 0 && used.Count < 5)
+        {
+            var stageNow = WoundRules.StageOf(lost, life);
+            used.Add(Care(stageNow, lost, false, "herbal"));
+            lost = BandageRules.BufferAfter(stageNow, BandageRules.Kind.Herbal, lost, life, false);
+        }
+        Check(used.SequenceEqual(new[] { "herbal", "herbal" }), "aftercare: without a salve two herbal bandages one after the other close a heavy wound");
         var units = new List<(WoundRules.Stage Stage, double Buffer)>
             { (WoundRules.Stage.Light, 30), (WoundRules.Stage.Fatal, 10), (WoundRules.Stage.Light, 50), (WoundRules.Stage.Heavy, 5) };
         units.Sort(GroupAiAftercareRules.Urgency);
@@ -115,6 +129,48 @@ internal static class GroupAiBandagesSection
                 && GroupAiAftercareRules.Line("u", null, "deep", 3, 0.5f, "none:noslot", null, 8).Contains(" item=- ")
                 && GroupAiAftercareRules.DoneLine(12.5f, 3) == "CORE_AI_AFTERCARE_DONE seconds=12.5 used=3",
             "aftercare: one line per order or reason, one when no party unit bleeds any more");
+        bool Closes(WoundRules.Stage stage, double buffer, bool bleeding = false) => GroupAiBandageRules.ClosesByItself(stage, buffer, bleeding);
+        Check(Closes(WoundRules.Stage.Light, 0.5) && Closes(WoundRules.Stage.Light, 1) && !Closes(WoundRules.Stage.Light, 1.1) && !Closes(WoundRules.Stage.Light, 0.5, bleeding: true)
+                && !Closes(WoundRules.Stage.Deep, 0.5) && !Closes(WoundRules.Stage.Heavy, 0.5) && !Closes(WoundRules.Stage.Fatal, 0.5) && !Closes(WoundRules.Stage.None, 0),
+            "aftercare: it leaves a light wound with its last point to close by itself, never a running bleeding and never a lethal wound");
+        var rest = 0.0;
+        Check(WoundRules.Drain(WoundRules.Stage.Light, false, 3.0, ref rest) >= GroupAiBandageRules.LastPoint, "aftercare: that last point is gone after three seconds");
+        bool Heals(WoundRules.Stage stage, double buffer, double missing, double left, bool bleeding = false)
+            => GroupAiAftercareRules.HealCloses(stage, buffer, 380, missing, left, bleeding);
+        Check(Heals(WoundRules.Stage.Light, 3.5, 0, 75.9) && Heals(WoundRules.Stage.Light, 90, 0, 100) && !Heals(WoundRules.Stage.Light, 91, 0, 100)
+                && Heals(WoundRules.Stage.Deep, 80, 0, 100) && !Heals(WoundRules.Stage.Deep, 81, 0, 100) && !Heals(WoundRules.Stage.Heavy, 71, 0, 100),
+            "aftercare: no second bandage while the running heal, weakened by the wound's stage, closes the wound");
+        Check(Heals(WoundRules.Stage.Light, 40, 50, 100) && !Heals(WoundRules.Stage.Light, 40, 51, 100) && Heals(WoundRules.Stage.Light, 90, -1, 100),
+            "aftercare: the heal fills the missing health first, only the rest takes the blood loss");
+        Check(!Heals(WoundRules.Stage.Light, 3.5, 0, 0) && !Heals(WoundRules.Stage.Light, 3.5, 0, 75.9, bleeding: true) && !Heals(WoundRules.Stage.Fatal, 3.5, 0, 400)
+                && !Heals(WoundRules.Stage.None, 0, 0, 100),
+            "aftercare: without a running heal, with a running bleeding or a lethal wound it dresses as before");
+        var (blood, open, heal) = (65.0, 6.0, 151.8);
+        for (var second = 0; second < 12 && blood > 0; second++)
+        {
+            var (healed, taken) = WoundRules.Heal(WoundRules.StageOf(blood, 380), WoundRules.HealKind.Sourced, heal / 12, 380 - open, 380, WoundRules.HealFactor(WoundRules.StageOf(blood, 380)));
+            open = Math.Max(0, open - healed);
+            blood -= taken;
+        }
+        Check(Heals(WoundRules.StageOf(65, 380), 65, 6, heal) && blood <= 0, "aftercare: the heal it waits for closes the wound second by second");
+        Check(GroupAiAftercareRules.HealingLine("u", "light", 3.5, 1f, 75.9, -1, 7)
+                    == "CORE_AI_AFTERCARE unit=u item=- stage=light buffer=3.5 pool=1.00 result=none:healing from=- tick=7 heal-left=75.9 missing=0.0"
+                && File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiAftercare.cs")).Contains("if (leftToHeal.Add(guid))", StringComparison.Ordinal)
+                && !File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiBandageUse.cs")).Contains("HealCloses", StringComparison.Ordinal),
+            "aftercare: one line per wound names the heal it waits for, and neither a fight nor the player's own bandage asks for it");
+        string Source(string file, string head) => PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), file)), head) ?? "";
+        Check(Source("GroupAiAftercare.cs", "private static bool TryDress(").Contains("Closes(unit, stage, buffer) ? GroupAiBandageRules.Closing", StringComparison.Ordinal)
+                && !File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiBandageUse.cs")).Contains("ClosesByItself", StringComparison.Ordinal),
+            "aftercare: the line names the reason, and neither a fight nor the player's own bandage asks for it");
+        var core = FindCoreSourceDirectory();
+        var hold = File.ReadAllText(Path.Combine(core, "GroupAiFormation.cs"));
+        Check(File.ReadAllText(Path.Combine(core, "GroupAiAftercare.cs")).Contains("if (GroupAiMoveWatch.OnWay(unit, GroupAiPlayerHandRules.FormationWalk)) return false;", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiMoveWatch.cs")).Contains("o.Reason == reason && !Unmoved(unit)", StringComparison.Ordinal),
+            "aftercare: no bandage is ordered while the unit walks to its place in the formation; stuck on its cell it is no walk");
+        var own = hold.IndexOf("if (GroupAiBandageUse.DressesItself(owner, task)) return null;", StringComparison.Ordinal);
+        Check(own >= 0 && own < hold.IndexOf("GroupAiMoveWatch.Stops(owner)) return \"order\";", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiBandageUse.cs")).Contains("task.TargetEntity.Guid == unit.Guid && IsBandage(task.Skill?.Key)", StringComparison.Ordinal),
+            "aftercare: a bandage on the unit itself is not cancelled as a step beside Core's walk");
     }
 
     static void Formation()
@@ -133,6 +189,7 @@ internal static class GroupAiBandagesSection
                 && GroupAiFormationRules.IsWalk(0, -2) && GroupAiFormationRules.IsWalk(2, 1) && !GroupAiFormationRules.IsWalk(1, -1) && !GroupAiFormationRules.IsWalk(0, 0)
                 && GroupAiFormationRules.Line("u", GroupAiFormationRules.Reason.Return, 4, 7, "north") == "CORE_AI_FORMATION unit=u reason=return cell=4,7 facing=north",
             "formation: one order per new place, again 2 s after an order that did not arrive; reach counts diagonal steps as one, at least 1");
+        LargeEnemies();
         Check(GroupAiFormationRules.Keeps(true, true, false) && !GroupAiFormationRules.Keeps(true, false, false) && !GroupAiFormationRules.Keeps(false, true, false)
                 && GroupAiFormationRules.FreesCell(false, true, false) && !GroupAiFormationRules.FreesCell(false, false, false)
                 && !GroupAiFormationRules.FreesCell(true, true, false) && !GroupAiFormationRules.FreesCell(false, false, true),
@@ -200,6 +257,52 @@ internal static class GroupAiBandagesSection
                 && GroupAiFormationRules.BusyWithOrder(true, 30, true) && !GroupAiFormationRules.BusyWithOrder(true, plan + 1, false)
                 && !GroupAiFormationRules.BusyWithOrder(false, 0, true),
             "formation: a member busy with the player's ordered task (feeding, an item, a cast) stays until it ends, then follows");
+        var free = PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiFormation.cs")), "private static string NotFree(");
+        int At(string text) => free.IndexOf(text, StringComparison.Ordinal);
+        Check(GroupAiFormationRules.FinishesFeeding(false, true) && !GroupAiFormationRules.FinishesFeeding(true, true) && !GroupAiFormationRules.FinishesFeeding(false, false)
+                && At("return \"feeding\"") > At("return \"hand\"") && At("return \"feeding\"") < At("groupOrdered.Contains(guid)") && At("return \"hand\"") > 0,
+            "formation: a member the game sent to feed somebody finishes that out of a fight, the player's orders come first");
+        var use = File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiBandageUse.cs"));
+        var puts = PatchPlanSection.MethodBody(use, "internal static bool Puts(") ?? "";
+        Check(GroupAiFormationRules.FinishesBandage(false, true) && !GroupAiFormationRules.FinishesBandage(true, true) && !GroupAiFormationRules.FinishesBandage(false, false)
+                && At("return \"bandage\"") > At("return \"hand\"") && At("return \"bandage\"") < At("groupOrdered.Contains(guid)")
+                && puts.Contains("pending.ContainsKey(", StringComparison.Ordinal) && puts.Contains("IsBandage(", StringComparison.Ordinal)
+                && use.Contains("(skill == GroupAiBandageRules.AidKitSkillKey || Bandages.IsOurSkill(skill))", StringComparison.Ordinal),
+            "formation: a begun bandage is put on before the member follows, out of a fight only, the player's orders come first");
+        Check(new[] { 101, 110, 111, 112, 150, 151, 152, 153 }.All(GroupAiFormationWorkRules.IsWork)
+                && !new[] { -1, 0, 1, 7, 10, 15, 16, 102, 103, 113, 120, 130, 140, 154, 160 }.Any(GroupAiFormationWorkRules.IsWork),
+            "formation: harvesting, gathering, logging, mining, building and picking up are work, nothing else");
+        var pause = GroupAiFormationWorkRules.IdleSeconds;
+        Check(GroupAiFormationWorkRules.Stays(false, false, 0) && GroupAiFormationWorkRules.Stays(false, false, pause)
+                && !GroupAiFormationWorkRules.Stays(false, false, pause + 0.1f) && !GroupAiFormationWorkRules.Stays(false, false, null)
+                && !GroupAiFormationWorkRules.Stays(true, false, 0) && !GroupAiFormationWorkRules.Stays(false, true, 0),
+            "formation: a member stays at its work and through the pause after it, not in a fight and not once the leader is sent on");
+        Check(At("return GroupAiFormationWorkRules.Why") > At("return \"busy\"") && At("return GroupAiFormationWorkRules.Why") > At("return \"bandage\"")
+                && At("return GroupAiFormationWorkRules.Why") < At("groupOrdered.Contains(guid)"),
+            "formation: the player's single order comes before the work, an old order of the group after it");
+        Check(GroupAiFormationRules.FinishesNeed(false, false, 5) == "eat" && GroupAiFormationRules.FinishesNeed(false, false, 4) == "sleep"
+                && new int?[] { null, -1, 0, 1, 3, 6, 15, 101, 150 }.All(type => GroupAiFormationRules.FinishesNeed(false, false, type) == null),
+            "formation: a member finishes eating and sleeping before it goes to its place, no other task of the game");
+        Check(new[] { 4, 5 }.All(type => GroupAiFormationRules.FinishesNeed(true, false, type) == null && GroupAiFormationRules.FinishesNeed(false, true, type) == null),
+            "formation: a fight and the leader sent on call a member away from its meal and its sleep");
+        Check(GroupAiFormationRules.LingersAfterNeed(false, false, "eat", 0f) == "eat" && GroupAiFormationRules.LingersAfterNeed(false, false, "sleep", 3f) == "sleep"
+                && GroupAiFormationRules.LingersAfterNeed(false, false, "eat", 3.1f) == null && GroupAiFormationRules.LingersAfterNeed(false, false, null, null) == null,
+            "formation: after a meal or its sleep a member stays three seconds, for the next one");
+        Check(GroupAiFormationRules.LingersAfterNeed(true, false, "eat", 1f) == null && GroupAiFormationRules.LingersAfterNeed(false, true, "eat", 1f) == null,
+            "formation: a fight and the leader sent on end that stay at once");
+        Check(At("FinishesNeed(fight, leaderLed,") > At("return \"hand\"") && At("FinishesNeed(fight, leaderLed,") > At("return \"busy\"")
+                && At("FinishesNeed(fight, leaderLed,") < At("groupOrdered.Contains(guid)"),
+            "formation: the player's single order comes before the meal and the sleep, an old order of the group after them");
+        Check(GroupAiFormationWorkRules.EndReason(null, false, false, true) == "idle" && GroupAiFormationWorkRules.EndReason("walk", false, false, false) == "walk"
+                && GroupAiFormationWorkRules.EndReason(null, true, false, true) == "fight" && GroupAiFormationWorkRules.EndReason(null, false, true, false) == "leader"
+                && GroupAiFormationWorkRules.Line("u", false, 151, null, (1, 2), (3, 4), 5) == "CORE_AI_FORMATION_WORK unit=u role=member state=stays type=151 at=1,2 center=3,4 tick=5"
+                && GroupAiFormationWorkRules.Line("u", true, null, "idle", (1, 2), (3, 4), 5) == "CORE_AI_FORMATION_WORK unit=u role=leader state=ends why=idle at=1,2 center=3,4 tick=5",
+            "formation: staying at work and its end are written with the reason");
+        var look = PatchPlanSection.MethodBody(File.ReadAllText(Path.Combine(FindCoreSourceDirectory(), "GroupAiFormation.cs")), "internal static void OnGameTick(") ?? "";
+        Check(look.Contains("fightAnchor?.Cell ?? gatherFrom ?? workAnchor?.Cell ?? follow", StringComparison.Ordinal)
+                && look.Contains("fightAnchor = (follow, followFacing)", StringComparison.Ordinal) && look.Contains("fightAnchor ??= (gatherFrom ?? follow, followFacing)", StringComparison.Ordinal)
+                && look.Contains("if (fight) GroupAiRoleMoves.BackTo(leaderGuid, anchor)", StringComparison.Ordinal) && look.Contains("LookAtWork(party, leaderGuid, (at.x, at.y), playerLeads, now)", StringComparison.Ordinal),
+            "formation: the places stay while the leader works, a fight takes them to the leader and keeps them there when a leading tank steps in");
         Check(!GroupAiFormationRules.BusyWithOrder(true, plan + 1, GroupAiFormationRules.SameTask(false, true))
                 && !GroupAiFormationRules.BusyWithOrder(true, plan + 1, GroupAiFormationRules.SameTask(true, false))
                 && GroupAiFormationRules.BusyWithOrder(true, plan + 1, GroupAiFormationRules.SameTask(true, true)),
@@ -211,6 +314,52 @@ internal static class GroupAiBandagesSection
                 && GroupAiFormationRules.LogsSkip(null, "wait") && !GroupAiFormationRules.LogsSkip("wait", "wait")
                 && GroupAiFormationRules.LogsSkip("wait", "off") && !GroupAiFormationRules.LogsSkip("wait", null),
             "formation: a skipped follower is written once per reason, again when the reason changes");
+        Check(GroupAiFormationRules.DecidesFirst(true, true, true) && !GroupAiFormationRules.DecidesFirst(false, true, true)
+                && !GroupAiFormationRules.DecidesFirst(true, false, true) && !GroupAiFormationRules.DecidesFirst(true, true, false),
+            "formation: after an order of the player a member in a fight chooses once for itself before it is sent back");
+        var core = FindCoreSourceDirectory();
+        var formation = File.ReadAllText(Path.Combine(core, "GroupAiFormation.cs"));
+        var stance = File.ReadAllText(Path.Combine(core, "GroupAiStance.cs"));
+        int Place(string text) => formation.IndexOf(text, StringComparison.Ordinal);
+        Check(Place("held.Add(guid);") < Place("var waits = DecidesFirst(unit, guid);") && Place("var waits = DecidesFirst(unit, guid);") < Place("if (places[i] == null || waits || steps || kites || heals) continue;")
+                && Place("if (places[i] == null || waits || steps || kites || heals) continue;") < Place("GroupAiPlayerHandRules.FormationWalk)")
+                && formation.Contains("&& FoeInReach(unit, GroupAiRoleMoves.ReachOf(guid));", StringComparison.Ordinal),
+            "formation: the member stays held while it chooses, and only with an enemy in reach");
+        Check(stance.Contains("state.Undecided = !state.OnlyNoted;", StringComparison.Ordinal) && stance.Contains("state.Undecided && !PlayerQuiet(guid)", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiPatches.cs")).Contains("GroupAiStance.NoteDecision(__instance._owner);", StringComparison.Ordinal),
+            "formation: each order of the player asks for one choice, made at the first one past the player's hand");
+        Check(!GroupAiFormationRules.CountsAsChoice(true, true) && GroupAiFormationRules.CountsAsChoice(true, false) && GroupAiFormationRules.CountsAsChoice(false, true)
+                && File.ReadAllText(Path.Combine(core, "GroupAiPatches.cs")).Contains("if (GroupAiFormationRules.CountsAsChoice(GroupAiSettings.Enabled, __instance._skillReader?.HasGlobalCooldown() == true))", StringComparison.Ordinal),
+            "formation: the choice of any member counts only once its role could choose, not during the global cooldown");
+        Check(GroupAiGuardRules.StandsBeside(true, 0, 1, (443, 142), (445, 143)) && !GroupAiGuardRules.StandsBeside(false, 0, 1, (443, 142), (445, 143))
+                && !GroupAiGuardRules.StandsBeside(true, 3, 1, (443, 142), (445, 143)) && !GroupAiGuardRules.StandsBeside(true, 0, 2, (443, 142), (445, 143))
+                && !GroupAiGuardRules.StandsBeside(true, 0, 1, (440, 142), (445, 143))
+                && stance.Contains("state.First = state.Undecided;", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiRoleMoves.cs")).Contains("if (g == null && StandsBeside(s, foe, tauntReach))", StringComparison.Ordinal),
+            "tank without taunt: beside the attacker at the end of an order it stays there, within the grid only");
+    }
+
+    // A member in its place at (0, 0) and an enemy three cells wide and two high that stands on the middle of its lower row, or a small one.
+    static void LargeEnemies()
+    {
+        (int X, int Y)[] Large(int x, int y) => new[] { (x - 1, y), (x, y), (x + 1, y), (x - 1, y + 1), (x, y + 1), (x + 1, y + 1) };
+        bool Stays(int[] ofTask, int[] ofBehaviour)
+            => GroupAiFormationRules.StepTarget(ofTask, ofBehaviour) is { } at && !GroupAiFormationRules.InReach(0, 0, at[0], at[1], 1);
+        Check(Stays(null, new[] { 2, -1 }) && !Stays(null, new[] { 1, -1 }) && !Stays(new[] { 1, 0 }, new[] { 2, 0 }) && Stays(new[] { 2, 0 }, new[] { 1, 0 }) && !Stays(null, null),
+            "in its place: a basic attack that has no target in its task yet is measured to the enemy of the combat behaviour");
+        (int X, int Y) Cell(int x, int y) => GroupAiFormationRules.StrikeCell((0, 0), (x, y), Large(x, y));
+        bool Reaches(int x, int y, int range = 1) => GroupAiFormationRules.InReach(0, 0, Cell(x, y).X, Cell(x, y).Y, range);
+        Check(Reaches(2, 0) && Reaches(-2, 0) && Reaches(0, 1) && Reaches(0, -2) && Reaches(2, 1) && Reaches(-2, -2),
+            "in its place: a large enemy beside it is in reach from all four sides and across a corner");
+        Check(!Reaches(3, 0) && !Reaches(-3, 0) && !Reaches(0, 2) && !Reaches(0, -3) && Reaches(3, 0, 2) && !Reaches(4, 0, 2),
+            "in its place: a large enemy one cell too far away stays out of reach, for a longer reach too");
+        var same = true;
+        for (var x = -4; x <= 4; x++)
+            for (var y = -4; y <= 4; y++)
+                same &= GroupAiFormationRules.StrikeCell((0, 0), (x, y), new[] { (x, y) }) == (x, y) && GroupAiFormationRules.StrikeCell((0, 0), (x, y), new[] { (0, 1) }) == (x, y)
+                    && GroupAiFormationRules.StrikeCell((0, 0), (x, y), null) == (x, y);
+        Check(same, "in its place: an enemy that holds one cell is measured to the cell it stands on, as before");
+        Check(GroupAiZoneRules.NearestInReach(0, 0, 1, new[] { Cell(5, 0), Cell(-2, 0) }) == 1, "in its place: the large enemy beside it before one far off");
     }
 
     static TacticalFormationRules.Facing FacingAfter(TacticalFormationRules.Facing start, params (int X, int Y)[] cells)
@@ -305,6 +454,82 @@ internal static class GroupAiBandagesSection
             "Group AI: menu texts and notice");
     }
 
+    static void UnusedComesBack()
+    {
+        foreach (var kind in new[] { BandageRules.Kind.Light, BandageRules.Kind.Heavy, BandageRules.Kind.Herbal, BandageRules.Kind.Salve })
+            Check(BandageRules.DidNothing(kind, false, 0, false) && !BandageRules.DidNothing(kind, true, 0, false),
+                $"bandage back: {kind} on a wound that has closed did nothing, on an open one it is used up");
+        Check(BandageRules.DidNothing(BandageRules.Kind.Light, false, 3, true) && BandageRules.DidNothing(BandageRules.Kind.Heavy, false, 3, true)
+                && !BandageRules.DidNothing(BandageRules.Kind.Herbal, false, 3, false) && !BandageRules.DidNothing(BandageRules.Kind.Salve, false, 3, false),
+            "bandage back: the bleeding that is left counts only for those that take a share of it");
+        Check(!BandageRules.DidNothing(BandageRules.Kind.Salve, false, 0, true) && BandageRules.DidNothing(BandageRules.Kind.Herbal, false, 0, true)
+                && !BandageRules.DidNothing(null, false, 0, true) && !BandageRules.DidNothing(null, false, 1, false) && BandageRules.DidNothing(null, false, 0, false),
+            "bandage back: the salve and the game's ointment are used up while they heal");
+
+        var wait = BandageRules.UnusedWaitSeconds;
+        Check(BandageRules.UnusedNext(false, true, true, 0) == BandageRules.UnusedStep.Wait
+                && BandageRules.UnusedNext(false, false, true, 0) == BandageRules.UnusedStep.Give
+                && BandageRules.UnusedNext(false, false, false, 0) == BandageRules.UnusedStep.Give
+                && BandageRules.UnusedNext(false, true, true, wait) == BandageRules.UnusedStep.FromHand,
+            "bandage back: never a second one while the first is still in the hand");
+        Check(BandageRules.UnusedNext(true, false, true, 0) == BandageRules.UnusedStep.Dropped
+                && BandageRules.UnusedNext(true, false, false, 0) == BandageRules.UnusedStep.Give,
+            "bandage back: a helper that died with it in the hand dropped it, else it lies where it was used");
+        Check(BandageRules.StillUsing(BandageRules.OintmentSkillKey, "ActCombatBehaviourTask", BandageRules.OintmentSkillKey)
+                && !BandageRules.StillUsing("SKILL_Slay", "ActCombatBehaviourTask", BandageRules.OintmentSkillKey) && !BandageRules.StillUsing(null, "IdleTask", null),
+            "bandage back: only the skill it was aimed with keeps it in the hand");
+
+        Check(BandageRules.DidNothing(BandageRules.Kind.Kit, false, 0, true) && !BandageRules.DidNothing(BandageRules.Kind.Kit, true, 0, false)
+                && !BandageRules.DidNothing(BandageRules.Kind.Kit, false, 1, false) && !BandageRules.DidNothing(BandageRules.Kind.Kit, false, 0, false, true),
+            "aid kit back: only one that closed nothing, took no bleeding and rescued nobody");
+        Check(!BandageRules.DidNothing(BandageRules.Kind.Kit, true, 0, false, false) && !BandageRules.DidNothing(BandageRules.Kind.Kit, false, 2, false, false)
+                && BandageRules.DidNothing(BandageRules.Kind.Kit, false, 0, false, false),
+            "aid kit back: a second helper who comes too late uses it up only on a wound or a bleeding that is left");
+        Check(!BandageRules.WatchedFromBag(BandageRules.AidKitSkillKey) && BandageRules.WatchedFromBag(BandageRules.OintmentSkillKey)
+                && BandageRules.AidKitSkillKey == GroupAiBandageRules.AidKitSkillKey,
+            "aid kit back: a rescue that breaks off is left to the game, so it is not put back twice");
+
+        var core = FindCoreSourceDirectory();
+        var watch = File.ReadAllText(Path.Combine(core, "BandageOnOther.cs"));
+        var bandages = File.ReadAllText(Path.Combine(core, "Bandages.cs"));
+        string Of(string text, string method) => PatchPlanSection.MethodBody(text, method) ?? "";
+        var reset = Of(watch[watch.IndexOf("class BandageOtherWatch", StringComparison.Ordinal)..], "internal static void ResetLifecycle(");
+        Check(new[] { "ledger.Clear();", "aimed.Clear();", "spent.Clear();", "unused.Clear();" }.All(text => reset.Contains(text, StringComparison.Ordinal)),
+            "bandage back: loading a save clears what was still to come back, so nothing is doubled");
+        Check(Of(watch, "internal static bool OnUnused(").Contains("!spent.Remove(guid, out var use) || use.Item != item", StringComparison.Ordinal),
+            "bandage back: only one the game used up comes back, and once");
+        var unusedKit = Of(watch, "internal static bool OnUnused(");
+        Check(unusedKit.IndexOf("if (!ledger.Dressed(guid)) return false;", StringComparison.Ordinal) is > 0 and var closed
+                && unusedKit.IndexOf("CoreGame.TryMapOfUnit(", StringComparison.Ordinal) < closed && closed < unusedKit.IndexOf("unused.Add(", StringComparison.Ordinal),
+            "aid kit back: put on another unit its open entry closes first, so it never comes back twice");
+        var ownKit = Of(bandages, "internal static bool ReturnsUnusedKit(");
+        Check(Of(bandages, "internal static bool AllowUse(").Contains("BandageRules.WatchedFromBag(skillKey)", StringComparison.Ordinal)
+                && ownKit.Contains("ReturnsUnused(context, BandageRules.Kind.Kit, IsFallen(target))", StringComparison.Ordinal) && !ownKit.Contains("helper", StringComparison.Ordinal),
+            "aid kit back: on oneself and on a comrade, never one that brings a unit back from near death");
+        Check(unusedKit.Contains("if (skill == Bandages.AidKitOtherSkillKey)", StringComparison.Ordinal)
+                && Of(bandages, "private static bool ReturnsUnused(").Contains("context.Publisher?.TryCast<ActiveSkill_Base>()?.Key)", StringComparison.Ordinal),
+            "aid kit back: only Core's own skill has an entry to close, the game's rescue has none");
+        var takeOver = Of(bandages, "internal static bool TakeOver(");
+        Check(takeOver.IndexOf("if (ReturnsUnused(context, known))", StringComparison.Ordinal) is > 0 and var asked
+                && asked < takeOver.IndexOf("BandageOtherWatch.OnDressed(helper)", StringComparison.Ordinal),
+            "aid kit back: asked for the kit on another unit too, before it counts as put on");
+        var aidRoutine = File.ReadAllText(Path.Combine(core, "WoundAidPatches.cs"));
+        Check(aidRoutine.IndexOf("Bandages.ReturnsUnusedKit(__instance.context)", StringComparison.Ordinal) is > 0 and var kitAsked
+                && kitAsked < aidRoutine.IndexOf("Wounds.ClearAll(target, \"firstaid\")", StringComparison.Ordinal),
+            "aid kit back: asked before the wound is cleared");
+        Check(bandages.Contains("|| skillKey == BandageRules.AidKitSkillKey;", StringComparison.Ordinal),
+            "aid kit back: a use on itself that broke off is watched");
+        Check(Of(watch, "internal static void OnUsedUp(").Contains("aim.Bled || skill != BandageRules.OintmentSkillKey", StringComparison.Ordinal),
+            "bandage back: only the game's ointment taken without a wound stays used");
+        var tick = Of(watch, "internal static void OnGameTick(");
+        Check(tick.IndexOf("unused.RemoveAt(i);", StringComparison.Ordinal) is > 0 and var removed && removed < tick.IndexOf("GiveBack(", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiBanditPatches.cs")).Contains("BandageOtherWatch.OnGameTick();", StringComparison.Ordinal),
+            "bandage back: taken out of the list before it is given");
+        Check(Of(bandages, "internal static bool AllowUse(").Contains("BandageOtherWatch.OnAim(user, skillKey, item.Key)", StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(core, "GroupAiBandageUse.cs")).Contains("BandageOtherWatch.OnAim(entity.TryCast<UnitEntity>(), skill.Key, item.Key)", StringComparison.Ordinal),
+            "bandage back: the player's own use and the group AI's are watched");
+    }
+
     static void KitOnOtherWatch()
     {
         var a = Guid.NewGuid();
@@ -345,10 +570,10 @@ internal static class GroupAiBandagesSection
         Check(BandageRules.HandBack(true, false, true, soon) == BandageRules.HandStep.Done
                 && BandageRules.HandBack(true, false, true, BandageRules.HandWatchSeconds) == BandageRules.HandStep.Done,
             "aid kit on a comrade: a kit used up never comes back from the hand as well, so it is never doubled");
-        var walking = BandageRules.StillUsing(BandageRules.AidKitOtherSkillKey, "ActCombatBehaviourTask");
+        var walking = BandageRules.StillUsing(BandageRules.AidKitOtherSkillKey, "ActCombatBehaviourTask", BandageRules.AidKitOtherSkillKey);
         Check(walking && BandageRules.HandBack(false, walking, true, soon * 4) == BandageRules.HandStep.Wait
-                && BandageRules.StillUsing(null, "UseItemToOther") && !BandageRules.StillUsing("SKILL_Ointment", "ActCombatBehaviourTask")
-                && !BandageRules.StillUsing(null, "IdleTask") && !BandageRules.StillUsing(null, null),
+                && BandageRules.StillUsing(null, "UseItemToOther", BandageRules.AidKitOtherSkillKey) && !BandageRules.StillUsing("SKILL_Ointment", "ActCombatBehaviourTask", BandageRules.AidKitOtherSkillKey)
+                && !BandageRules.StillUsing(null, "IdleTask", BandageRules.AidKitOtherSkillKey) && !BandageRules.StillUsing(null, null, null),
             "aid kit on a comrade: on a long way to the target the kit stays in the hand; only another task or none ends the use");
         Check(BandageRules.ClosesKitEntry(true, BandageRules.Kind.Kit) && !BandageRules.ClosesKitEntry(false, BandageRules.Kind.Kit)
                 && !BandageRules.ClosesKitEntry(true, BandageRules.Kind.Salve) && !BandageRules.ClosesKitEntry(false, BandageRules.Kind.Light)

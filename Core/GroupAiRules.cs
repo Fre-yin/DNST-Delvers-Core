@@ -107,7 +107,33 @@ internal static partial class GroupAiRules
         return ally < EmergencyShare ? "ally" : null;
     }
 
+    // Whom a skill on an ally goes to among those in reach, by index: the most hurt one. The caster itself only when the skill can be
+    // cast on it; without it only somebody who is hurt at all counts. -1 for nobody, the game's target then stays.
+    // first: who comes before all others, however hurt those are.
+    internal static int MostHurt(IReadOnlyList<float> shares, int caster, bool takesCaster, Func<int, bool> first = null)
+    {
+        var pick = -1;
+        var ahead = false;
+        for (var i = 0; i < shares.Count; i++)
+        {
+            if (!takesCaster && (i == caster || shares[i] >= 1f)) continue;
+            var goes = first?.Invoke(i) == true;
+            if (pick >= 0 && (goes != ahead ? ahead : shares[i] >= shares[pick])) continue;
+            pick = i;
+            ahead = goes;
+        }
+        return pick;
+    }
+
     internal static bool CanHitAllies(int affectTarget) => affectTarget == 2 || affectTarget == 4 || affectTarget == 5;
+
+    // A skill around the caster itself that deals damage (AffectTarget 1 to 5 reach enemies): without an enemy in its area it does
+    // nothing. A buff, a shield or a taunt deals none.
+    internal static bool StrikesAround(int targetType, bool damage, int affectTarget)
+        => damage && CoreUnitRules.AimsAtSelf(targetType) && affectTarget is >= 1 and <= 5;
+
+    // Whether the announced skill around the caster is dropped at the end of its hold: the area is free of allies, and no enemy is left in it.
+    internal static bool DropsAround(bool strikesAround, bool foeInArea, int alliesInArea) => strikesAround && !foeInArea && alliesInArea == 0;
 
     internal static string FlagText(int affectTarget)
         => "ffFlag=AffectTarget:" + affectTarget switch
@@ -120,6 +146,15 @@ internal static partial class GroupAiRules
 
     internal static string RedeemBlocker(bool ready, bool energy, bool hasTarget, bool inRange)
         => !ready ? "cooldown" : !energy ? "energy" : !hasTarget ? "target" : !inRange ? "range" : null;
+
+    // A skill allies stayed in the way of comes again only after this time; meanwhile the next free one is used.
+    internal const float BlockedSeconds = 5f;
+
+    internal static bool BlockedRests(float blockedAt, float now) => !GameClockRules.Elapsed(now, blockedAt, BlockedSeconds);
+
+    // Whether a skill's announcement is dropped: its caster is gone, its fight is over or the player ordered it since. An old one would count as
+    // waited out at once in the next fight.
+    internal static bool ForgetsAnnouncement(bool gone, bool fights, bool ordered) => gone || !fights || ordered;
 
     internal static AreaPhase AreaPhaseOf(int alliesInArea, bool marked, float since, float now)
     {
@@ -180,6 +215,10 @@ internal static partial class GroupAiRules
     internal static bool InRange(int distance, int range) => range <= 0 || distance <= range + 1;
 
     internal static bool InRangeExact(int distance, int range) => range <= 0 || distance <= range;
+
+    // Whether a member's own choice needs the exact range: the healer always, any other that cannot walk the last cell. An attack order of the
+    // player keeps the game's extra cell.
+    internal static bool NeedsExactRange(GroupAiRole role, bool canWalk, bool ordered) => role == GroupAiRole.Heal || (!canWalk && !ordered);
 
     internal static bool BuffRunning(float until, float now, float duration) => now < until && until - now <= duration;
 

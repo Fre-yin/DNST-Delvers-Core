@@ -43,18 +43,20 @@ internal static class CoreSavePackKeys
     // What a read held back from the game: the packs' skills and effects it does not know now.
     internal sealed class Held
     {
+        internal readonly List<CoreSaveTreeSkills.Entry> Learned = new();
         internal readonly List<CoreSaveSkills.Entry> Skills = new();
         internal readonly List<CoreSavePackEffects.Entry> Effects = new();
         internal readonly List<CoreSaveCandidates.Entry> Candidates = new();
-        internal bool Any => Skills.Count > 0 || Effects.Count > 0 || Candidates.Count > 0;
+        internal bool Any => Learned.Count > 0 || Skills.Count > 0 || Effects.Count > 0 || Candidates.Count > 0;
     }
 
     // Reading: a pack's skill or effect the game does not know now never reaches it, also when the save holds it in the game's
     // part (written before Core kept these keys, 0.5.2 and older): it goes into held, for Core's data of the loaded campaign.
-    // Everything the game knows stays; the text is the same instance when nothing is held.
+    // Everything the game knows stays; the text is the same instance when nothing is held. What a skill learned in a tree cost is
+    // not known without its mod: the points stay spent, and it is learned again for nothing.
     internal static string HoldUnknown(string json, Func<string, bool> known, Held held)
     {
-        var text = json;
+        var text = CoreSaveTreeSkills.ToNative(json, null, NoPrice, held.Learned, null, known);
         var skills = new List<CoreSaveSkills.Entry>();
         var withoutSkills = CoreSaveSkills.ToNative(text, skills);
         if (AnyUnknown(skills, known)) text = CoreSaveSkills.FromNative(withoutSkills, skills, known, out _, held.Skills);
@@ -67,6 +69,8 @@ internal static class CoreSavePackKeys
             text = CoreSaveCandidates.FromNative(withoutCandidates, candidates, known, out _, held.Candidates);
         return text;
     }
+
+    private static int NoPrice(string key) => 0;
 
     internal static List<CoreSaveSkills.Entry> AddMissing(List<CoreSaveSkills.Entry> list, List<CoreSaveSkills.Entry> held)
     {

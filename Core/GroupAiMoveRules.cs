@@ -28,6 +28,7 @@ internal static partial class GroupAiRules
     internal static bool Slowed(double speed) => speed < SlowedBelow;
 
     internal const string VinesSkill = "SKILL_ClingingVines";
+    internal const string RainSkill = "SKILL_ArrowRain";
 
     internal const int VinesRange = 7;
 

@@ -42,10 +42,10 @@ internal static class GroupAiText
 
     internal static readonly UniqueCandidateTranslations MenuBandagesFromBag = new(
         "AI may use bandages and aid kits from the bag",
-        "AI가 인벤토리의 붕대와 구급상자를 사용할 수 있음",
-        "L'IA peut utiliser les bandages et trousses de soins de l'inventaire",
+        "AI가 인벤토리의 붕대와 응급 처치 도구를 사용할 수 있음",
+        "L'IA peut utiliser les bandages et trousses de secours de l'inventaire",
         "KI darf Verbände und Verbandkästen aus der Tasche benutzen",
-        "ИИ может брать бинты и аптечки из инвентаря",
+        "ИИ может брать повязки и аптечки из инвентаря",
         "AI 可以使用背包中的绷带和急救箱",
         "AI 可以使用背包中的繃帶和急救箱",
         "AIがインベントリの包帯と救急箱を使える",
@@ -66,10 +66,10 @@ internal static class GroupAiText
 
     internal static readonly UniqueCandidateTranslations Notice = new(
         "Group AI is on. It applies bandages placed on the item quick slots (Q and any extra slots). It uses bandages and aid kits from the bag only if \"AI may use bandages and aid kits from the bag\" is on in this menu section.",
-        "그룹 AI가 켜졌습니다. 아이템 단축 슬롯(Q와 추가 슬롯)에 놓인 붕대를 사용합니다. 인벤토리의 붕대와 구급상자는 이 메뉴 항목에서 \"AI가 인벤토리의 붕대와 구급상자를 사용할 수 있음\"이 켜져 있을 때만 사용합니다.",
-        "L'IA de groupe est activée. Elle applique les bandages placés sur les emplacements rapides d'objets (Q et les emplacements supplémentaires). Elle n'utilise les bandages et trousses de soins de l'inventaire que si \"L'IA peut utiliser les bandages et trousses de soins de l'inventaire\" est activé dans cette section du menu.",
+        "그룹 AI가 켜졌습니다. 아이템 단축 슬롯(Q와 추가 슬롯)에 놓인 붕대를 사용합니다. 인벤토리의 붕대와 응급 처치 도구는 이 메뉴 항목에서 \"AI가 인벤토리의 붕대와 응급 처치 도구를 사용할 수 있음\"이 켜져 있을 때만 사용합니다.",
+        "L'IA de groupe est activée. Elle applique les bandages placés sur les emplacements rapides d'objets (Q et les emplacements supplémentaires). Elle n'utilise les bandages et trousses de secours de l'inventaire que si \"L'IA peut utiliser les bandages et trousses de secours de l'inventaire\" est activé dans cette section du menu.",
         "Die KI für deine Gruppe ist an. Sie legt Verbände an, die auf den Schnelltasten für Gegenstände liegen (Q und gegebenenfalls Zusatzplätze). Verbände und Verbandkästen aus der Tasche benutzt sie nur, wenn \"KI darf Verbände und Verbandkästen aus der Tasche benutzen\" in diesem Menüabschnitt an ist.",
-        "ИИ отряда включён. Он накладывает бинты, лежащие в быстрых ячейках предметов (Q и дополнительные ячейки). Бинты и аптечки из инвентаря он берёт, только если в этом разделе меню включено «ИИ может брать бинты и аптечки из инвентаря».",
+        "ИИ отряда включён. Он накладывает повязки, лежащие в быстрых ячейках предметов (Q и дополнительные ячейки). Повязки и аптечки из инвентаря он берёт, только если в этом разделе меню включено «ИИ может брать повязки и аптечки из инвентаря».",
         "队伍 AI 已开启。它会使用放在物品快捷栏（Q 以及额外栏位）上的绷带。只有在此菜单部分开启“AI 可以使用背包中的绷带和急救箱”时，它才会使用背包中的绷带和急救箱。",
         "隊伍 AI 已開啟。它會使用放在物品快捷欄（Q 以及額外欄位）上的繃帶。只有在此選單部分開啟「AI 可以使用背包中的繃帶和急救箱」時，它才會使用背包中的繃帶和急救箱。",
         "グループAIがオンになりました。アイテムのクイックスロット（Qと追加スロット）に置いた包帯を使います。インベントリの包帯と救急箱は、このメニュー項目で「AIがインベントリの包帯と救急箱を使える」がオンのときだけ使います。",

@@ -3,7 +3,7 @@ namespace DungeonSettlersDelvers.Core;
 internal static class EnemyAbilityText
 {
     internal static readonly UniqueCandidateTranslations SilenceName = new(
-        "Silence", "침묵", "Silence", "Schweigen", "Безмолвие",
+        "Silenced", "침묵", "Silence", "Stille", "Безмолвие",
         "沉默", "沉默", "沈黙", "Silencio", "Silêncio");
 
     internal static readonly UniqueCandidateTranslations SilenceDescription = new(

@@ -340,16 +340,20 @@ internal static class CoreSaveSection
         data.SetOwnedUnits(new Dictionary<Guid, string> { [unit] = CoreUnitRules.Prefix + "ForestBanditGuard" });
         data.SetOwnedSkills(new[] { new CoreSaveSkills.Entry { Unit = unit, Key = LifebloomRules.SkillKey, Active = true, Extra = true, QuickSlot = 2, Cooldown = "4.5" } });
         data.SetLifebloomCharges(new Dictionary<Guid, LifebloomRules.Charges> { [unit] = new LifebloomRules.Charges(2, 33.5, 12) });
+        var heal = new BandageHealRules.Saved(BandageRules.Kind.Herbal, 14.5, 7.25);
+        data.SetBandageHeals(new Dictionary<Guid, BandageHealRules.Saved> { [unit] = heal, [Guid.NewGuid()] = heal with { Left = 0 } });
         data.SetResearch(new[] { new CoreSaveResearch.Entry(BandageText.FirstAidResearchKey, "{\"Progress\":50}", 1) });
         data.SetTasks(new[] { new CoreSaveTasks.Entry(0, 3, "{\"RecipeKey\":\"RECIPE_DelversCoreHerbalBandage\"}") });
         var back = CoreSaveData.Parse(data.Serialize(), campaign);
         var skill = back.OwnedSkills().Single();
         var charges = back.LifebloomCharges()[unit];
+        var heals = back.BandageHeals();
         var research = back.Research().Single();
         var task = back.Tasks().Single();
         back.SetOwnedUnits(null);
         back.SetOwnedSkills(null);
         back.SetLifebloomCharges(null);
+        back.SetBandageHeals(new Dictionary<Guid, BandageHealRules.Saved>());
         back.SetResearch(null);
         back.SetTasks(null);
         var empty = back.Serialize();
@@ -360,6 +364,8 @@ internal static class CoreSaveSection
                 && !empty.Contains("ownUnits") && !empty.Contains("ownSkills") && !empty.Contains("lifebloom") && !empty.Contains("research")
                 && !empty.Contains("tasks"),
             "save data: own units, skills, Lifebloom charges, research and tasks survive a round trip and go when empty");
+        Check(heals.Count == 1 && heals[unit] == heal && !empty.Contains("bandageHeals") && back.BandageHeals().Count == 0,
+            "save data: a bandage's running heal survives a round trip, one that has ended is not written");
         var foreign = CoreSaveData.Create(campaign);
         foreign.SetOwnedUnits(new Dictionary<Guid, string> { [unit] = "UNIT_GoblinBrawler" });
         foreign.SetResearch(new[] { new CoreSaveResearch.Entry("RESEARCH_BasicAlchemy", null, -1) });

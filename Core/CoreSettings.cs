@@ -166,6 +166,18 @@ internal static class CoreSettings
         loadErrorReported = false;
     }
 
+    // The switches of other mods, each under its pack.
+    private static string PackKey(string pack, string name)
+    {
+        PackIds.Require(pack, nameof(pack));
+        if (string.IsNullOrEmpty(name) || !name.All(char.IsLetterOrDigit)) throw new ArgumentException("A switch's name uses letters and digits.", nameof(name));
+        return "packs." + pack + "." + name;
+    }
+
+    internal static bool PackSwitch(string pack, string name, bool fallback) => Get(PackKey(pack, name), fallback);
+
+    internal static void SetPackSwitch(string pack, string name, bool on) => Set(PackKey(pack, name), on);
+
     private static bool Get(string key, bool fallback)
     {
         try

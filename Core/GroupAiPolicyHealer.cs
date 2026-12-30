@@ -1,3 +1,9 @@
+#if BEPINEX
+using ActiveSkill_Base = global::Refactor.Combat.ActiveSkill_Base;
+#else
+using ActiveSkill_Base = Il2CppRefactor.Combat.ActiveSkill_Base;
+#endif
+
 namespace DungeonSettlersDelvers.Core;
 
 internal static partial class GroupAiPolicy
@@ -11,8 +17,8 @@ internal static partial class GroupAiPolicy
         if (urgent != null)
         {
             var emergency = Bloom(s, urgent, "heal-emergency-lifebloom", emergency: true)
-                ?? SingleAlly(s, "SKILL_HealingTouchAttack", urgent, "heal-emergency-hand")
-                ?? Seed(s, EnemyNextTo(s, urgent), "heal-emergency-seed");
+                ?? Seed(s, EnemyNextTo(s, urgent), "heal-emergency-seed")
+                ?? SeedCell(s, urgent);
             if (emergency != null) return emergency;
         }
         if (lowest != null && lowest.Share < GroupAiRules.HealShare)
@@ -22,19 +28,20 @@ internal static partial class GroupAiPolicy
         }
         var refresh = Bloom(s, RefreshCandidate(s), "heal-lifebloom-refresh", emergency: false);
         if (refresh != null) return refresh;
-        var anchor = SeedAnchor(s, GroupAiRules.SeedNearShare);
+        var anchor = SeedAnchor(s, GroupAiRules.SeedNearShare, out var left, out var instead);
+        if (HealerSeeds(s) && SeedAmong(s, left, instead)) return NewChoice("", null, "heal-seed-cell");
         if (anchor != null || s.AlliesBelow(GroupAiRules.SeedShare) >= 2)
         {
-            var seed = Seed(s, anchor ?? SeedAnchor(s, 2f), "heal-seed");
+            var seed = Seed(s, anchor ?? SeedAnchor(s, 2f, out _, out _), "heal-seed");
             if (seed != null) return seed;
         }
-        var upkeep = Seed(s, SeedAnchor(s, 2f), "heal-seed-upkeep");
+        var upkeep = Seed(s, SeedAnchor(s, 2f, out _, out _), "heal-seed-upkeep");
         if (upkeep != null) return upkeep;
         if (GroupAiRules.HealWaits(s.AnyAllyBelow(GroupAiRules.HealShare), HealSecondsUntilFree(s)))
         {
             return NewChoice("", null, "heal-wait");
         }
-        return Damage(s, "heal-damage", GroupAiRules.DamageReserve);
+        return Damage(s, HealDamageRule, GroupAiRules.DamageReserve);
     }
 
     private sealed class SeedCheck
@@ -120,12 +127,20 @@ internal static partial class GroupAiPolicy
         return choice;
     }
 
+    // One lying down only when nobody who stands is in an emergency; for a healer with the role tank those standing count that it may heal.
     private static GroupAiSituation.Figure EmergencyTarget(GroupAiSituation s)
+    {
+        var tank = TankHealer(s);
+        return EmergencyAmong(s, figure => !GroupAiFormation.Lying(figure.Unit) && (!tank || TankHealAllows(s, figure))) ?? EmergencyAmong(s, _ => true);
+    }
+
+    private static GroupAiSituation.Figure EmergencyAmong(GroupAiSituation s, Func<GroupAiSituation.Figure, bool> counts)
     {
         GroupAiSituation.Figure lowest = null;
         var lowestShare = float.MaxValue;
         foreach (var ally in s.Allies)
         {
+            if (!counts(ally)) continue;
             var share = GroupAiLow.Share(ally.Unit, ally.Share, LowLine.Emergency);
             if (share >= lowestShare) continue;
             lowest = ally;
@@ -142,7 +157,7 @@ internal static partial class GroupAiPolicy
     private static List<double> HealSecondsUntilFree(GroupAiSituation s)
     {
         var seconds = new List<double>();
-        foreach (var key in new[] { LifebloomRules.SkillKey, "SKILL_HealingTouchAttack", SeedSkill })
+        foreach (var key in new[] { LifebloomRules.SkillKey, SeedSkill })
         {
             var slot = s.Find(key);
             if (slot == null) continue;
@@ -156,12 +171,11 @@ internal static partial class GroupAiPolicy
     {
         var slot = s.Find(LifebloomRules.SkillKey);
         if (slot == null || slot.Data == null || !slot.Free || ally == null) return null;
-        if (!InReach(s, ally.Distance, slot.Data.Range) || !GroupAiRules.BloomTargetUseful(ally.Share)) return null;
+        if (!HealReaches(s, ally.Distance, slot.Data.Range) || !GroupAiRules.BloomTargetUseful(ally.Share)) return null;
         var charges = Lifebloom.ChargesOf(CoreGame.GuidOf(s.Owner));
         if (charges <= 0 || (!emergency && charges < 2)) return null;
-        if (Lifebloom.BuffOn(CoreGame.GuidOf(ally.Unit), out var stacks, out var secondsLeft)
-            && stacks >= LifebloomRules.MaxStacks && secondsLeft > LifebloomRules.RefreshBurstBelow)
-            return null;
+        if (FullStacks(ally)) return null;
+        Lifebloom.BuffOn(CoreGame.GuidOf(ally.Unit), out var stacks, out var secondsLeft);
         lifeblooms++;
         Log(GroupAiRules.LifebloomLine(s.Guid, ally.Guid, stacks, secondsLeft, charges, rule));
         return NewChoice(slot.Key, ally.Unit.Cast<IEntity>(), rule);
@@ -182,7 +196,7 @@ internal static partial class GroupAiPolicy
 
     private static Choice DecideOffGcd(GroupAiSituation s, bool anyRole, string source)
     {
-        if (!anyRole && s.Role != GroupAiRole.Heal) return null;
+        if (!anyRole && s.Role != GroupAiRole.Heal && !TankHealer(s)) return null;
         var lowest = s.LowestAlly;
         Choice choice = null;
         var urgent = EmergencyTarget(s);
@@ -201,44 +215,55 @@ internal static partial class GroupAiPolicy
         pending[s.Guid] = choice;
         Log(GroupAiRules.OffGcdRuleLine(s.Guid, choice.Rule, choice.Skill, choice.Target.Guid.ToString(), lowest?.Guid ?? "-"));
         DelversHost.Info(LifebloomRules.OgcdLine(s.Guid, Lifebloom.ChargesOf(CoreGame.GuidOf(s.Owner)), source));
-        var player = GroupAiRoles.PlayerOf(s.Guid);
+        var player = TankHealer(s) ? TacticalRole.Tank : GroupAiRoles.PlayerOf(s.Guid);
         if (player is TacticalRole.Support or TacticalRole.Tank && urgent != null && choice.Target.Guid.ToString() == urgent.Guid
             && IsCritical(urgent))
             Log(GroupAiRoleRules.HealLine(s.Guid, TacticalRoles.Word(player), "burst", choice.Skill, urgent.Guid, urgent.Share, 0, Tick()));
         return choice;
     }
 
-    private static Choice SingleAlly(GroupAiSituation s, string key, GroupAiSituation.Figure ally, string rule)
-    {
-        var slot = s.Find(key);
-        if (slot == null || slot.Data == null || !slot.Free || ally == null) return null;
-        if (!InReach(s, ally.Distance, slot.Data.Range)) return null;
-        return NewChoice(key, ally.Unit.Cast<IEntity>(), rule);
-    }
-
     private static Choice Seed(GroupAiSituation s, IEntity anchor, string rule)
     {
         var slot = s.Find(SeedSkill);
         if (slot == null || slot.Data == null || !slot.Free || anchor == null) return null;
-        if (!InReach(s, GroupAiSituation.Distance(s.Self.Position, s.PositionOf(anchor)), slot.Data.Range)) return null;
+        if (!HealReaches(s, s.ReachTo(anchor), slot.Data.Range)) return null;
         return NewChoice(slot.Key, anchor, rule);
     }
 
-    private static IEntity SeedAnchor(GroupAiSituation s, float share)
+    // A seed for a hurt member stays beside it, whatever would turn an attack to another target: the healer's own enemy, one in reach of its
+    // place, a building the player ordered, an area in the way. The sun heart bloom grows on a solar bloom and nowhere else.
+    internal static bool KeepsSeed(UnitEntity owner, ActiveSkill_Base skill)
+        => skill?.Key == GroupAiSunHeartRules.SkillKey || (skill?.Key == SeedSkill && owner != null
+            && GroupAiSeedCellRules.ForMember(LastRule(owner.Guid.ToString()), GameClockRules.Since(GameClock.Now, LastRuleAt(owner.Guid.ToString()))));
+
+    private const string TankSeedRule = "tankheal-seed";
+
+    // A second tank heals from where it stands too: with the game's extra cell it would walk to the member it heals.
+    private static bool HealReaches(GroupAiSituation s, int distance, int range)
+        => GroupAiSecondTank.Heals(s.Guid) ? GroupAiRules.InRangeExact(distance, range) : InReach(s, distance, range);
+
+    // Never one in a narrow place (TakesSeed). left: the members beside such an enemy when it has more of them than the enemy taken
+    // instead (reached), else null.
+    private static IEntity SeedAnchor(GroupAiSituation s, float share, out List<GroupAiSituation.Figure> left, out int reached)
     {
         GroupAiSituation.Figure best = null;
-        var bestCount = 0;
+        left = null;
+        reached = 0;
         foreach (var enemy in s.Enemies)
         {
-            var count = s.Self.Share < share && GroupAiSituation.Distance(enemy.Position, s.Self.Position) <= 1 ? 1 : 0;
-            foreach (var ally in s.Allies)
-                if (ally.Share < share && GroupAiSituation.Distance(enemy.Position, ally.Position) <= 1) count++;
-            if (count != 0 && (count > bestCount || (count == bestCount && enemy.Distance < best.Distance)))
+            var beside = new List<GroupAiSituation.Figure>();
+            foreach (var figure in Party(s))
+                if (figure.Share < share && GroupAiSituation.Distance(enemy.Position, figure.Position) <= 1) beside.Add(figure);
+            var count = beside.Count;
+            if (count == 0 || count < reached || (count == reached && enemy.Distance >= best.Distance)) continue;
+            if (TakesSeed(s, enemy))
             {
                 best = enemy;
-                bestCount = count;
+                reached = count;
             }
+            else if (left == null || count > left.Count) left = beside;
         }
+        if (left != null && left.Count <= reached) left = null;
         return best?.Unit.Cast<IEntity>();
     }
 
@@ -246,7 +271,7 @@ internal static partial class GroupAiPolicy
     {
         if (figure == null) return null;
         foreach (var enemy in s.Enemies)
-            if (GroupAiSituation.Distance(enemy.Position, figure.Position) <= 1) return enemy.Unit.Cast<IEntity>();
+            if (GroupAiSituation.Distance(enemy.Position, figure.Position) <= 1 && TakesSeed(s, enemy)) return enemy.Unit.Cast<IEntity>();
         return null;
     }
 }
